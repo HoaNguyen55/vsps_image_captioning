@@ -1,9 +1,12 @@
 """Tone pilot geometry (no model): C04 LOC parser and mapping, C05 crop and patch-relative scale, C08 phase shift by
 pad-and-crop, C17 D-HALF targets, 6.2's information factor and the smart_resize check.
 
-smart_resize below is transformers' Qwen2-VL rule as written in the step-0 tool s0g_resize.py; it is used only after
-check_smart_resize() has found it equal to the pinned processor's own function on every header size (C17), and the
-loaded processor's image grid is compared with it again in J0 (jobs.processor_checks)."""
+smart_resize below is the pinned transformers 4.57.6 Qwen2-VL rule (models/qwen2_vl/image_processing_qwen2_vl.py
+l.54-80, file sha256 7820a0fc): no side minimum (4.51.3 refused a side below the factor; 4.57.6 does not, CC-550). It
+is used only after check_smart_resize() has found it equal to the pinned processor's own function on every header
+size (C17), and the loaded processor's image grid is compared with it again in J0 (jobs.processor_checks).
+pilot_size is O-09's pilot rule (CC-546, restated by CC-550): a crop size with a side below the factor is not sent to
+the processor; it applies to the crop paths only (resized_fn, pilot=True)."""
 from __future__ import annotations
 
 import math
@@ -16,9 +19,15 @@ MIN_BOX_PX, S_MAX = 56, 4  # crop scale: box height after the backbone's process
 INFO_CUT = (3, 5)  # 6.2: information factor <= 0.6 on both sides
 
 
-def smart_resize(h, w, factor=QWEN_FACTOR, min_pixels=QWEN_MINP, max_pixels=QWEN_MAXP):
+def pilot_size(h, w, factor=QWEN_FACTOR, min_pixels=QWEN_MINP, max_pixels=QWEN_MAXP):
+    """O-09 pilot rule before the processor call: a side below factor is refused here (crop_scale then tries a larger
+    s; none up to s = 4 -> unusable crop, the item keeps a, counted); otherwise the processor's own smart_resize."""
     if h < factor or w < factor:
-        raise ValueError(f"height:{h} and width:{w} must be larger than factor:{factor}")
+        raise ValueError(f"pilot rule O-09: height {h} or width {w} below factor {factor}")
+    return smart_resize(h, w, factor, min_pixels, max_pixels)
+
+
+def smart_resize(h, w, factor=QWEN_FACTOR, min_pixels=QWEN_MINP, max_pixels=QWEN_MAXP):
     if max(h, w) / min(h, w) > 200:
         raise ValueError("absolute aspect ratio must be smaller than 200")
     hb, wb = round(h / factor) * factor, round(w / factor) * factor
@@ -115,14 +124,14 @@ def crop_rect(box, hw: tuple[int, int]):
 def _size(resized_hw, h, w):
     try:
         return resized_hw(h, w)
-    except ValueError:  # the processor refuses this size (Qwen: a side below its factor)
+    except ValueError:  # the size rule refuses (aspect above 200; crop paths: O-09, a side below the factor)
         return None
 
 
 def crop_scale(box_h: float, crop_hw: tuple[int, int], resized_hw) -> tuple[int, int] | None:
     """Smallest s in [1, 4] (over integer crop heights H' = s * crop_h) such that the box height after the backbone's
     processor resize of the scaled crop is >= 56 px; s = 4 if none. resized_hw(H', W') -> processor output size.
-    Returns the scaled crop size (H', W'), or None if the processor refuses even the s = 4 crop."""
+    Returns the scaled crop size (H', W'), or None if resized_hw refuses even the s = 4 crop (O-09)."""
     ch, cw = crop_hw
     for hh in range(ch, S_MAX * ch + 1):
         ww = max(1, round(hh * cw / ch))
@@ -134,17 +143,20 @@ def crop_scale(box_h: float, crop_hw: tuple[int, int], resized_hw) -> tuple[int,
 
 
 def crop_usable(box, hw: tuple[int, int], resized_hw) -> bool:
-    """A crop exists and the backbone's processor accepts its scaled size."""
+    """A crop exists and its scaled size passes resized_hw (crop paths: with O-09's pilot rule)."""
     rect = None if box is None else crop_rect(box, hw)
     return rect is not None and crop_scale(box[3] - box[1], (rect[3] - rect[1], rect[2] - rect[0]), resized_hw) is not None
 
 
-def resized_fn(model: str, proc_cfg: dict | None = None):
+def resized_fn(model: str, proc_cfg: dict | None = None, pilot: bool = True):
     """Processor output size per backbone: Qwen family smart_resize with (factor, min, max) from the loaded
-    processor (proc_cfg; L1-a's budget by default); I8 one 448 tile; G4 one 896 view (aspect not kept)."""
+    processor (proc_cfg; L1-a's budget by default); I8 one 448 tile; G4 one 896 view (aspect not kept).
+    pilot=True (crop paths) adds O-09's pilot rule (pilot_size); pilot=False is the processor's own rule, which J0
+    compares with the loaded processor (jobs.processor_rule)."""
     if model in ("qwen25vl_7b", "qwen3vl_8b"):
         c = proc_cfg or {"factor": QWEN_FACTOR, "min_pixels": QWEN_MINP, "max_pixels": QWEN_MAXP}
-        return lambda h, w: smart_resize(h, w, c["factor"], c["min_pixels"], c["max_pixels"])
+        f = pilot_size if pilot else smart_resize
+        return lambda h, w: f(h, w, c["factor"], c["min_pixels"], c["max_pixels"])
     if model == "internvl3_8b":
         return lambda h, w: (I8_TILE, I8_TILE)
     if model == "gemma3_4b":

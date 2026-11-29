@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import random
 import socket
@@ -185,7 +186,7 @@ def t_c05():
     i8 = geom.resized_fn("internvl3_8b")
     check("C05 I8 (one 448 tile): s = 1 when the box is >= 56 px of the tile", geom.crop_scale(10, (15, 80), i8)
           == (15, 80))
-    check("C05 a crop the processor refuses even at s = 4 is unusable (Qwen side below 28)",
+    check("C05 a crop with a side below 28 even at s = 4 is unusable (O-09 pilot rule)",
           geom.crop_scale(2, (5, 5), q) is None and not geom.crop_usable((10, 10, 12, 12), (100, 100), q)
           and geom.crop_usable((100, 100, 200, 140), (1000, 1000), q))
     ident = lambda h, w: (h, w)
@@ -999,11 +1000,87 @@ def t_c17():
                                                                               min_pixels=geom.QWEN_MINP,
                                                                               max_pixels=geom.QWEN_MAXP))
     try:
+        import transformers
         from transformers.models.qwen2_vl import image_processing_qwen2_vl as qp
     except ImportError:
         return
+    if transformers.__version__ != PIN_TRANSFORMERS:
+        print(f"SKIP C17 transformers {transformers.__version__} is not the pin {PIN_TRANSFORMERS} (laptop venv)")
+        return  # the host's pip freeze pins it (host_selftest.sh); J0 repeats the check on the staged sizes
     n = geom.check_smart_resize(qp.smart_resize, sizes, factor=28, min_pixels=geom.QWEN_MINP, max_pixels=geom.QWEN_MAXP)
     check("C17 equal to this environment's transformers smart_resize on synthetic sizes", n == len(sizes))
+
+
+PIN_TRANSFORMERS = next(x.split("==")[1].split()[0] for x in (HERE / "requirements.txt").read_text().splitlines()
+                        if x.startswith("transformers=="))
+
+
+def _smart_resize_4576(height, width, factor=28, min_pixels=56 * 56, max_pixels=14 * 14 * 4 * 1280):
+    """Stand-in: transformers 4.57.6 models/qwen2_vl/image_processing_qwen2_vl.py l.54-80 (wheel sha256 4c9e9de1,
+    file sha256 7820a0fc), body transcribed verbatim (CC-550); 4.57.6 has no side-below-factor refusal."""
+    if max(height, width) / min(height, width) > 200:
+        raise ValueError(
+            f"absolute aspect ratio must be smaller than 200, got {max(height, width) / min(height, width)}"
+        )
+    h_bar = round(height / factor) * factor
+    w_bar = round(width / factor) * factor
+    if h_bar * w_bar > max_pixels:
+        beta = math.sqrt((height * width) / max_pixels)
+        h_bar = max(factor, math.floor(height / beta / factor) * factor)
+        w_bar = max(factor, math.floor(width / beta / factor) * factor)
+    elif h_bar * w_bar < min_pixels:
+        beta = math.sqrt(min_pixels / (height * width))
+        h_bar = math.ceil(height * beta / factor) * factor
+        w_bar = math.ceil(width * beta / factor) * factor
+    return h_bar, w_bar
+
+
+@test
+def t_c17_pinned_source():
+    """CC-550: geom.smart_resize equals 4.57.6's source on every size the pilot can produce, sides 1-27 included;
+    O-09's pilot rule refuses a side below the loaded factor on the crop paths only; J0's processor_rule accepts a
+    processor that follows 4.57.6 and refuses one that keeps 4.51.3's side minimum."""
+    import types
+
+    import numpy as np
+
+    small = [(h, w) for h in range(1, 61) for w in (1, 5, 23, 27, 28, 29, 44, 300, 1000, 5000)]
+    sizes = small + [(w, h) for h, w in small] + [(h, w) for h in (44, 300, 701, 2000, 4624) for w in (70, 999, 3468)]
+    for f, mn, mx in ((28, geom.QWEN_MINP, geom.QWEN_MAXP), (32, geom.QWEN_MINP, geom.QWEN_MAXP), (28, 3136, 12845056)):
+        n = geom.check_smart_resize(_smart_resize_4576, sizes, factor=f, min_pixels=mn, max_pixels=mx)
+        check(f"C17 smart_resize equals the 4.57.6 source on {n} sizes (factor {f}, min {mn}, max {mx})",
+              n == len(sizes))
+    check("C17 a side below 28 is not refused by smart_resize (4.57.6)",
+          geom.smart_resize(17, 23) == _smart_resize_4576(17, 23, 28, geom.QWEN_MINP, geom.QWEN_MAXP))
+    q, q3 = geom.resized_fn("qwen25vl_7b"), geom.resized_fn("qwen3vl_8b", {"factor": 32, "min_pixels": geom.QWEN_MINP,
+                                                                            "max_pixels": geom.QWEN_MAXP})
+    check("O-09 pilot rule: a side below the factor is refused before the processor (Q7 28, Q3 32)",
+          geom._size(q, 27, 100) is None and geom._size(q, 100, 27) is None and geom._size(q3, 31, 100) is None
+          and q(28, 100) == geom.smart_resize(28, 100) and q3(32, 100) == geom.smart_resize(32, 100, 32))
+    check("O-09 pilot rule off for the processor's own rule (pilot=False) and for I8 / G4",
+          geom.resized_fn("qwen25vl_7b", pilot=False)(27, 100) == _smart_resize_4576(27, 100, 28, geom.QWEN_MINP,
+                                                                                       geom.QWEN_MAXP)
+          and geom.resized_fn("internvl3_8b")(5, 5) == (448, 448) and geom.resized_fn("gemma3_4b")(5, 5) == (896, 896))
+
+    def gen_of(fn):
+        class IP:
+            patch_size, merge_size, min_pixels, max_pixels = 14, 2, geom.QWEN_MINP, geom.QWEN_MAXP
+
+            def __call__(self, images, return_tensors=None, **_k):
+                h, w = fn(images[0].height, images[0].width, 28, self.min_pixels, self.max_pixels)
+                return {"image_grid_thw": np.array([[1, h // 14, w // 14]])}
+        return types.SimpleNamespace(proc=types.SimpleNamespace(_p=types.SimpleNamespace(image_processor=IP()), extra={}))
+
+    def old_451(h, w, factor, mn, mx):
+        if h < factor or w < factor:
+            raise ValueError("4.51.3 side minimum")
+        return _smart_resize_4576(h, w, factor, mn, mx)
+
+    check("J0 processor_rule accepts a processor that follows 4.57.6 on PROBE_SIZES (27 x 100, 20 x 300 included)",
+          jobs.processor_rule(gen_of(_smart_resize_4576), plan.Q7) == {"factor": 28, "min_pixels": geom.QWEN_MINP,
+                                                                       "max_pixels": geom.QWEN_MAXP, "patch": 14})
+    refused("J0 processor_rule refuses a processor with 4.51.3's side minimum",
+            lambda: jobs.processor_rule(gen_of(old_451), plan.Q7))
 
 
 # ------------------------------------------------------------------------------------------------ C18

@@ -13,7 +13,9 @@ O-02 loc.prompt_text: R2's text with one space where the ruling's line wrap stan
 O-03 loc.coord_convention "abs_resized" (R2; checked on the host by B29/B30).
 O-04 loc.multi_box_rule "first". O-05 loc.max_new_tokens 64 (an integer).
 O-06 image_ops.crop_resample "bicubic". O-07 image_ops.dhalf_resample "bicubic" (B13 checks the processors).
-O-08 image_ops.phase_pad_mode "edge". O-09 image_ops.unusable_crop "keep a, counted".
+O-08 image_ops.phase_pad_mode "edge". O-09 image_ops.unusable_crop "keep a, counted". CC-550: transformers 4.57.6
+     does not refuse a side below the factor, so "unusable" is now an explicit pilot rule before the processor call
+     (geom.pilot_size: a scaled crop side below the loaded factor at every s up to 4); crop behaviour unchanged.
 O-10 B-OCR: the adapters exist (tone/bocr/, CC-546 W2; facts in bocr/PIN.md). bocr_smoke.candidates[0..1] python /
      path / sha256 and bocr.choice / adapter / pin: HOST (each HOST slot names the expected adapter sha256);
      candidates[2] "not used" (no VinText spotter adapter is written; it is written only if the first two fail);

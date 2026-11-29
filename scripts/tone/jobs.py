@@ -329,8 +329,8 @@ def job_j4p(ctx, b):
 
 
 def crop_items(ctx, model, bx):
-    """Eligible items with a box whose crop the backbone's processor accepts; the others keep a
-    (image_ops.unusable_crop) and are counted by the read."""
+    """Eligible items with a box whose scaled crop passes the size rule with O-09's pilot rule (no side below the
+    factor); the others keep a (image_ops.unusable_crop) and are counted by the read."""
     if ctx.m["image_ops"]["unusable_crop"] != "keep a, counted":
         raise SystemExit(f"image_ops.unusable_crop {ctx.m['image_ops']['unusable_crop']!r} not implemented")
     rs = ctx.rule(model)
@@ -560,7 +560,7 @@ def processor_rule(gen, model: str) -> dict:
             raise SystemExit(f"{model}: image processor lacks {[k for k, v in vals.items() if v is None]}")
         cfg = {"factor": vals["patch_size"] * vals["merge_size"], "min_pixels": vals["min_pixels"],
                "max_pixels": vals["max_pixels"], "patch": vals["patch_size"]}
-    rule = geom.resized_fn(model, cfg or None)
+    rule = geom.resized_fn(model, cfg or None, pilot=False)  # the processor's own rule; O-09 is the pilot's (CC-550)
     bad = []
     for h, w in PROBE_SIZES:
         try:

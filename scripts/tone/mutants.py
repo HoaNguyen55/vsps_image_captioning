@@ -65,8 +65,11 @@ MUTANTS = [
     ("G11 scale starts above 1", "geom.py", "for hh in range(ch, S_MAX * ch + 1):", "for hh in range(ch + 1, S_MAX * ch + 1):"),
     ("G12 phase factor inverted", "geom.py", "return round(dx * hw[1] / resized_hw[1]), round(dy * hw[0] / resized_hw[0])", "return round(dx * resized_hw[1] / hw[1]), round(dy * resized_hw[0] / hw[0])"),
     ("G13 phase padded on the wrong side", "geom.py", "pad = ((py, 0), (px, 0))", "pad = ((0, py), (0, px))"),
-    ("G14 processor refusal not mirrored", "geom.py", "    if h < factor or w < factor:\n        raise ValueError", "    if False:\n        raise ValueError"),
+    ("G14 O-09 pilot rule off (a side below the factor reaches the processor)", "geom.py", "    if h < factor or w < factor:\n        raise ValueError", "    if False:\n        raise ValueError"),
     ("G15 degenerate crop kept", "geom.py", "return (l, t, r, b) if r > l and b > t else None", "return (l, t, r, b)"),
+    ("G16 J0 compares the processor with the pilot rule", "jobs.py", "rule = geom.resized_fn(model, cfg or None, pilot=False)", "rule = geom.resized_fn(model, cfg or None)"),
+    ("G17 smart_resize keeps 4.51.3's side minimum", "geom.py", "    if max(h, w) / min(h, w) > 200:", "    if h < factor or w < factor or max(h, w) / min(h, w) > 200:"),
+    ("G18 pilot rule ignores the loaded factor", "geom.py", "    if h < factor or w < factor:\n        raise ValueError(f\"pilot rule", "    if h < 28 or w < 28:\n        raise ValueError(f\"pilot rule"),
     # plan.py (C14, C15, C16, C18)
     ("P01 KILL-1 ignores NOT_ASSESSABLE", "plan.py", "if len(meet) + len(na) < 2:", "if len(meet) < 2:"),
     ("P02 H1 eraser strict >", "plan.py", '>= 4 * h1["v1_on_h1"]["net"]:', '> 4 * h1["v1_on_h1"]["net"]:'),
