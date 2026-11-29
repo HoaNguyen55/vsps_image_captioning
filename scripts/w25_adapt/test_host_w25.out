@@ -1,0 +1,9 @@
+case 1 ok: 20 of 20 staged, decide got the folder, 20 files deleted and logged
+curl: (22) The requested URL returned error: 404
+curl: (22) The requested URL returned error: 404
+curl: (22) The requested URL returned error: 404
+case 2 ok: a lost image -> 3 fetch passes, decide rc 1, 19 files deleted and logged
+case 3 ok: an existing SHM folder is refused and not touched
+case 4 ok: a crashed decide -> images deleted by the trap
+ALL 4 CASES PASS
+rc=0

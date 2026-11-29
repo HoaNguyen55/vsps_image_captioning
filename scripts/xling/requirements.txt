@@ -1,0 +1,11 @@
+# XLING-AGREE host venv (python 3.12, CUDA 12.x driver). Install: pip install -r requirements.txt
+# Direct dependencies pinned; transitive versions are resolved by pip inside transformers' bounds and recorded
+# with `pip freeze > $RUN/pip_freeze.txt` before any job (RUN_NOTE step 3).
+--extra-index-url https://download.pytorch.org/whl/cu121
+torch==2.5.1+cu121
+transformers==4.51.3
+accelerate==1.6.0
+tokenizers==0.21.1
+safetensors==0.5.3
+numpy==2.5.4
+pillow==13.0.0
