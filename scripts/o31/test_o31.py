@@ -2876,8 +2876,11 @@ def test_b1cmp_processes_and_compare():
                 def to(self, dev):
                     return self
 
+            msgs = []
+
             class Proc:
                 def apply_chat_template(self, m, **k):
+                    msgs.append(m)
                     return "t"
 
                 def __call__(self, text, images, **k):
@@ -2903,6 +2906,9 @@ def test_b1cmp_processes_and_compare():
                 assert b1.run_evaluate(_b1_args(d, names), ev=ev) == 0
             a = json.loads((d / "o" / "a.ids.json").read_text())
             assert a["ids"] == seq and all(a["nonempty"].values()) and len(opened) == 5
+            sent = json.dumps(msgs, ensure_ascii=False)  # CC-535 J19: process A asks evaluate's "detailed" prompt
+            assert ev.PROMPTS["detailed"] != ev.PROMPTS["detailed_en"] and json.dumps(ev.PROMPTS["detailed"], ensure_ascii=False)[1:-1] in sent
+            assert json.dumps(ev.PROMPTS["detailed_en"], ensure_ascii=False)[1:-1] not in sent
             assert (d / "o" / "ktvic" / "images").resolve() == d.resolve()
             _raises(lambda: b1.run_evaluate(_b1_args(d, names), ev=ev), "exists")
             decode.load_student = lambda snap, adapter: seen.append(adapter) or (None, None, {})
@@ -2941,6 +2947,1733 @@ def test_b1cmp_processes_and_compare():
             os.environ.pop("HF_HUB_OFFLINE", None)
         else:
             os.environ["HF_HUB_OFFLINE"] = saved[6]
+
+
+# ------------------------------------------------------------------ package B (o31_g3code_b): the G3 read, K1, K3
+_KT_REFS = {"1": ["một người đàn ông hôm nay đứng cạnh chiếc xe máy", "người đàn ông và chiếc xe máy"],
+            "8": ["có hai con chó và một cái bàn"], "9": ["một người đang đi bộ"]}
+_KT_CAPS = {"S0": {"1": "một người đứng cạnh xe máy và con chó", "8": "con chó dưới cái bàn", "9": "một người"},
+            "S1": {"1": "người đàn ông", "8": "con chó", "9": "một người"},
+            "S2": {"1": "người đàn ông và chiếc xe máy", "8": "con chó và cái bàn", "9": "một người và con chó"},
+            "A-1": {"1": "xe máy", "8": "cái bàn", "9": "con chó"}}
+
+
+def test_g3read_ktvic_gold_readings_and_refusal():
+    """ERRATUM_O31_KG KG-1: the KTVIC gold is 'plain', the union of objects_in over the references (object_prf, K0's
+    funnel); 'chair_vi' (rescap.chair's own gold with hypernyms) stays coded; columns refuse any other reading."""
+    from o31 import g3read
+    repo()
+    from rescap.chair import _gold_objects, objects_in
+    assert g3read.KTVIC_GOLD == "plain" and g3read.KTVIC_READINGS == ("plain", "chair_vi")
+    _raises(lambda: g3read.columns("ktvic", _KT_CAPS, _KT_REFS, None, None), "is not one of KTVIC_READINGS")
+    assert g3read.columns("ktvic", _KT_CAPS, _KT_REFS, None, g3read.KTVIC_GOLD)["gold_form"] == "plain"
+    r = _KT_REFS["1"]
+    assert g3read.ktvic_gold(r, "plain") == set().union(*[set(objects_in(x)) for x in r]) == {"đàn ông", "xe máy"}
+    assert g3read.ktvic_gold(r, "chair_vi") == set(_gold_objects(r)) and "người" in g3read.ktvic_gold(r, "chair_vi")
+    assert g3read.ktvic_mentions("một người đứng cạnh xe máy và con chó", "plain") == ["người", "xe máy", "chó"]
+
+
+def test_g3read_columns_rows_and_stats_by_hand():
+    from o31 import g3read
+    c = g3read.columns("ktvic", _KT_CAPS, _KT_REFS, None, "plain")
+    assert c["ids"] == ["1", "8", "9"]
+    # gold: 1 {đàn ông, xe máy}; 8 {chó, bàn}; 9 {người}
+    assert (c["m_S0"], c["tp_S0"], c["fp_S0"], c["g_S0"]) == ([3, 2, 1], [1, 2, 1], [2, 0, 0], [2, 2, 1])
+    assert (c["tp_S1"], c["fp_S1"]) == ([1, 1, 1], [0, 0, 0]) and (c["tp_S2"], c["fp_S2"]) == ([2, 2, 1], [0, 0, 1])
+    assert (c["cmp_x"], c["cmp_y"], c["cmp_k"]) == ([1, 1, 1], [1, 1, 1], [1, 1, 1])
+    asym = {**_KT_CAPS, "S1": {"1": "con chó", "8": "con chó", "9": "con chó"}}
+    ca = g3read.columns("ktvic", asym, _KT_REFS, None, "plain")
+    assert (ca["cmp_x"], ca["cmp_y"]) == ([1, 1, 1], [0, 1, 0])  # X = S2, Y = S1 (H3)
+    rows = g3read.rows(c)
+    assert abs(rows["S0"]["R"] - 100 * 4 / 5) < 1e-12 and abs(rows["S0"]["h"] - 2 / 3) < 1e-12
+    assert abs(rows["S2"]["R"] - 100.0) < 1e-12 and abs(rows["A-1"]["objects_per_caption"] - 1.0) < 1e-12
+    full = g3read.stats(c)
+    keep0 = {k: np.asarray(c[k], float) for k in c if k not in ("ids", "gold_form") and "A-1" not in k and not k.startswith("m_")}
+    _p0, reps0 = metrics.bootstrap(keep0, 10_000, 20261127)
+    assert full["vi.D"]["ci95"] == list(metrics.ci(reps0["vi.D"])[:2])
+    st = g3read.stats(c, b=300, seed=5)
+    r0, r1, r2, h0, h1, h2 = 80.0, 60.0, 100.0, 2 / 3, 0.0, 1 / 3
+    assert abs(st["vi.rho"]["point"] - (r2 - r1) / (r0 - r1)) < 1e-9 and abs(st["vi.gap01"]["point"] - 20.0) < 1e-9
+    assert abs(st["vi.D"]["point"] - ((h2 - h1) - 0.25 * (h0 - h1))) < 1e-9 and st["H3.d"]["point"] == 0.0
+    point, reps = metrics.bootstrap({k: np.asarray(c[k], float) for k in c if k not in ("ids", "gold_form") and "A-1" not in k
+                                     and not k.startswith("m_")}, 300, 5)
+    lo, hi, und = metrics.ci(reps["vi.rho"])
+    assert st["vi.rho"]["ci95"] == [lo, hi] and st["vi.rho"]["undefined"] == und
+    assert g3read.ktvic_mentions("cái ly và chiếc nón", "chair_vi") == ["cốc", "mũ"]
+    assert g3read.ktvic_mentions("cái ly và chiếc nón", "plain") == ["ly", "nón"]
+    cv = g3read.columns("ktvic", _KT_CAPS, _KT_REFS, None, "chair_vi")
+    assert cv["tp_S0"][2] == 1 and cv["g_S0"][2] >= 1 and cv["tp_S1"][0] == 1
+    assert c["fp_S0"][0] == 2 and cv["fp_S0"][0] == 1  # 'người' counts as a hypernym of the gold man under chair_vi
+    bad = {**_KT_CAPS, "S1": {"1": "x", "8": "y"}}
+    _raises(lambda: g3read.columns("ktvic", bad, _KT_REFS, None, "plain"), "exactly the list's images")
+    _raises(lambda: g3read.columns("ktvic", {k: v for k, v in _KT_CAPS.items() if k != "S2"}, _KT_REFS, None,
+                                   "plain"), "every system")
+
+
+def test_g3read_uit_gold_inputs_and_refusals():
+    from o31 import g3read
+    assert g3read.uit_gold(["Một con chó nằm cạnh chiếc ghế."], {"person"}) == {"dog", "chair", "person"}
+    inst = g3read.uit_instances(REPO / g3read.UIT_GOLD[0])
+    items = g3read.items_of("uit", REPO / "data/lb/sets/uitviic_test.tsv")
+    assert len(items) == 231 and all(i in inst for i, _f, _h in items)
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        (d / "g.json").write_bytes((REPO / g3read.UIT_GOLD[0]).read_bytes() + b" ")
+        _raises(lambda: g3read.uit_instances(d / "g.json"), "not data/uitviic/instance_gold.json")
+        (d / "t.tsv").write_bytes((REPO / "data/lb/sets/ktvic_test.tsv").read_bytes())
+        _raises(lambda: g3read.items_of("uit", d / "t.tsv"), "not the pinned")
+        assert len(g3read.items_of("ktvic", d / "t.tsv")) == 558
+        (d / "r.json").write_text(json.dumps({"annotations": [{"image_id": 1, "caption": "a"}, {"image_id": 1,
+                                                                                              "caption": ""}]}))
+        assert g3read.references(d / "r.json", ["1"]) == {"1": ["a"]}
+        _raises(lambda: g3read.references(d / "r.json", ["1", "2"]), "no reference caption")
+    cols = g3read.columns("uit", {s: {"1": "Một con chó.", "2": "Một cái ghế."} for s in g3read.SYSTEMS},
+                          {"1": ["Con mèo."], "2": ["Cái ghế."]}, {"1": {"dog"}})
+    assert cols["tp_S0"] == [1, 1] and cols["g_S0"] == [2, 1] and cols["fp_S1"] == [0, 0]
+    ci = g3read.columns("uit", {s: {"1": "Một con chó.", "2": "Một cái ghế."} for s in g3read.SYSTEMS},
+                        {"1": ["Con mèo."], "2": ["Cái ghế."]}, {"1": {"dog"}}, gold_form="instances")
+    assert ci["tp_S0"] == [1, 0] and ci["g_S0"] == [1, 0] and ci["fp_S0"] == [0, 1] and ci["gold_form"] == "instances"
+    _raises(lambda: g3read.columns("uit", {s: {"1": "x"} for s in g3read.SYSTEMS}, {"1": ["y"]}), "instance gold")
+
+
+def _k1_stats(gap, rho, d):
+    return {"vi.gap01": {"point": gap}, "vi.rho": {"point": rho}, "vi.D": {"point": d}}
+
+
+def test_g3read_k1_rule():
+    from o31 import g3read
+    k = g3read.k1
+    assert (g3read.K1_RHO, g3read.K1_D) == (0.30, 0.0)
+    assert k(_k1_stats(5, 0.29, -1), _k1_stats(5, 0.1, -1))["status"] == "FIRED"
+    assert k(_k1_stats(5, 0.30, -1), _k1_stats(5, 0.1, -1))["status"] == "NOT FIRED"  # strict <
+    assert k(_k1_stats(5, 0.9, 0.01), _k1_stats(5, 0.9, 0.02))["status"] == "FIRED"
+    assert k(_k1_stats(5, 0.9, 0.0), _k1_stats(5, 0.9, 0.02))["status"] == "NOT FIRED"  # strict >
+    assert k(_k1_stats(5, 0.9, 0.1), _k1_stats(5, 0.9, -0.1))["fired"] is False
+    r = k(_k1_stats(-1, 2.0, -1), _k1_stats(5, 0.1, -1))  # KG-2: gap <= 0 on KTVIC meets the rho clause there
+    assert r["fired"] is True and r["status"] == "FIRED" and r["rho_undefined"] == ["ktvic"] and r["rho_clause"]
+    r = k(_k1_stats(0, float("nan"), -1), _k1_stats(5, 0.1, -1))
+    assert r["fired"] is True and r["rho_undefined"] == ["ktvic"]
+    assert k(_k1_stats(-1, 2.0, 0.1), _k1_stats(5, 0.9, 0.2))["status"] == "FIRED"  # the D clause decides alone
+    r = k(_k1_stats(-1, 2.0, -1), _k1_stats(5, 0.5, -1))  # UIT's rho >= 0.30 decides
+    assert r["status"] == "NOT FIRED" and r["fired"] is False and r["rho_undefined"] == ["ktvic"]
+    assert k(_k1_stats(5, 0.1, -1), _k1_stats(5, 0.2, -1))["rho_undefined"] == []
+    assert k(_k1_stats(5, 0.1, -1), _k1_stats(3, float("nan"), -1))["rho_undefined"] == ["uit"]
+
+
+def _g3read_uit_fixture(d):
+    from o31 import g3read
+    items = g3read.items_of("uit", REPO / "data/lb/sets/uitviic_test.tsv")
+    caps = ("Một con chó nằm cạnh chiếc ghế.", "Người đàn ông hôm nay cầm quả bóng.", "Một chiếc xe buýt.")
+    paths = {}
+    for j, s in enumerate(g3read.SYSTEMS):
+        p = d / f"{s}.preds.json"
+        p.write_text(json.dumps({i: caps[(k + j) % 3] for k, (i, _f, _h) in enumerate(items)}, ensure_ascii=False),
+                     encoding="utf-8")
+        (d / f"{s}.preds.json.sha256").write_text(hashlib.sha256(p.read_bytes()).hexdigest() + f"  {p.name}\n")
+        paths[s] = p
+    (d / "refs.json").write_text(json.dumps({"annotations": [{"image_id": int(i), "caption": caps[k % 3]}
+                                                             for k, (i, _f, _h) in enumerate(items)]},
+                                            ensure_ascii=False), encoding="utf-8")
+    return items, paths
+
+
+def test_g3read_launcher_uit_ktvic_and_k1():
+    from o31 import g3read
+    env = {**os.environ, "O31_SRC": os.environ.get("O31_SRC", str(HERE / "src"))}
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        items, paths = _g3read_uit_fixture(d)
+        cmd = [sys.executable, "-I", "-B", str(HERE / "g3score.py"), "score", "--set", "uit", "--items",
+               str(REPO / "data/lb/sets/uitviic_test.tsv"), "--refs", str(d / "refs.json"), "--instance-gold",
+               str(REPO / g3read.UIT_GOLD[0]), "--preds", *[f"{s}={p}" for s, p in paths.items()], "--out", str(d / "o")]
+        r = subprocess.run(cmd, capture_output=True, text=True, env=env)
+        assert r.returncode == 0, r.stderr[-1500:]
+        rec = json.loads((d / "o" / "g3read_uit.json").read_text())
+        assert rec["n"] == 231 and rec["K3"]["rule"] == "K3 (ERRATUM_O31_8 E8-1)" and rec["K3"]["set"] == "uit"
+        assert rec["K3"]["per_system"]["S1"]["n"] == 231 and rec["stats"]["H3.d"]["label"].startswith("development")
+        cols = json.loads((d / "o" / "cols_uit.json").read_text())
+        preds = g3read.read_preds(paths, items)
+        assert all(list(v) == [i for i, _f, _h in items] for v in preds.values())
+        rev = d / "rev.preds.json"
+        rev.write_text(json.dumps(dict(reversed(list(preds["S1"].items()))), ensure_ascii=False), encoding="utf-8")
+        (d / "rev.preds.json.sha256").write_text(hashlib.sha256(rev.read_bytes()).hexdigest() + "  x\n")
+        assert list(g3read.read_preds({**paths, "S1": rev}, items)["S1"]) == [i for i, _f, _h in items]
+        (d / "rev.preds.json.sha256").write_text("0" * 64 + "  x\n")
+        _raises(lambda: g3read.read_preds({**paths, "S1": rev}, items), "sidecar")
+        mine = g3read.columns("uit", preds, g3read.references(d / "refs.json", [i for i, _f, _h in items]),
+                              g3read.uit_instances(REPO / g3read.UIT_GOLD[0]))
+        assert cols == mine and rec["rows"] == json.loads(json.dumps(g3read.rows(mine)))
+        mi = g3read.columns("uit", preds, g3read.references(d / "refs.json", [i for i, _f, _h in items]),
+                            g3read.uit_instances(REPO / g3read.UIT_GOLD[0]), gold_form="instances")
+        assert rec["instance_gold_rows"]["rows"] == json.loads(json.dumps(g3read.rows(mi)))
+        assert rec["instance_gold_rows"]["rows"] != rec["rows"]  # GS1: the added rows use instances only (G-2)
+        assert rec["inputs"]["cols_sha256"] == hashlib.sha256((d / "o" / "cols_uit.json").read_bytes()).hexdigest()
+        assert "chó" not in (d / "o" / "g3read_uit.json").read_text() and "chó" not in json.dumps(cols)
+        before = (d / "o" / "cols_uit.json").read_bytes()
+        assert subprocess.run(cmd, capture_output=True, text=True, env=env).returncode != 0  # written once
+        assert (d / "o" / "cols_uit.json").read_bytes() == before
+        (d / "o" / "g3read_uit.json").chmod(0o644)
+        (d / "o" / "g3read_uit.json").unlink()
+        (d / "o" / "cols_uit.json").chmod(0o644)
+        assert subprocess.run(cmd, capture_output=True, text=True, env=env).returncode != 0  # cols_uit.json written once
+        assert not (d / "o" / "g3read_uit.json").exists()
+        kti = g3read.items_of("ktvic", REPO / "data/lb/sets/ktvic_test.tsv")
+        kp = {}
+        for s in g3read.SYSTEMS:
+            kp[s] = d / f"kt_{s}.preds.json"
+            kp[s].write_text(json.dumps({i: "con chó" for i, _f, _h in kti}, ensure_ascii=False), encoding="utf-8")
+            (d / f"kt_{s}.preds.json.sha256").write_text(hashlib.sha256(kp[s].read_bytes()).hexdigest() + "  x\n")
+        (d / "ktrefs.json").write_text(json.dumps({"annotations": [{"image_id": i, "caption": "con chó"}
+                                                                   for i, _f, _h in kti]}, ensure_ascii=False))
+        kt = cmd[:6] + ["ktvic", "--items", str(REPO / "data/lb/sets/ktvic_test.tsv"), "--refs", str(d / "ktrefs.json"),
+                        "--preds", *[f"{s}={p}" for s, p in kp.items()], "--out", str(d / "k")]
+        r = subprocess.run(kt, capture_output=True, text=True, env=env)
+        assert r.returncode == 0, r.stderr[-500:]
+        kr = json.loads((d / "k" / "g3read_ktvic.json").read_text())
+        assert kr["gold"] == "113-noun lexicon, plain union (ERRATUM_O31_KG KG-1)" and kr["n"] == 558
+        assert json.loads((d / "k" / "cols_ktvic.json").read_text())["gold_form"] == "plain"
+        assert kr["K3"]["per_system"]["S2"]["n"] == 558 and kr["K3"]["stopped"] == [] and "instance_gold_rows" not in kr
+        r = subprocess.run(cmd[:6] + ["ktvic"] + cmd[7:-1] + [str(d / "k2")],
+                           capture_output=True, text=True, env=env)
+        assert r.returncode != 0 and "not the pinned" in r.stderr  # the UIT list given as KTVIC's
+        (d / "kt.json").write_text(json.dumps({"set": "ktvic", "stats": _k1_stats(5, 0.1, -1), "K3": {"stopped": ["S2"]}}))
+        (d / "u.json").write_text(json.dumps({"set": "uit", "stats": _k1_stats(5, 0.2, -1), "K3": {"stopped": ["A-1"]}}))
+        k1c = [sys.executable, "-I", "-B", str(HERE / "g3score.py"), "k1", "--ktvic", str(d / "kt.json"), "--uit"]
+        r = subprocess.run(k1c + [str(d / "u.json"), "--out", str(d / "k1.json")], capture_output=True, text=True, env=env)
+        assert r.returncode == 0 and json.loads((d / "k1.json").read_text())["status"] == "FIRED", r.stderr[-500:]
+        assert json.loads((d / "k1.json").read_text())["K3_stopped"] == ["A-1", "S2"]
+        r = subprocess.run(k1c + [str(d / "kt.json"), "--out", str(d / "k1b.json")], capture_output=True, text=True,
+                           env=env)
+        assert r.returncode != 0 and "needs the KTVIC and the UIT-ViIC" in r.stderr
+
+
+def test_k3_e8_1_set_and_shares():
+    """ERRATUM_O31_8 E8-1: the two expressions written out equal MT4 G6's file (read by AST, never imported) on every
+    code point below U+30000; the share is over the list's images; empty captions do not fail and are counted."""
+    from o31 import lang
+    assert lang.K3_MAX == 2.0 and lang.STUDENTS == ("S1", "S2", "A-1") and lang.LIST_N == {"ktvic": 558, "uit": 231}
+    cjk, out = (re.compile(x) for x in lang.file_patterns())
+    assert "clean_supervision" not in sys.modules
+    for cp in range(0x30000):
+        ch = chr(cp)
+        assert bool(lang.CJK.match(ch)) == bool(cjk.match(ch)) and bool(lang.OUT_OF_SCRIPT.match(ch)) == bool(out.match(ch)), cp
+    assert not lang.fails("Một người đàn ông hôm nay đứng cạnh chiếc xe máy, \u201cmàu đỏ\u201d\u2026\nhai dòng")
+    assert lang.fails("Một người 男 đứng") and lang.fails("xe Ж") and lang.fails("bóng \u2605") and lang.fails("\uff21")
+    assert not lang.fails("") and lang.bad_chars("a男Жb") == 2
+    caps = lambda bad, n=231, empty=0: {str(i): ("xe 车" if i < bad else "" if i < bad + empty else "xe máy")  # noqa: E731
+                                        for i in range(n)}
+    r = lang.k3({"S0": caps(30), "S1": caps(4), "S2": caps(5, empty=3), "A-1": caps(0)}, "uit")
+    assert r["stopped"] == ["S2"] and not r["per_system"]["S0"]["stops"]  # S0 is never stopped
+    assert r["per_system"]["S2"]["failing"] == 5 and r["per_system"]["S2"]["empty"] == 3
+    assert abs(r["per_system"]["S2"]["share_pct"] - 100 * 5 / 231) < 1e-12 and r["per_system"]["S1"]["share_pct"] < 2.0
+    chars = 5 * 4 + 223 * 6
+    assert abs(r["per_system"]["S2"]["char_share_pct"] - 100 * 5 / chars) < 1e-12
+    _raises(lambda: lang.k3({"S1": caps(0, n=230)}, "uit"), "all 231 captions")
+    assert lang.k3({"S1": caps(12, n=558)}, "ktvic")["stopped"] == ["S1"]  # 12 / 558 = 2.15 % > 2.0
+    assert lang.k3({"S1": caps(11, n=558)}, "ktvic")["stopped"] == []  # 11 / 558 = 1.97 %
+    real_n = dict(lang.LIST_N)
+    try:  # a share of exactly 2.0 does not stop ("greater than")
+        lang.LIST_N["uit"] = 100
+        assert lang.k3({"S1": caps(2, n=100)}, "uit")["stopped"] == []
+    finally:
+        lang.LIST_N.clear()
+        lang.LIST_N.update(real_n)
+    real = lang.MT4_G6
+    try:
+        lang.MT4_G6 = (real[0], "0" * 64, real[2])
+        _raises(lang.file_patterns, "differs from its pin")
+    finally:
+        lang.MT4_G6 = real
+
+def tr_mod():
+    from o31 import transfer
+    return transfer
+
+
+def test_power_pr0_tables_by_hand():
+    from o31 import power
+    t = power.pr0()
+    assert [round(r["largest_h_S2"], 3) for r in t] == [0.220, 0.210, 0.200, 0.180, 0.160]
+    assert all(abs(r["required_D"] + 4.0107 * r["se"]) < 1e-3 for r in t)
+    p = power.pr0_prime()
+    assert [(round(r["rho_98"], 3), round(r["R_S2_98"], 1), round(r["rho_99"], 3), round(r["R_S2_99"], 1)) for r in p] \
+        == [(0.541, 55.3, 0.547, 55.4), (0.562, 55.7, 0.570, 55.8), (0.582, 56.0, 0.593, 56.2), (0.603, 56.4, 0.616, 56.6)]
+    assert power.SE_DDOF == 1 and abs(power.project(1.0) - math.sqrt(231 / 4224)) < 1e-15
+    assert power.joint_bounds(0.99, 0.995) == {"bounds": [max(0.0, 0.99 + 0.995 - 1), 0.99], "upper_below_098": False}
+    assert power.joint_bounds(0.97, 0.995)["upper_below_098"] and power.joint_bounds(None, 0.9)["bounds"] is None
+    assert power.joint_bounds(0.3, 0.4)["bounds"][0] == 0.0
+
+
+def _pr1_cols(seed=7, n=231, gap=10):
+    rng = np.random.default_rng(seed)
+    g = rng.integers(1, 5, n)
+    c = {"gold_form": "instances"}
+    for s, p, fp in (("S0", 0.7, 0.9), ("S1", 0.4, 0.2), ("S2", 0.6, 0.3)):
+        c[f"g_{s}"] = g
+        c[f"tp_{s}"] = rng.binomial(g, p if gap else 0.5)
+        c[f"fp_{s}"] = rng.poisson(fp, n)
+    return c
+
+
+def test_power_pr1_cd3_and_e7_9():
+    from statistics import NormalDist
+    from o31 import power
+    c = _pr1_cols()
+    r = power.pr1(c, b=400, seed=3)
+    keep = {k: np.asarray(v, float) for k, v in c.items() if k != "gold_form"}
+    point, reps = metrics.bootstrap(keep, 400, 3)
+    se = float(np.std(reps["vi.D"], ddof=1))
+    assert r["H2"] == "IDENTIFIED" and abs(r["SE_231"] - se) < 1e-15 and r["SE_231"] > float(np.std(reps["vi.D"]))
+    assert abs(r["P_H2"] - NormalDist().cdf(-point["vi.D"] / (se * math.sqrt(231 / 4224)) - 1.96)) < 1e-12
+    rho = np.where(reps["vi.gap01"] > 0, reps["vi.rho"], np.nan)
+    assert r["rho_ci95"] == list(metrics.ci(rho)[:2]) and r["rho_undefined"] == int(np.isnan(rho).sum())
+    se_rho = float(np.std(rho[~np.isnan(rho)], ddof=1)) * math.sqrt(231 / 4224)
+    assert abs(r["H1"]["P_H1"] - NormalDist().cdf((point["vi.rho"] - 0.5) / se_rho)) < 1e-12
+    assert r["joint"]["bounds"][1] == min(r["H1"]["P_H1"], r["P_H2"])
+    _raises(lambda: power.pr1({**c, "gold_form": "union"}), "instance gold only")
+    _raises(lambda: power.pr1({k: (v[:200] if k != "gold_form" else v) for k, v in c.items()}), "231")
+    flat = _pr1_cols(gap=0)
+    for s in ("S0", "S1"):
+        flat[f"tp_{s}"] = flat["tp_S2"]
+    r0 = power.pr1(flat, b=200, seed=1)
+    assert r0["H1"]["H1"] == "NOT_IDENTIFIED" and "2.0" in r0["H1"]["reason"]
+    z = _pr1_cols()
+    z["fp_S0"] = z["fp_S1"] = z["fp_S2"] = np.zeros(231, int)
+    z["g_S0"] = z["g_S1"] = z["g_S2"] = np.zeros(231, int)  # every R undefined, D defined
+    z["tp_S0"] = z["tp_S1"] = z["tp_S2"] = np.zeros(231, int)
+    rz = power.pr1(z, b=100, seed=1)
+    assert rz["H2"] == "NOT_IDENTIFIED" and "SE" in rz["reason"] and rz["H1"]["H1"] == "NOT_IDENTIFIED"
+    orig = metrics.bootstrap
+    try:  # a forced undefined replicate of D (h divides by N, so only a stand-in can make one)
+        def fake(cols, b, seed):
+            p, reps = orig(cols, b, seed)
+            reps["vi.D"] = reps["vi.D"].copy()
+            reps["vi.D"][5] = np.nan
+            return p, reps
+        metrics.bootstrap = fake
+        ru = power.pr1(c, b=100, seed=1)
+    finally:
+        metrics.bootstrap = orig
+    assert ru["H2"] == "NOT_IDENTIFIED" and ru["D_undefined"] == 1 and "P_H2" not in ru and ru["joint"]["bounds"] is None
+
+
+def test_report_rows_cd4_seed_draws_and_r_b():
+    from o31 import report_rows as rr
+    d = rr.seed_draws()
+    assert d.shape == (10000, 3) and (d == np.random.default_rng(20261130).integers(0, 3, size=(10000, 3))).all()
+    assert d[:2].tolist() == np.random.default_rng(20261130).integers(0, 3, size=(2, 3)).tolist()
+    _raises(lambda: rr.seed_draws(500), "10,000")
+    rng = np.random.default_rng(2)
+    n = 40
+    g = rng.integers(1, 4, n)
+    s0 = {"tp_S0": rng.binomial(g, 0.7), "g_S0": g, "fp_S0": rng.poisson(1, n)}
+    one = {"tp_S1": rng.binomial(g, 0.4), "g_S1": g, "fp_S1": rng.poisson(0.3, n), "tp_S2": rng.binomial(g, 0.6),
+           "g_S2": g, "fp_S2": rng.poisson(0.4, n), "cmp_x": rng.integers(0, 3, n), "cmp_y": rng.integers(0, 3, n),
+           "cmp_k": np.full(n, 3)}
+    same = rr.r_b(s0, {0: one, 1: one, 2: one}, b=300, seed=4, draws=np.zeros((300, 3), int))
+    _p, reps = metrics.bootstrap({**s0, **one}, 300, 4)
+    assert same["D"] == metrics.ci(reps["vi.D"]) and same["H3.d"] == metrics.ci(reps["H3.d"])
+    other = {k: (v + 1 if k.startswith("fp_S2") else v) for k, v in one.items()}
+    dr = np.zeros((300, 3), int)
+    dr[:, 0] = 1  # seed index 1 drawn once per replicate, for S1 and S2 alike
+    mixed = rr.r_b(s0, {0: one, 1: other, 2: one}, b=300, seed=4, draws=dr)
+    assert mixed["D"][0] > same["D"][0]
+    _raises(lambda: rr.r_b(s0, {0: one, 1: one, 2: one}, b=300, draws=np.zeros((300, 2), int)), "one row")
+
+
+def test_report_rows_cd5_lexicon_validity():
+    from o31 import report_rows as rr
+    refs = {"1": ["Một con chó.", "Một người.", "Cảnh đường phố.", "Có người.", "Bức ảnh."],
+            "2": ["Một con chó và con mèo.", "Con mèo."], "3": ["Con mèo."]}
+    present = {"1": {"person"}, "2": {"cat"}, "3": set()}
+    r = rr.lexicon_validity(refs, present)
+    assert r["per_class"]["dog"] == {"mentioned": 2, "tp": 0, "present": 0, "precision": 0.0, "recall": None}
+    assert r["per_class"]["person"]["mentioned"] == 1 and r["per_class"]["person"]["recall"] == 1.0
+    assert r["per_class"]["cat"] == {"mentioned": 2, "tp": 1, "present": 1, "precision": 0.5, "recall": 1.0}
+    assert r["n_reference_captions"] == 8
+    assert abs(r["h_ref"] - (1 + 0 + 0 + 0 + 0 + 1 + 0 + 1) / 8) < 1e-12  # per reference caption, not per image
+    pc = {f"c{k}": {"mentioned": 5, "precision": p} for k, p in enumerate([0.1, 0.2, 0.3, 0.4, 0.5, 0.5, 0.5, 0.9])}
+    ranked = sorted((d["precision"], c) for c, d in pc.items())
+    cut = ranked[4][0]
+    assert [c for p, c in ranked if p <= cut] == ["c0", "c1", "c2", "c3", "c4", "c5", "c6"]
+    many = {str(i): ["Một con chó."] * 1 for i in range(8)}
+    pres = {str(i): ({"dog"} if i < 3 else set()) for i in range(8)}
+    many.update({str(10 + i): [["Con mèo.", "Cái ghế.", "Chiếc xe buýt.", "Con ngựa.", "Cái bàn."][i % 5]]
+                 for i in range(25)})
+    pres.update({str(10 + i): ({"cat", "chair", "bus", "horse", "dining table"} if i < 10 else set()) for i in range(25)})
+    r2 = rr.lexicon_validity(many, pres)
+    assert len(r2["lowest5_with_ties"]) >= 5
+
+
+def test_report_rows_cd6_distinct_bleu_overlap():
+    from o31 import report_rows as rr
+    a, b = "a b c d e".split(), "a b c x".split()
+    assert abs(rr.distinct2([a, b]) - 5 / 7) < 1e-12  # pooled: bigrams ab bc cd de ab bc cx
+    assert abs(rr.distinct2([a, b]) - (4 / 4 + 3 / 3) / 2) > 1e-6  # not the mean over captions
+    same = rr.self_bleu4([a, list(a), list(a)])
+    assert abs(same["self_bleu4"] - 1.0) < 1e-12 and same["n_scored"] == 3
+    one = rr.sentence_bleu4(a, [b])
+    p = [3 / 5, 2 / 4, 1 / 3, 0.1 / 2]
+    assert abs(one - math.exp(sum(math.log(x) for x in p) / 4)) < 1e-12  # 4-gram: no match -> 0.1; bp 1 (5 > 4)
+    short = "a b c".split()
+    r = rr.self_bleu4([a, short, b])
+    assert r["n_short"] == 1 and r["n_scored"] == 2
+    assert abs(r["self_bleu4"] - (rr.sentence_bleu4(a, [short, b]) + rr.sentence_bleu4(b, [a, short])) / 2) < 1e-12
+    assert rr.sentence_bleu4("a b c d".split(), ["a b c d e".split(), "a b c".split()]) == 1.0  # tie -> shorter
+    assert abs(rr.sentence_bleu4("a b c d".split(), ["a b c d e f".split()]) - math.exp(1 - 6 / 4)) < 1e-12
+    o = rr.store_overlap(["a b c d a b c d".split(), "x y".split(), "a b c q".split()], {tuple("a b c d".split())})
+    assert o["n_without_4gram"] == 1 and abs(o["share"] - (2 / 5 + 0) / 2) < 1e-12  # repeats count per position
+    ids = [str(i) for i in range(231)]
+    assert sorted(rr.sample_ids(ids)) == sorted(ids)
+    big = [f"{i:05d}" for i in range(5000)]
+    s = rr.sample_ids(big)
+    assert len(s) == 500 and s == [sorted(big)[i] for i in np.random.default_rng(20261131).choice(5000, 500, replace=False)]
+    assert rr.sample_ids(big[::-1]) == s  # the input order does not matter: ids are sorted first
+    _raises(lambda: rr.sample_ids([str(i) for i in range(600)]), "OPEN B11")  # "10" < "9" as strings
+
+
+def test_report_rows_cd7_cost_and_r_g():
+    from o31 import report_rows as rr
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        (d / "launch.json").write_text(json.dumps({"t0": 1000.0}))
+        (d / "end.json").write_text(json.dumps({"end": 1000.0 + 7200}))
+        assert rr.job_hours(d / "launch.json", d / "end.json") == 2.0
+        (d / "bad.json").write_text(json.dumps({"end": 10.0}))
+        _raises(lambda: rr.job_hours(d / "launch.json", d / "bad.json"), "before its launch")
+    assert rr.cost_cell([2.0, 1.0], 540) == {"hours": 3.0, "gpu_s_per_image": 20.0}
+    assert rr.cost_cell(None) == {"value": "not recorded"} == rr.cost_cell([])
+    recs = [{"stats": {"seconds": 100.0 + i}} for i in range(69)]
+    assert rr.stage1_seconds(recs) == {"mean_s": 134.0, "n": 69, "fair_rest": "not recorded"}
+    _raises(lambda: rr.stage1_seconds(recs[:68]), "69 G1 records")
+    rows = [{"hit_max": i < 2} for i in range(558)]
+    h = rr.hit_max_share(rows)
+    assert h == {"n": 558, "hit_max": 2, "share": 2 / 558}
+    s = rr.l533_sentence(h)
+    assert s["sentence"].startswith("S0 reaches the 160-token cap in 0.36 % of its captions")
+    assert rr.l533_sentence(rr.hit_max_share([{"hit_max": False}] * 5))["sentence"] is None
+    tiny = rr.l533_sentence(rr.hit_max_share([{"hit_max": True}] + [{"hit_max": False}] * 4999))
+    assert tiny["sentence"] is not None and "0.02 %" in tiny["sentence"]
+    _raises(lambda: rr.hit_max_share([{"hit_max": 1}]), "boolean hit_max")
+
+
+def test_reading_l400_l436():
+    from o31 import reading
+    base = {"A3-S1_ci": (-1.0, 2.0), "S2-A8_ci": (-0.5, 0.5)}
+    r = reading.l400({"k": {"S2-S1": 4.0, "S2-A3": 2.0, "A8-S1": 1.0, **base},
+                      "u": {"S2-S1": 4.0, "S2-A3": 1.96, "A8-S1": 1.96, **base},
+                      "m": {"S2-S1": 4.0, "S2-A3": 0.5, "A8-S1": 3.0, **base},
+                      "z": {"S2-S1": 0.0, "S2-A3": 5.0, "A8-S1": 5.0, **base},
+                      "v": {"S2-S1": 4.0, "S2-A3": 3.0, "A8-S1": 0.0, "A3-S1_ci": (0.1, 2.0), "S2-A8_ci": (-1, 1)}})
+    assert r["k"]["key"] == "recall gain from the budget rule" and r["k"]["decompositions"] == ["S2-A3"]
+    assert r["u"]["budget_explains_most"] is False and r["u"]["key"] is None
+    assert r["m"]["decompositions"] == ["A8-S1"] and r["z"]["key"] == "no recall gain"
+    assert r["v"]["budget_explains_most"] and r["v"]["key"] is None  # a verifier interval excludes 0
+    assert reading.l436(0.979)["fires"] and not reading.l436(0.98)["fires"] and reading.l436(None)["fires"] is None
+
+
+def test_controls_cd1_sentences_and_j_star():
+    from o31 import controls
+    breaks = ["\n", "\r", "\r\n", "\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029"]
+    for b in breaks:
+        assert controls.sentences(f"Con chó{b}con mèo") == ["Con chó", "con mèo"], repr(b)
+    assert controls.sentences("Một. Hai!  Ba? Bốn… năm\n\n   \nsáu bị cắt") == ["Một.", "Hai!", "Ba?", "Bốn…", "năm",
+                                                                                "sáu bị cắt"]
+    assert controls.sentences("A.B ok") == ["A.B ok"]  # no white space after the stop
+    assert controls.truncate("Một. Hai. Ba", 2) == "Một. Hai." and controls.truncate("Một. Hai", 5) == "Một. Hai"
+    assert controls.truncate("Một.\nHai.\nBa.", 3) == "Một. Hai. Ba."
+    assert controls.n_other_breaks({"a": "x\u2028y", "b": "x\ny", "c": "x\ry"}) == 2
+    caps0 = {str(i): "Con chó. Cái ghế. Con mèo. Chiếc xe buýt." for i in range(231)}
+    caps2 = {str(i): "Con chó và cái ghế." for i in range(231)}
+    j = controls.choose_j(caps0, caps2)
+    assert j["j_star"] == 2 and j["mean_m_by_j"][1] == 1.0 and j["mean_m_by_j"][12] == 4.0 and j["target_mean_m"] == 2.0
+    tie = {str(i): "Con chó và con mèo." for i in range(231)}
+    tie0 = {str(i): ("Con chó. Cái ghế. Con mèo." if i % 2 else "Con chó.") for i in range(231)}
+    assert controls.choose_j(tie0, {str(i): "Con chó và con mèo." for i in range(231)})["j_star"] == 3  # ties: smaller j
+    t2 = {str(i): ("Con chó. Cái ghế. Con mèo. Xe buýt." if i < 115 else "Con chó. Cái ghế.") for i in range(230)}
+    t2["230"] = "Con chó. Cái ghế."
+    res = controls.choose_j(t2, {k: "Con chó, cái ghế và một nửa." for k in t2})
+    assert res["j_star"] == 2  # exact 2.0 at j = 2 and above
+    _raises(lambda: controls.choose_j({"1": "x"}, {"1": "x"}), "231")
+    assert tie  # unused fixture kept for readability
+
+
+def test_controls_cmp_columns_identity_and_c36():
+    from o31 import controls
+    rng = random.Random(5)
+    cls = [f"c{i}" for i in range(8)]
+    ids = [str(i) for i in range(60)]
+    gold = {i: set(rng.sample(cls, rng.randint(0, 4))) for i in ids}
+    y = {i: rng.sample(cls, rng.randint(0, 5)) for i in ids}
+    xs = [{i: rng.sample(cls, rng.randint(0, 5)) for i in ids} for _ in range(3)]
+    one = controls.cmp_columns(xs[:1], y, gold, ids)
+    k, gk = one["k"].sum(), one["g_k"].sum()
+    d_cmr = 100 * (one["tp_x"].sum() - one["tp_y"].sum()) / gk
+    d_cmp = 100 * (one["tp_x"].sum() - one["tp_y"].sum()) / k
+    assert abs(d_cmr - (k / gk) * d_cmp) < 1e-9 and one["n_k0"] == int((one["k"] == 0).sum()) > 0
+    three = controls.cmp_columns(xs, y, gold, ids)
+    per = [controls.cmp_columns([x], y, gold, ids) for x in xs]
+    assert np.allclose(three["tp_x"], np.mean([p["tp_x"] for p in per], axis=0))
+    assert np.allclose(three["k"], np.mean([p["k"] for p in per], axis=0))
+    caps2 = {i: "Con chó và con mèo." for i in ids}
+    y0 = {i: ("Con chó." if int(i) % 3 else "Con mèo và con chó và cái ghế.") for i in ids}
+    g = {i: {"dog"} for i in ids}
+    r = controls.c36_rows([caps2], y0, g, ids, b=300)
+    assert r["n_k0"] == 0 and r["dm"]["point"] == 2 - (40 * 1 + 20 * 3) / 60
+    k = [1 if int(i) % 3 else 2 for i in ids]
+    tpx = [1] * 60
+    tpy = [1] * 60  # Y keeps cat, dog where k = 2
+    assert abs(r["CMP_X"]["point"] - 100 * sum(tpx) / sum(k)) < 1e-9
+    assert abs(r["CMP_Y"]["point"] - 100 * sum(tpy) / sum(k)) < 1e-9
+    assert abs(r["CMR_X"]["point"] - 100 * sum(tpx) / 60) < 1e-9 and r["dCMP"]["ci95"][0] <= r["dCMP"]["point"]
+    z = controls.c36_rows([{i: "Bầu trời." for i in ids}], y0, g, ids, b=50)
+    assert z["n_k0"] == 60 and z["CMP_X"]["undefined"] == 50
+
+
+def test_controls_s0_filter_cd2():
+    from o31 import controls
+    V = {"dog": verify.SUPPORTED, "chair": verify.REJECTED, "cat": verify.UNCERTAIN}
+    cap = "Con chó nằm.  Cái ghế ở đây. Con chó và cái ghế. Bầu trời xanh"
+    r = controls.s0_filter(cap, V)
+    assert r["text"] == "Con chó nằm. Bầu trời xanh" and r["n_dropped"] == 2 and r["classes"] == ["dog"]
+    same = "Con chó nằm.\nBầu trời xanh."
+    assert controls.s0_filter(same, V)["text"] == same  # nothing removed: byte-identical
+    r = controls.s0_filter("Con chó. Một con ngựa. Con mèo.", V)
+    assert r["text"] == "Con chó." and r["unprobed_classes"] == ["horse"] and r["n_dropped_for_unprobed"] == 1
+    units = [{"cls": "dog", "qkey": "q1"}, {"cls": "cat", "qkey": "q2"}]
+    tabs = {"vintern": {"im": {"q1": 0.95, "q2": 0.05}}, "internvl3": {"im": {"q1": 0.1}}}
+    v = controls.class_verdicts("im", units, tabs, [0.7, 0.2, ["vintern", "internvl3"]])
+    assert v == {"dog": verify.SUPPORTED, "cat": verify.UNCERTAIN}  # internvl3 missing for q2: never refutes (E2)
+
+
+def test_cues_e7_11():
+    from o31 import cues
+    import unicodedata
+    def c(s):
+        return [m["cued"] for m in cues.cued_mentions(s)]
+    assert c("Không có con chó.") == [True] and c("Có thể thấy một con chó.") == [False]
+    assert c("Có thể nhìn thấy con chó.") == [False] and c("Có thể có con chó.") == [True]
+    assert c("Không khí trong lành và một con chó.") == [False]  # no single-syllable cue
+    assert c("Dường như a b c d con chó.") == [True] and c("Dường như a b c d e con chó.") == [False]
+    assert c("Con chó, không có.") == [False]  # a cue after the mention
+    s = "Trông giống một con chó."
+    assert cues.cued_mentions(unicodedata.normalize("NFD", s)) == cues.cued_mentions(s)
+    two = cues.caption_cues("Có vẻ trời mưa. Con chó.")
+    assert [m["cued"] for m in two] == [False]  # a cue in the previous sentence
+    assert [m["cls"] for m in cues.cued_mentions("Con chó và con chó.")] == ["dog", "dog"]
+    r = cues.rows({"1": "Không có con chó. Một con mèo.", "2": "Có lẽ là cái ghế."}, {"1": {"cat"}, "2": {"chair"}})
+    assert (r["hallucinated"], r["hallucinated_cued"], r["correct"], r["correct_cued"]) == (1, 1, 2, 1)
+    assert r["h_without_cued"] == 0.0 and r["CHAIR_i_without_cued"] == 0.0
+    r2 = cues.rows({"1": "Con chó."}, {"1": set()})
+    assert r2["h_without_cued"] == 1.0 and r2["CHAIR_i_without_cued"] == 100.0
+
+
+def test_transfer_funnel_counts_and_ratios():
+    """C07, ported from pkg2 unchanged (module and test)."""
+    rng = random.Random(3)
+    cls = [f"o{i}" for i in range(9)]
+    pairs = [(set(rng.sample(cls, rng.randint(0, 4))), set(rng.sample(cls, rng.randint(0, 5)))) for _ in range(40)]
+    f, ref = tr_mod().funnel_counts(pairs), gate.funnel(pairs)
+    assert f["R"] == ref["R"] and f["P"] == ref["P"] and f["n"] == ref["n"]
+    keep = [(g, m) for g, m in pairs if g]
+    assert f["h"] == sum(len(m - g) for g, m in keep) / len(keep) and len(keep) < len(pairs)
+    sup = {k: {"R": 30.0 + 4 * i, "h": 0.5 - 0.05 * i} for i, k in enumerate(tr_mod().LABELS)}
+    stu = {k: {"R": 20.0 + 2 * i + 1, "h": 0.6 - 0.02 * i} for i, k in enumerate(tr_mod().LABELS)}
+    r = tr_mod().ratios(sup, stu)
+    assert abs(r["slope_R"] - 0.5) < 1e-12 and abs(r["slope_h"] - 0.4) < 1e-12
+    assert abs(r["TR_R"] - 8 / 16) < 1e-12 and abs(r["TR_h"] - (-0.08 / -0.2)) < 1e-12
+    two = tr_mod().ratios({k: sup[k] for k in ("OP_strict", "OP*")}, {k: stu[k] for k in ("OP_strict", "OP*")})
+    assert "slope_R" not in two and abs(two["TR_R"] - 0.5) < 1e-12
+
+
+def test_transfer_lexicon_pairs_and_sup_point():
+    recs = _a8_records()
+    refs = {r["image_id"]: r["reference_captions"] for r in recs}
+    pairs = tr_mod().lexicon_pairs(refs, {"0": "Một con chó.", "1": ""})
+    repo()
+    from rescap.chair import objects_in
+    assert pairs[0] == (set().union(*[set(objects_in(c)) for c in refs["0"]]), set(objects_in("Một con chó.")))
+    assert pairs[2][1] == set()  # no caption -> nothing mentioned
+    unc, _ = store.uncap(recs)
+    rows, _ = store.rebuild(unc, scaled=False)
+    k0p = gate.store_funnel(recs, store.detailed_captions(rows))
+    got = tr_mod().sup_point(recs, rows, k0p)
+    assert got["R"] == k0p["R"] and got["h"] == tr_mod().funnel_counts(
+        tr_mod().lexicon_pairs(refs, store.detailed_captions(rows), [r["image_id"] for r in recs]))["h"]
+    _raises(lambda: tr_mod().sup_point(recs, rows, {**k0p, "R": k0p["R"] + 1e-9}), "does not give")
+
+
+
+def _k1_file(d, fired):
+    p = Path(d) / "k1.json"
+    p.write_text(json.dumps({"rule": "K1", "fired": fired, "status": {True: "FIRED", False: "NOT FIRED"}.get(fired, "OPEN"),
+                             "K3_stopped": []}))
+    return p, hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def test_jobs_clock_cap_and_g5_gate():
+    from o31 import jobs
+    assert jobs.JOBS["S0-two-t1"] == (1.0, None) and jobs.JOBS["EB3-sft"][0] == 12.0 and jobs.JOBS["M7"] == (2.0, "M7")  # ERRATUM_O31_8 E8-4
+    assert jobs.JOBS["A8"][0] == 7.0 and jobs.JOBS["EB5"][0] == 3.0 and jobs.JOBS["M9"][0] == 2.0
+    with tempfile.TemporaryDirectory() as d:
+        p, s = _k1_file(d, False)
+        assert jobs.require_k1_not_fired(p, s)["fired"] is False
+        _raises(lambda: jobs.require_k1_not_fired(p, "0" * 64), "sha of the G3-read record")
+        for fired in (True, None):
+            p, s = _k1_file(d, fired)
+            _raises(lambda: jobs.require_k1_not_fired(p, s), "no added GPU job runs")
+        root = Path(d) / "job"
+        t0 = jobs.clock(root, "S0-two-t1")
+        assert jobs.clock(root, "S0-two-t1") == t0
+        _raises(lambda: jobs.clock(root, "M7"), "not the clock of M7")
+        _raises(lambda: jobs.clock(root, "nope"), "unknown job")
+        assert jobs.guarded(root, "S0-two-t1", "x", lambda: 5) == 5
+        (root / "launch.json").chmod(0o644)
+        (root / "launch.json").write_text(json.dumps({"t0": time.time() - 1.01 * 3600, "job": "S0-two-t1", "cap_h": 1.0}))
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert jobs.guarded(root, "S0-two-t1", "x", lambda: 5) == 4
+        _raises(lambda: jobs.guarded(root, "S0-two-t1", "x", lambda: 5), "no resume")
+        r2 = Path(d) / "j2"
+        jobs.clock(r2, "M8")
+        e = jobs.end(r2, "M8")
+        assert e["job"] == "M8" and not e["stopped"]
+        try:
+            jobs.end(r2, "M8")
+        except FileExistsError:
+            pass
+        else:
+            raise AssertionError("end.json written twice")
+
+
+def test_s0two_prompt_gate_and_record():
+    s0two = _launcher("s0two")
+    p = s0two.plan(1, {})
+    assert hashlib.sha256(p["prompt"].encode()).hexdigest() == s0two.TWO_SHA and p["max_new_tokens"] == 160
+    try:
+        s0two.plan(8, {})
+    except ValueError as e:
+        assert "parity" in str(e)
+    else:
+        raise AssertionError("batch 8 without a parity record")
+    orig = s0two.TWO_SHA
+    try:
+        s0two.TWO_SHA = "0" * 64
+        _raises(s0two.two_prompt, "differs from the E-B1 (c) sha256")
+    finally:
+        s0two.TWO_SHA = orig
+    saved = decode.load_student, decode.make_generate
+    seen = []
+    try:
+        decode.load_student = lambda snap, adapter: (None, None, {"base_revision": "r", "adapter_sha256": adapter,
+                                                                   "base_dtype": "bfloat16"})
+        decode.make_generate = lambda m, pr, prompt, mx=160: seen.append((prompt, mx)) or (
+            lambda ims: [([5, 3], "invented caption", k == 0) for k in range(len(ims))])
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            tsv = _g3_decode_fixture(d, 4)
+            k1, ks = _k1_file(d, False)
+            argv = ["--root", str(d / "job"), "--k1", str(k1), "--k1-sha", ks, "--snapshot", str(d), "--items", str(tsv),
+                    "--images", str(d / "img"), "--batch", "1", "--out", str(d / "two")]
+            _raises(lambda: s0two.main(argv), "pinned KTVIC test 558 or UIT-ViIC test 231")
+            assert not (d / "job").exists()
+            s0two.TIER1 = s0two.TIER1 | {hashlib.sha256(tsv.read_bytes()).hexdigest()}
+            with contextlib.redirect_stdout(io.StringIO()):
+                assert s0two.main(argv) == 0
+            rec = json.loads((d / "two.run.json").read_text())
+            assert rec["system"] == "S0-two" and rec["prompt_sha256"] == s0two.TWO_SHA and rec["n"] == 4
+            assert rec["hit_max"] == {"n": 4, "hit_max": 4, "share": 1.0} and rec["job"] == "S0-two-t1"
+            assert seen == [(p["prompt"], 160)] and "invented" not in json.dumps(rec)
+            assert json.loads((d / "job" / "launch.json").read_text())["cap_h"] == 1.0
+            _raises(lambda: s0two.main(argv), "run.json exists")
+            k1f, kf = _k1_file(d, True)
+            _raises(lambda: s0two.main(argv[:2] + ["--k1", str(k1f), "--k1-sha", kf] + argv[6:]), "no added GPU job")
+    finally:
+        decode.load_student, decode.make_generate = saved
+
+
+def _uit_decodes(d, caps_by_sys):
+    from o31 import g3read
+    items = g3read.items_of("uit", REPO / "data/lb/sets/uitviic_test.tsv")
+    paths = {}
+    for s, fn in caps_by_sys.items():
+        p = d / f"{s}.preds.json"
+        p.write_text(json.dumps({i: fn(k) for k, (i, _f, _h) in enumerate(items)}, ensure_ascii=False), encoding="utf-8")
+        (d / f"{s}.preds.json.sha256").write_text(hashlib.sha256(p.read_bytes()).hexdigest() + "  x\n")
+        paths[s] = p
+    return items, paths
+
+
+def test_t1rows_jstar_eb1_records():
+    t1 = _launcher("t1rows")
+    from o31 import controls, g3read
+    uit = str(REPO / "data/lb/sets/uitviic_test.tsv")
+    gold = str(REPO / g3read.UIT_GOLD[0])
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        items, paths = _uit_decodes(d, {"S0": lambda k: "Một người. Một quả bóng. Một cái ghế. Một con chó.",
+                                        "S1": lambda k: "Một người.", "S2": lambda k: "Một người và quả bóng.",
+                                        "S0-two": lambda k: "Một người. Một quả bóng."})
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert t1.main(["jstar", "--items", uit, "--s0", str(paths["S0"]), "--s2", str(paths["S2"]),
+                            "--out", str(d / "j.json")]) == 0
+        j = json.loads((d / "j.json").read_text())
+        assert j["j_star"] == 2 and j["inputs"]["s0_sha256"] == hashlib.sha256(paths["S0"].read_bytes()).hexdigest()
+        _raises(lambda: t1.main(["jstar", "--items", uit, "--s0", str(paths["S0"]), "--s2", str(paths["S2"]),
+                                 "--out", str(d / "j.json")]), "exists")
+        parts = d / "S0.partial.jsonl"
+        parts.write_text("".join(json.dumps({"image_id": i, "hit_max": k < 3}) + "\n" for k, (i, _f, _h) in enumerate(items)))
+        argv = ["eb1", "--items", uit, "--instance-gold", gold, "--jstar", str(d / "j.json"), "--preds",
+                *[f"{s}={p}" for s, p in paths.items()], "--partial", f"S0={parts}", "--out", str(d / "e.json")]
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert t1.main(argv) == 0
+        e = json.loads((d / "e.json").read_text())
+        assert e["j_star"] == 2 and set(e["rows"]) == {"S0", "S1", "S2", "S0-two", "S0-trunc"}
+        assert e["rows"]["S0-trunc"]["classes_per_caption"] == 2.0 and e["rows"]["S0"]["classes_per_caption"] == 4.0
+        assert set(e["count_matched"]) == {"S0", "S0-trunc", "S0-two"} and e["count_matched"]["S0-two"]["dm"]["point"] == 0
+        assert e["R_g"]["S0"]["hit_max"] == 3 and e["E7_4c"]["sentence"] and "Một" not in (d / "e.json").read_text()
+        caps = json.loads(paths["S0"].read_text())
+        inst = g3read.uit_instances(Path(gold))
+        want = controls.c36_rows([json.loads(paths["S2"].read_text())],
+                                 {i: controls.truncate(caps[i], 2) for i in caps}, {i: inst[i] for i in caps},
+                                 [i for i, _f, _h in items])
+        assert e["count_matched"]["S0-trunc"] == json.loads(json.dumps(want))
+        other = d / "j2.json"
+        other.write_text(json.dumps({**j, "inputs": {**j["inputs"], "s0_sha256": "0" * 64}}))
+        _raises(lambda: t1.main(argv[:6] + [str(other)] + argv[7:-1] + [str(d / "e2.json")]), "not chosen on these")
+        _raises(lambda: t1.main(["eb1", "--items", uit, "--instance-gold", gold, "--jstar", str(d / "j.json"),
+                                 "--preds", f"S0={paths['S0']}", "--out", str(d / "e3.json")]), "needs S0, S1 and S2")
+
+
+def test_t1rows_eb2_on_g3v_tables():
+    t1 = _launcher("t1rows")
+    from o31 import g3read
+    uit = REPO / "data/lb/sets/uitviic_test.tsv"
+    gold = str(REPO / g3read.UIT_GOLD[0])
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        items, paths = _uit_decodes(d, {"S0": lambda k: "Con chó nằm. Cái ghế ở đây. Bầu trời.",
+                                        "S2": lambda k: "Con chó nằm."})
+        s0 = vcoco.read_decode(paths["S0"], items)
+        work, units = vcoco.pa_work(s0, items)
+        g = d / "g3v"
+        rec = {"n_images": len(units), "n_propositions": sum(len(u["classes"]) for u in units),
+               "preds_sha256": hashlib.sha256(paths["S0"].read_bytes()).hexdigest(),
+               "items_sha256": hashlib.sha256(uit.read_bytes()).hexdigest()}
+        g.mkdir()
+        vcoco.write_pa(g, rec, units)
+        for f in vcoco.FAMILIES:
+            (g / f).mkdir()
+            rows = [{"image": fn, "q": k, "p_yes": 0.95 if "chó" in q else (0.05 if f == "vintern" else 0.2)}
+                    for fn, qs in work for k, q in qs]
+            (g / f / "probes.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+            (g / f / "probes.jsonl.sha256").write_text(hashlib.sha256((g / f / "probes.jsonl").read_bytes()).hexdigest()
+                                                       + "  probes.jsonl\n")
+        kp, ksha, k = _g3_stores(d)
+        argv = ["eb2", "--items", str(uit), "--instance-gold", gold, "--s0", str(paths["S0"]), "--s2", str(paths["S2"]),
+                "--g3v", str(g), "--k0", str(kp), "--k0-sha", ksha, "--out", str(d / "f.json")]
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert t1.main(argv) == 0
+        f = json.loads((d / "f.json").read_text())
+        assert f["op_star"] == k["decision"]["op_star"]["op"]
+        assert f["rows"]["S0-filter"]["classes_per_caption"] == 1.0 and f["rows"]["S0"]["classes_per_caption"] == 2.0
+        assert f["unprobed_classes"] == [] and f["count_matched_S2_vs_S0-filter"]["dCMP"]["point"] == 0.0
+        twin = d / "S0b.preds.json"  # the same captions in other bytes: the same units, another decode file
+        twin.write_text(json.dumps(json.loads(paths["S0"].read_text(encoding="utf-8")), ensure_ascii=False, indent=1),
+                        encoding="utf-8")
+        (d / "S0b.preds.json.sha256").write_text(hashlib.sha256(twin.read_bytes()).hexdigest() + "  x\n")
+        a2 = list(argv)
+        a2[a2.index("--s0") + 1], a2[-1] = str(twin), str(d / "f3.json")
+        _raises(lambda: t1.main(a2), "did not probe this S0 decode")
+        (g / "internvl3" / "probes.jsonl").write_text("{}\n")
+        argv[-1] = str(d / "f2.json")
+        if "internvl3" in f["op_star"][2]:
+            _raises(lambda: t1.main(argv), "differs from its sha")
+        (g / "vintern" / "STOP.json").write_text("{}")
+        _raises(lambda: t1.main(argv), "E-B2 NOT RUN")
+
+
+def _eb3_fixture(d):
+    """k0.json with real stores for S1, OP*, OP_mid, OP_25 and OP_75, its ops5.json (IDENTIFIED) and an a8.json."""
+    d = Path(d)
+    kp, _s, k = _g3_stores(d)
+    pre = points.extra_points(k)
+    assert pre["result"] == "IDENTIFIED", pre["result"]
+    for lab in ("OP_25", "OP_75"):
+        i = pre["five"][lab]["grid_index"]
+        e = k["points"][i]
+        f = d / "st" / e["store"] / "sft.jsonl"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps({"image_id": "1", "prompt": "invented", "response": f"invented {lab}"}) + "\n")
+        e["sft_sha256"] = hashlib.sha256(f.read_bytes()).hexdigest()
+    k["inputs"] = {"n_records": 3, "n_excluded": 1, "exclude_sha256": "e" * 64}
+    kp.write_text(json.dumps(k))
+    ksha = hashlib.sha256(kp.read_bytes()).hexdigest()
+    o5 = _launcher("ops5")
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert o5.main(["--k0", str(kp), "--out", str(d / "o5")]) == 0
+    op5 = d / "o5" / "ops5.json"
+    a8 = d / "st" / "A8" / "sft.jsonl"
+    a8.parent.mkdir(parents=True)
+    a8.write_text(json.dumps({"image_id": "1", "prompt": "invented", "response": "invented a8"}) + "\n")
+    a8j = d / "a8.json"
+    a8j.write_text(json.dumps({"store": "A8", "sft_sha256": hashlib.sha256(a8.read_bytes()).hexdigest(),
+                               "inputs": dict(k["inputs"])}))
+    return kp, ksha, k, op5, a8j
+
+
+def test_eb3_guards_training_and_decodes():
+    eb3 = _launcher("eb3")
+    orig, seen = train.launch, []
+    saved = decode.load_student, decode.make_generate
+    try:
+        train.launch = _fake_launch(seen)
+        decode.load_student = lambda snap, adapter: (None, None, {"base_revision": "r", "adapter_sha256": "x",
+                                                                   "base_dtype": "bfloat16"})
+        decode.make_generate = lambda m, pr, prompt: (lambda ims: [([5, 3], "invented caption", False) for _ in ims])
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            kp, ksha, k, op5, a8j = _eb3_fixture(d)
+            k1, k1s = _k1_file(d, False)
+            o5sha = hashlib.sha256(op5.read_bytes()).hexdigest()
+            base = ["--k0", str(kp), "--k0-sha", ksha, "--store-dir", str(d / "st"), "--k1", str(k1), "--k1-sha", k1s]
+            sft = ["sft", "--root", str(d / "eb3"), "--ops5", str(op5), "--ops5-sha", o5sha] + base
+            for lab in ("OP_25", "OP_75"):
+                assert eb3.main(sft + ["--label", lab, "--out", str(d / f"ad_{lab}")]) == 0
+                rec = json.loads((d / "eb3" / f"train_{lab}.json").read_text())
+                want = json.loads(op5.read_text())["five"][lab]["sft_sha256"]
+                assert rec["store_sha256"] == want and rec["n_steps"] == rec["global_step"] == 6 and rec["seed"] == 42
+                assert seen[-1]["data"] == str(d / "st" / json.loads(op5.read_text())["five"][lab]["store"])
+                assert seen[-1]["rows_s1"] == 24 and seen[-1]["arm"] == "S2"
+            assert json.loads((d / "eb3" / "launch.json").read_text())["cap_h"] == 12.0
+            _raises(lambda: eb3.main(sft + ["--label", "OP_25", "--out", str(d / "x")]), "exists")
+            bad = ["sft", "--root", str(d / "e2"), "--ops5", str(op5), "--ops5-sha", "0" * 64] + base
+            _raises(lambda: eb3.main(bad + ["--label", "OP_25", "--out", str(d / "y")]), "decision log recorded")
+            bad = ["sft", "--root", str(d / "e2"), "--ops5", str(op5), "--ops5-sha", o5sha] + base
+            bad[bad.index("--k0-sha") + 1] = "f" * 64
+            _raises(lambda: eb3.main(bad + ["--label", "OP_25", "--out", str(d / "y")]), "sha of the P1 record")
+            o5x = d / "o5x" / "ops5.json"
+            o5x.parent.mkdir()
+            o5x.write_text(json.dumps({**json.loads(op5.read_text()), "k0_sha256": "c" * 64}))
+            (d / "o5x" / "ops5.json.sha256").write_text(hashlib.sha256(o5x.read_bytes()).hexdigest() + "  ops5.json\n")
+            bx = ["sft", "--root", str(d / "e4"), "--ops5", str(o5x), "--ops5-sha",
+                  hashlib.sha256(o5x.read_bytes()).hexdigest()] + base
+            _raises(lambda: eb3.main(bx + ["--label", "OP_25", "--out", str(d / "y")]), "not computed from P1's")
+            train.launch = _fake_launch(seen, step_delta=-1)
+            assert eb3.main(sft[:2] + [str(d / "e5")] + sft[3:] + ["--label", "OP_25", "--out", str(d / "short")]) == 3
+            assert json.loads((d / "e5" / "train_OP_25.json").read_text())["global_step_equals_n_steps"] is False
+            train.launch = _fake_launch(seen)
+            st = d / "st" / json.loads(op5.read_text())["five"]["OP_75"]["store"] / "sft.jsonl"
+            st.write_text(st.read_text() + "\n{}\n")
+            (d / "eb3" / "train_OP_75.json").chmod(0o644)
+            (d / "eb3" / "train_OP_75.json").unlink()
+            _raises(lambda: eb3.main(sft + ["--label", "OP_75", "--out", str(d / "z")]), "ops5.json names")
+            assert eb3.main(["sft-a8", "--root", str(d / "a8"), "--a8", str(a8j), "--a8-sha",
+                             hashlib.sha256(a8j.read_bytes()).hexdigest()] + base + ["--out", str(d / "ad_a8")]) == 0
+            assert json.loads((d / "a8" / "launch.json").read_text())["cap_h"] == 7.0
+            a8s = {**json.loads(a8j.read_text()), "sft_sha256": "0" * 64}
+            (d / "a8s.json").write_text(json.dumps(a8s))
+            _raises(lambda: eb3.main(["sft-a8", "--root", str(d / "a8y"), "--a8", str(d / "a8s.json"), "--a8-sha",
+                                      hashlib.sha256((d / "a8s.json").read_bytes()).hexdigest()] + base
+                                     + ["--out", str(d / "q2")]), "A8 store is not")
+            a8bad = json.loads(a8j.read_text())
+            a8bad["inputs"]["n_excluded"] = 0
+            (d / "a8b.json").write_text(json.dumps(a8bad))
+            _raises(lambda: eb3.main(["sft-a8", "--root", str(d / "a8x"), "--a8", str(d / "a8b.json"), "--a8-sha",
+                                      hashlib.sha256((d / "a8b.json").read_bytes()).hexdigest()] + base
+                                     + ["--out", str(d / "q")]), "CC-530 R4")
+            tsv = _g3_decode_fixture(d, 3)
+            eb3.TIER1 = eb3.TIER1 | {hashlib.sha256(tsv.read_bytes()).hexdigest()}
+            dec = ["decode", "--label", "OP_25", "--root", str(d / "dec"), "--k1", str(k1), "--k1-sha", k1s,
+                   "--train-record", str(d / "eb3" / "train_OP_25.json"), "--snapshot", str(d), "--adapter",
+                   str(d / "ad_OP_25"), "--items", str(tsv), "--images", str(d / "img"), "--batch", "1",
+                   "--out", str(d / "op25")]
+            _raises(lambda: eb3.main(dec), "needs ops5.json")
+            _raises(lambda: eb3.main(dec + ["--ops5", str(o5x), "--ops5-sha", hashlib.sha256(o5x.read_bytes()).hexdigest()]),
+                    "the recorded one that the training used")
+            dec = dec + ["--ops5", str(op5), "--ops5-sha", o5sha]
+            with contextlib.redirect_stdout(io.StringIO()):
+                assert eb3.main(dec) == 0
+            r = json.loads((d / "op25.run.json").read_text())
+            assert r["label"] == "OP_25" and r["n"] == 3 and json.loads((d / "dec" / "launch.json").read_text())["cap_h"] == 2.0
+            (d / "ad_a8" / "adapter_model.safetensors").write_bytes(b"another invented adapter")
+            dec2 = list(dec)
+            dec2[dec2.index("--adapter") + 1] = str(d / "ad_a8")
+            dec2[dec2.index("--out") + 1] = str(d / "op25b")
+            _raises(lambda: eb3.main(dec2), "not the one trained")
+            dec3 = list(dec)
+            dec3[2] = "OP_75"
+            dec3[dec3.index("--out") + 1] = str(d / "op75")
+            _raises(lambda: eb3.main(dec3), "no complete training record")
+            (d / "fired").mkdir()
+            k1f, k1fs = _k1_file(d / "fired", True)
+            dec4 = list(dec)
+            dec4[dec4.index("--k1") + 1], dec4[dec4.index("--k1-sha") + 1] = str(k1f), k1fs
+            _raises(lambda: eb3.main(dec4), "no added GPU job")
+            ni = json.loads(op5.read_text())
+            ni["result"] = "NOT_IDENTIFIED"
+            op5b = d / "o5b" / "ops5.json"
+            op5b.parent.mkdir()
+            op5b.write_text(json.dumps(ni))
+            (d / "o5b" / "ops5.json.sha256").write_text(hashlib.sha256(op5b.read_bytes()).hexdigest() + "  ops5.json\n")
+            nb = ["sft", "--root", str(d / "e3"), "--ops5", str(op5b), "--ops5-sha",
+                  hashlib.sha256(op5b.read_bytes()).hexdigest()] + base
+            _raises(lambda: eb3.main(nb + ["--label", "OP_25", "--out", str(d / "w")]), "not IDENTIFIED")
+    finally:
+        train.launch = orig
+        decode.load_student, decode.make_generate = saved
+
+
+def test_vcd_settings_noise_and_step():
+    from o31 import vcd
+    assert vcd.SETTINGS == {"alpha": 1.0, "beta": 0.1, "t_step": 500, "seed": 42, "batch": 1, "max_new_tokens": 160}
+    from PIL import Image
+    im = Image.new("RGB", (9, 7), (120, 30, 200))
+    x = np.asarray(im, dtype=np.float32) / 255.0
+    abar = float(np.cumprod(1.0 - np.linspace(1e-4, 0.02, 1000, dtype=np.float64))[499])
+    eps = np.random.default_rng(42).standard_normal(x.shape)
+    hand = (np.clip((abar ** 0.5) * x + ((1.0 - abar) ** 0.5) * eps, 0.0, 1.0) * 255.0).astype("uint8")
+    assert np.asarray(vcd.noisy(im)).tobytes() == hand.tobytes() == np.asarray(vcd.noisy(im)).tobytes()
+    import torch
+    la = torch.tensor([[2.0, 1.9, -5.0, -1.0]])
+    lb = torch.tensor([[2.5, 0.0, -9.0, -6.0]])
+    assert vcd.next_token(la, lb, 1.0, 0.1) == 1  # 2la - lb = [1.5, 3.8, -1, 4]; token 3 has p < 0.1 max p: masked
+    assert vcd.next_token(la, lb, 0.0, 0.0) == int(la.argmax())
+    assert vcd.next_token(la, torch.tensor([[0.0, 9.0, 0.0, 0.0]]), 1.0, 0.1) == 0  # mask from the original stream
+    real = vcd.PORT_SHA
+    try:
+        vcd.PORT_SHA = "0" * 64
+        _raises(vcd.port_noise, "differs from its pin")
+    finally:
+        vcd.PORT_SHA = real
+
+
+def test_vcd_alpha0_is_greedy_on_the_tiny_model():
+    from o31 import vcd
+    proc, net = _tiny()
+    ims = _imgs(5)
+    g0 = decode.make_generate(net, proc, decode.PROMPTS["vi"], max_new_tokens=8)
+    gv = vcd.make_vcd_generate(net, proc, decode.PROMPTS["vi"], alpha=0.0, beta=0.0, max_new_tokens=8)
+    assert [g0([im])[0][0] for im in ims] == [gv([im])[0][0] for im in ims]
+    assert [g0([im])[0][2] for im in ims] == [gv([im])[0][2] for im in ims]
+    g1 = vcd.make_vcd_generate(net, proc, decode.PROMPTS["vi"], max_new_tokens=8)
+    out1 = [g1([im])[0] for im in ims]
+    assert [o[0] for o in out1] != [g0([im])[0][0] for im in ims]
+    ended = [o for o in out1 if not o[2]]
+    assert ended and all(o[0][-1] in (1, 3) for o in ended)  # the stop token is kept, as decode.until_eos
+    _raises(lambda: gv(ims[:2]), "batch 1")
+
+
+
+def test_vcd_c30_c55_c45_and_launcher():
+    from o31 import vcd
+    """C30: noise form recorded; C55: decode.py's image budget asserted (a 1,024-token processor refuses); C45: only
+    M8's arms change alpha, M8 needs its keep record and UIT-ViIC 231; the registered row keeps alpha 1."""
+    from datetime import datetime, timezone
+    cv = _launcher("cvcd")
+    assert vcd.alpha_of("C-VCD") == 1.0 and vcd.alpha_of("C-VCD@a0.5") == 0.5 and vcd.alpha_of("C-VCD@a2") == 2.0
+    _raises(lambda: vcd.alpha_of("C-VCD@a3"), "not C-VCD or one of M8's arms")
+    assert "1b7bf812" in vcd.NOISE_FORM and "option B" in vcd.NOISE_FORM
+
+    class IP:
+        min_pixels, max_pixels = 256 * 784, 512 * 784
+
+    class Proc:
+        image_processor = IP()
+    assert vcd.visual_budget(Proc()) == 512
+    IP.max_pixels = 1024 * 784
+    _raises(lambda: vcd.visual_budget(Proc()), "512 visual tokens")
+    IP.max_pixels = 512 * 784
+    saved = decode.load_student, vcd.make_vcd_generate
+    seen = []
+    try:
+        decode.load_student = lambda snap, adapter: (None, Proc(), {"base_revision": "r", "adapter_sha256": None,
+                                                                     "base_dtype": "bfloat16"})
+        vcd.make_vcd_generate = lambda m, p, prompt, alpha=1.0: seen.append((prompt, alpha)) or (
+            lambda ims: [([5, 3], "invented caption", False)])
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            tsv = _g3_decode_fixture(d, 3)
+            k1, k1s = _k1_file(d, False)
+            argv = ["--arm", "C-VCD", "--root", str(d / "j"), "--k1", str(k1), "--k1-sha", k1s, "--snapshot", str(d),
+                    "--items", str(tsv), "--images", str(d / "img"), "--out", str(d / "v")]
+            _raises(lambda: cv.main(argv), "pinned KTVIC test 558 or UIT-ViIC test 231")
+            cv.TIER1 = cv.TIER1 | {hashlib.sha256(tsv.read_bytes()).hexdigest()}
+            with contextlib.redirect_stdout(io.StringIO()):
+                assert cv.main(argv) == 0
+            r = json.loads((d / "v.run.json").read_text())
+            assert r["settings"]["alpha"] == 1.0 and r["settings"]["beta"] == 0.1 and r["visual_tokens"] == 512
+            assert r["noise_form"] == vcd.NOISE_FORM and r["job"] == "C-VCD-t1" and seen[-1] == (decode.PROMPTS["vi"], 1.0)
+            assert json.loads((d / "j" / "launch.json").read_text())["cap_h"] == 2.0
+            m8 = ["--arm", "C-VCD@a2"] + argv[2:]
+            m8[m8.index("--root") + 1], m8[-1] = str(d / "m8"), str(d / "m8v")
+            _raises(lambda: cv.main(m8), "UIT-ViIC test 231 only")
+            cv.UIT = hashlib.sha256(tsv.read_bytes()).hexdigest()
+            _raises(lambda: cv.main(m8), "G3's launch.json")
+            lj = d / "g3launch.json"
+            t0 = datetime(2026, 11, 30, 6, 0, 0, tzinfo=timezone.utc).timestamp()
+            lj.write_text(json.dumps({"t0": t0, "job": "G3", "cap_h": 20.0}))
+            drop = d / "rec.json"
+            drop.write_text(json.dumps({"decisions": {"M8": "drop"}, "recorded_utc": "2026-11-29T01:00:00Z",
+                                        "given_by": {"M8": {"by": "agent", "ref": "LOG-1"}}}))
+            _raises(lambda: cv.main(m8 + ["--g3-launch", str(lj), "--modules", str(drop)]), "M8 is dropped")
+            with contextlib.redirect_stdout(io.StringIO()):
+                assert cv.main(m8 + ["--g3-launch", str(lj)]) == 0  # the default keeps M8
+            r = json.loads((d / "m8v.run.json").read_text())
+            assert r["settings"]["alpha"] == 2.0 and r["settings"]["beta"] == 0.1 and r["job"] == "M8"
+            assert seen[-1] == (decode.PROMPTS["vi"], 2.0)
+            assert json.loads((d / "m8" / "launch.json").read_text())["cap_h"] == 2.0
+    finally:
+        decode.load_student, vcd.make_vcd_generate = saved
+
+
+def test_family_t_holm_and_membership():
+    from o31 import familyt
+    m = {"T-1": {"label": "COMPUTED", "p": 0.01}, "T-2": {"label": "COMPUTED", "p": 0.04},
+         "T-3": {"label": "NOT_IDENTIFIED", "p": 0.001}, "T-4": familyt.t4_member({"label": "NOT_IDENTIFIED", "p": 1.0})}
+    got = familyt.family_T(m)
+    assert {k: got[k]["p_holm"] for k in got} == {"T-1": 0.04, "T-2": 0.12, "T-3": 1.0, "T-4": 1.0}
+    assert [got[k]["verdict"] for k in familyt.MEMBERS] == ["PASS", "FAIL", "NOT_IDENTIFIED", "NOT_IDENTIFIED"]
+    edge = {**m, "T-1": {"label": "COMPUTED", "p": 0.0115}}  # Holm-adjusted 0.046: PASS
+    assert familyt.family_T(edge)["T-1"]["verdict"] == "PASS"
+    edge["T-1"] = {"label": "COMPUTED", "p": 0.0125}  # adjusted exactly 0.05: FAIL (PASS iff < 0.05)
+    assert familyt.family_T(edge)["T-1"]["p_holm"] == 0.05 and familyt.family_T(edge)["T-1"]["verdict"] == "FAIL"
+    m["T-3"] = {"label": "NOT RUN", "p": None}
+    assert familyt.family_T(m)["T-2"]["p_holm"] == 0.12 and familyt.family_T(m)["T-3"]["verdict"] == "NOT RUN"
+    _raises(lambda: familyt.family_T({k: m[k] for k in ("T-1", "T-2", "T-4")}), "exactly the members")
+    _raises(lambda: familyt.t4_member({"label": None, "p": 1.0}), "T-4 label")
+    assert familyt.t4_member({"label": "COMPUTED", "p": 0.2}) == {"label": "COMPUTED", "p": 0.2}
+
+
+def _t_cols(n=80, seed=5):
+    rng = np.random.default_rng(seed)
+    g = rng.integers(1, 6, n).astype(float)
+    c = {"g": g}
+    for s, q in (("S2", 0.6), ("tr", 0.4), ("two", 0.5)):
+        c[f"tp_{s}"] = rng.binomial(g.astype(int), q).astype(float)
+        c[f"fp_{s}"] = rng.integers(0, 3, n).astype(float)
+    c["cmp_k"] = rng.integers(0, 4, n).astype(float)
+    c["cmp_x"] = np.minimum(c["cmp_k"], rng.integers(0, 4, n))
+    c["cmp_y"] = np.minimum(c["cmp_k"], rng.integers(0, 3, n))
+    return c
+
+
+def test_family_t_statistics_and_dominance():
+    from o31 import familyt
+    c = _t_cols()
+    point, reps = familyt.boot(c, familyt.t_stats, b=400, seed=3)
+    assert abs(point["T1.d"] - (100 * c["cmp_x"].sum() / c["cmp_k"].sum() - 100 * c["cmp_y"].sum() / c["cmp_k"].sum())) < 1e-9
+    assert abs(point["T2.dh"] - (c["fp_S2"].sum() - c["fp_tr"].sum()) / 80) < 1e-12
+    p = familyt.t_pvalues(reps)
+    pr, ph = metrics.p_null(reps["T3.dR"], 0.0, "le"), metrics.p_null(reps["T3.dh"], 0.0, "ge")
+    assert p["T-3"] == max(pr, ph) and pr != ph
+    assert p["T-1"] == metrics.p_null(reps["T1.d"], 0.0, "le")
+    assert p["T-2"] == max(metrics.p_null(reps["T2.dR"], 0.0, "le"), metrics.p_null(reps["T2.dh"], 0.0, "ge"))
+    idx = next(metrics.index_chunks(80, 400, 3))[0]
+    assert abs(reps["T2.dR"][0] - (100 * c["tp_S2"][idx].sum() / c["g"][idx].sum() - 100 * c["tp_tr"][idx].sum() / c["g"][idx].sum())) < 1e-9
+
+
+def test_family_t_leaves_the_secondary_family_alone():
+    from o31 import familyt
+    reps = _sec_reps(frac=0.02)
+    point = {"H3.d": 5.0, "H4.dRT": 20.0, "H4.dFA": 0.0, "en.dR21": 5.0, "en.D": -0.1}
+    before = metrics.secondary(point, reps)
+    rep = familyt.report(point, reps, {k: {"label": "COMPUTED", "p": 0.001} for k in familyt.MEMBERS})
+    assert rep["secondary"] == before == metrics.secondary(point, reps)
+    assert {k: v["p_holm"] for k, v in rep["T"].items()} == {k: 0.004 for k in familyt.MEMBERS}
+
+
+def test_mme_cd10_parser_and_scores():
+    from o31 import mme
+    assert [mme.parse(x) for x in ("Yes", "no.", "Nope", "yesterday", "No, it is not", "Không", "  YES!", "**yes**",
+                                   "Yes, it is", "nothing", "1 yes")] == \
+        ["yes", "no", None, None, "no", None, "yes", "yes", "yes", None, "yes"]
+    rows = [{"image": "i1", "subtask": "color", "answer": "Yes", "output": "Yes."},
+            {"image": "i1", "subtask": "color", "answer": "No", "output": "No"},
+            {"image": "i2", "subtask": "color", "answer": "Yes", "output": "Yes"},
+            {"image": "i2", "subtask": "color", "answer": "No", "output": "Maybe"},
+            {"image": "i3", "subtask": "OCR", "answer": "No", "output": "yes"},
+            {"image": "i3", "subtask": "OCR", "answer": "Yes", "output": "yes"},
+            {"image": "i4", "subtask": "code_reasoning", "answer": "No", "output": "no"},
+            {"image": "i4", "subtask": "code_reasoning", "answer": "Yes", "output": "yes"}]
+    img = mme.image_rows(rows)
+    s = mme.scores_of({k: v.sum() for k, v in mme.columns(img).items()})
+    assert s["color"] == 100 * (3 / 4 + 1 / 2) and s["OCR"] == 100 * (1 / 2 + 0) and s["code_reasoning"] == 200
+    assert s["perception"] == s["color"] + s["OCR"] and s["cognition"] == 200
+    _raises(lambda: mme.image_rows(rows[:3]), "exactly two questions")
+    _raises(lambda: mme.image_rows([{**rows[0], "subtask": "poetry"}]), "unknown MME subtask")
+    worse = mme.image_rows([{**r, "output": "no"} for r in rows])
+    d = mme.paired(img, worse, b=200, seed=1)
+    sw = mme.scores_of({k: v.sum() for k, v in mme.columns(worse).items()})
+    assert abs(d["perception"]["point"] - (s["perception"] - sw["perception"])) < 1e-9
+    _raises(lambda: mme.paired(img, worse[::-1]), "same images")
+
+
+def _mme_pin(d, utc="2026-11-29T01:00:00Z", allow=True, items=None):
+    items = items or d / "items.jsonl"
+    pin = {"repository": "invented/mme", "revision": "0" * 40, "terms": "invented terms text", "terms_allow": allow,
+           "files": {"items.jsonl": hashlib.sha256(Path(items).read_bytes()).hexdigest()}, "recorded_utc": utc}
+    (d / "pin.json").write_text(json.dumps(pin))
+    return d / "pin.json"
+
+
+def test_mme_overlap_pin_and_runner():
+    from datetime import datetime, timezone
+    from o31 import mme
+    b = _unit(0, 1, 0)
+    fm = _feats(["m0.jpg", "m1.jpg"], ["shared", "own"], [1, 2 ** 40], [3, 2 ** 41], [b, b])
+    fk = _feats(["k0"], ["shared"], [2 ** 60], [2 ** 61], [_unit(1, 0, 0)])
+    ov = mme.overlap_pass(fm, fk)
+    assert ov["removed"] == ["m0.jpg"] and ov["kept"] == ["m1.jpg"]
+    _raises(lambda: mme.require_cleared(["m0.jpg"], ov), "not cleared")
+    mr = _launcher("mme_run")
+    saved = decode.load_student, decode.make_generate
+    seen = []
+    try:
+        decode.load_student = lambda snap, adapter: (None, None, {"base_revision": "r", "adapter_sha256": None,
+                                                                   "base_dtype": "bfloat16"})
+        decode.make_generate = lambda m, p, q, max_new_tokens=160: seen.append((q, max_new_tokens)) or (
+            lambda ims: [([5], "Yes, it is.", False)])
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            from PIL import Image
+            Image.new("RGB", (8, 8), (9, 9, 9)).save(d / "m1.jpg")
+            h = hashlib.sha256((d / "m1.jpg").read_bytes()).hexdigest()
+            (d / "items.jsonl").write_text("".join(json.dumps({"id": f"q{k}", "image": "m1.jpg", "sha256": h,
+                                                               "subtask": "color", "question": f"Invented {k}?",
+                                                               "answer": "Yes"}) + "\n" for k in range(2)))
+            (d / "ov.json").write_text(json.dumps(ov))
+            k1, k1s = _k1_file(d, False)
+            lj = d / "g3launch.json"
+            lj.write_text(json.dumps({"t0": datetime(2026, 11, 30, 6, tzinfo=timezone.utc).timestamp(), "job": "G3"}))
+            pin = _mme_pin(d)
+            argv = ["--system", "S0", "--root", str(d / "j"), "--k1", str(k1), "--k1-sha", k1s, "--g3-launch", str(lj),
+                    "--pin", str(pin), "--items", str(d / "items.jsonl"), "--overlap", str(d / "ov.json"),
+                    "--snapshot", str(d), "--images", str(d), "--out", str(d / "mme_s0")]
+            assert mr.main(argv) == 0
+            r = json.loads((d / "mme_s0.run.json").read_text())
+            assert r["n_items"] == 2 and r["pin"]["before_g3_t0"] is True and r["max_new_tokens"] == 10
+            assert seen == [("Invented 0?", 10), ("Invented 1?", 10)]
+            assert json.loads((d / "j" / "launch.json").read_text())["cap_h"] == 2.0
+            _raises(lambda: mr.main(argv), "run.json exists")
+            for p, needle in ((_mme_pin(d, allow=False), "terms do not allow"),):
+                _raises(lambda: mr.main(argv[:-1] + [str(d / "x")]), needle)
+            (d / "pin.json").write_text(json.dumps({"repository": "r"}))
+            _raises(lambda: mr.main(argv[:-1] + [str(d / "x")]), "no complete MME pin record")
+            _mme_pin(d, utc="2099-01-01T00:00:00Z")
+            _raises(lambda: mr.main(argv[:-1] + [str(d / "x")]), "not earlier than the first MME output")
+            fresh = list(argv)
+            fresh[fresh.index("--root") + 1], fresh[-1] = str(d / "j2"), str(d / "x2")
+            _raises(lambda: mr.main(fresh), "not earlier than the first MME output")
+            assert not (d / "j2" / "launch.json").exists()  # a refused launch starts no cap clock
+            _mme_pin(d)
+            (d / "items2.jsonl").write_text((d / "items.jsonl").read_text() + "\n")
+            a2 = list(argv)
+            a2[a2.index("--items") + 1], a2[-1] = str(d / "items2.jsonl"), str(d / "y")
+            _raises(lambda: mr.main(a2), "not one of the pin record's files")
+            drop = d / "rec.json"
+            drop.write_text(json.dumps({"decisions": {"M3": "drop"}, "recorded_utc": "2026-11-29T01:00:00Z",
+                                        "given_by": {"M3": {"by": "agent", "ref": "LOG-1"}}}))
+            _raises(lambda: mr.main(argv[:-1] + [str(d / "z"), "--modules", str(drop)]), "M3 is dropped")
+            (d / "ad").mkdir()
+            (d / "ad" / "adapter_model.safetensors").write_bytes(b"invented adapter")
+            (d / "tr.json").write_text(json.dumps({"arm": "S2", "rc": 0, "global_step_equals_n_steps": True,
+                                                   "adapter_sha256": "0" * 64}))
+            s2 = ["--system", "S2"] + argv[2:-1] + [str(d / "mme_s2"), "--adapter", str(d / "ad"), "--train-record",
+                                                    str(d / "tr.json")]
+            _raises(lambda: mr.main(s2), "not the one G3 trained for S2")
+            (d / "tr.json").write_text(json.dumps({"arm": "S1", "rc": 0, "global_step_equals_n_steps": True,
+                                                   "adapter_sha256": hashlib.sha256(b"invented adapter").hexdigest()}))
+            _raises(lambda: mr.main(s2), "not the one G3 trained for S2")
+            (d / "tr.json").write_text(json.dumps({"arm": "S2", "rc": 0, "global_step_equals_n_steps": True,
+                                                   "adapter_sha256": hashlib.sha256(b"invented adapter").hexdigest()}))
+            assert mr.main(s2) == 0
+            (d / "ov.json").write_text(json.dumps({**ov, "kept": []}))
+            _raises(lambda: mr.main(argv[:-1] + [str(d / "w")]), "not cleared")
+    finally:
+        decode.load_student, decode.make_generate = saved
+
+
+def test_count_claims_rules():
+    from o31 import counts
+    for n, w in enumerate(counts.NUMERALS, start=2):
+        assert counts.claims(f"{w.capitalize()} con chó tím ngủ.") == [{"cls": "dog", "n": n}], w
+    assert counts.claims("Một con mèo bạc và 12 quả bóng.") == [{"cls": "sports ball", "n": 12}]  # "một" excluded
+    assert counts.claims("2 chó và 99 mèo lơ lửng.") == [{"cls": "dog", "n": 2}, {"cls": "cat", "n": 99}]
+    assert counts.claims("02 con mèo, 100 con chó, 1 cái ghế.") == []
+    assert counts.claims("Bốn người đứng; hai cái chiếc xe đạp.") == [{"cls": "person", "n": 4}]  # two classifiers: no
+    assert counts.claims("Hai con chó, hai chó vàng và 3 cái ghế bay.") == [
+        {"cls": "dog", "n": 2}, {"cls": "dog", "n": 2}, {"cls": "chair", "n": 3}]  # every mention span
+    assert counts.claims("Ba toà tivi và ba tòa tivi.") == [{"cls": "tv", "n": 3}, {"cls": "tv", "n": 3}]
+    inst = {"a": [{"cls": "dog", "iscrowd": 0}, {"cls": "dog", "iscrowd": 0}, {"cls": "chair", "iscrowd": 0}],
+            "b": [{"cls": "cat", "iscrowd": 1}, {"cls": "cat", "iscrowd": 0}]}
+    got = counts.score({"a": "Hai con chó và ba cái ghế bay.", "b": "Hai con mèo bạc.", "c": "Ba con chó."}, inst)
+    assert got == {"claims": 4, "scorable": 3, "unscorable": 1, "wrong": 2, "error_rate": 2 / 3,
+                   "wrong_per_caption": 2 / 3, "n_captions": 3}
+    two = {"d": [{"cls": "dog", "iscrowd": 0}, {"cls": "dog", "iscrowd": 0}, {"cls": "cat", "iscrowd": 0}]}
+    assert counts.score({"d": "Hai con chó tím."}, two)["wrong"] == 0  # the class's own instances only
+
+
+def _hd(img, anns):
+    return {"image": f"COCO_val2014_{img:012d}.jpg", "annotations": [{"label": lab, "text": t} for lab, t in anns]}
+
+
+def test_rewarded_error_rate():
+    from o31 import rewarded
+    recs = [_hd(101, [("ACCURATE", "Purple dog juggling."), ("INACCURATE", "A dog beside a zebra kite."),
+                      ("INACCURATE", "Dog wearing velvet."), ("ANALYSIS", "Dog maybe dreaming."),
+                      ("INACCURATE", "Velvet humming quietly.")]),
+            _hd(102, [("INACCURATE", "Lonely cat humming.")]), _hd(103, [("INACCURATE", "Cat orbiting.")])]
+    got = rewarded_error = rewarded.rewarded_error(recs, {101, 102}, {101: {"dog"}, 102: {"cat"}, 103: {"cat"}})
+    r = got["rows"]
+    assert r["all"] == {"clean": 3, "inaccurate": 2, "rate": 2 / 3}  # zebra absent: not clean; ANALYSIS and 103 out
+    assert r["attribute"]["clean"] == 1 and r["relation"] == {"clean": 1, "inaccurate": 1, "rate": 1.0}
+    assert got["n_segments_op"] == 5 and got["excluded_labels"] == {"ANALYSIS": 1} and rewarded_error is got
+
+
+
+
+def test_count_claims_cd11_one_numeral_one_claim():
+    """CD-11: a numeral attaches to the first matched span after it (directly, or after one classifier), and to no other;
+    "hai," and "02" are not numerals."""
+    from o31 import counts
+    assert counts.claims("hai người đàn ông đứng.") == [{"cls": "person", "n": 2}]
+    assert counts.claims("Hai, con chó.") == [] and counts.claims("02 con chó.") == []
+    orig = counts.spans
+    try:  # two spans that both follow one numeral: only the first takes it
+        s1 = " hai người đàn ông "
+        counts.spans = lambda c: (s1, [(s1.index("người"), "person"), (s1.index("đàn"), "person")])
+        assert counts.claims("x") == [{"cls": "person", "n": 2}]
+        s2 = " hai con chó và ba con mèo "
+        counts.spans = lambda c: (s2, [(s2.index("chó"), "dog"), (s2.index("mèo"), "cat")])
+        assert counts.claims("x") == [{"cls": "dog", "n": 2}, {"cls": "cat", "n": 3}]
+    finally:
+        counts.spans = orig
+
+
+def test_o1_h_ref_rules():
+    from o31 import curve
+    assert curve.J == tuple(range(1, 13)) + ("full",)
+    R = np.array([10.0, 20.0, 30.0] + [30.0] * 10)
+    h = np.array([0.1, 0.2, 0.3] + [0.3] * 10)
+    ref, seg, lo, hi = curve.h_ref(R, h, np.asarray(25.0))
+    assert abs(float(ref) - 0.25) < 1e-12 and int(seg) == 1  # linear: exact
+    R2 = np.array([10.0, 20.0, 20.0] + [20.0] * 10)
+    h2 = np.array([0.1, 0.5, 0.3] + [0.3] * 10)
+    ref, seg, _l, _h = curve.h_ref(R2, h2, np.asarray(20.0))
+    assert abs(float(ref) - 0.3) < 1e-12  # flat segment (R_u = R_v) gives min(h_u, h_v) = 0.3, below 0.5 of segment 0
+    R4 = np.array([20.0, 20.0] + [30.0] * 11)
+    h4 = np.array([0.3, 0.5] + [0.9] * 11)
+    ref, seg, _l, _h = curve.h_ref(R4, h4, np.asarray(20.0))
+    assert abs(float(ref) - 0.3) < 1e-12 and int(seg) == 0  # only the flat first segment gives h_u = 0.3
+    R3 = np.array([10.0, 30.0, 10.0, 30.0] + [30.0] * 9)
+    h3 = np.array([0.0, 1.0, 0.0, 0.2] + [0.2] * 9)
+    ref, seg, _l, _h = curve.h_ref(R3, h3, np.asarray(20.0))
+    assert abs(float(ref) - 0.1) < 1e-12 and int(seg) == 2  # the smaller of two bracketing values; first attaining
+    for rx, side in ((5.0, 2), (35.0, 3)):
+        ref, seg, below, above = curve.h_ref(R, h, np.asarray(rx))
+        assert np.isnan(ref) and int(seg) == -1 and (bool(below), bool(above))[side - 2]
+
+
+def _o1_curve(tp_rows, fp_rows, g):
+    return {"tp": np.asarray(tp_rows, float), "fp": np.asarray(fp_rows, float), "g": np.asarray(g, float), "n_over_12": 0}
+
+
+def test_o1_rows_interval_and_out_of_range():
+    from o31 import curve
+    n = 40
+    rng = np.random.default_rng(3)
+    g = rng.integers(2, 5, n).astype(float)
+    tp = np.stack([np.minimum(g, k * np.ones(n)) for k in range(1, 14)], axis=1) * 0.5
+    fp = np.stack([k * 0.1 * np.ones(n) for k in range(1, 14)], axis=1)
+    c = _o1_curve(tp, fp, g)
+    stu = {"tp": tp[:, 1] * 1.0 + 0.1, "fp": np.zeros(n)}
+    r = curve.o1_row(c, stu, b=300, seed=2)
+    assert r["label"] == "in range" and r["delta_h"] < 0 and r["ci95"][0] <= r["delta_h"] <= r["ci95"][1]
+    assert len(r["curve"]) == 13 and r["curve"][-1]["j"] == "full"
+    R = 100 * tp.sum(0) / g.sum()
+    ref, seg, _a, _b = curve.h_ref(R, fp.sum(0) / n, np.asarray(100 * stu["tp"].sum() / g.sum()))
+    assert abs(r["h_ref"] - float(ref)) < 1e-12 and r["segment"] == [curve.J[int(seg)], curve.J[int(seg) + 1]]
+    lo = curve.o1_row(c, {"tp": np.zeros(n), "fp": np.zeros(n)}, b=50)
+    assert lo["label"] == "out of range, below" and "delta_h" not in lo
+    hi = curve.o1_row(c, {"tp": g.copy(), "fp": np.zeros(n)}, b=50)
+    assert hi["label"] == "out of range, above"
+    # a replicate that loses the bracket is undefined: a curve bracketing R_X on the full sample only
+    g2 = np.array([1.0, 1.0])
+    tp2 = np.array([[0.0] * 12 + [1.0], [1.0] * 13])
+    c2 = _o1_curve(tp2, np.zeros((2, 13)), g2)
+    r2 = curve.o1_row(c2, {"tp": np.array([1.0, 0.0]), "fp": np.array([0.0, 0.0])}, b=200, seed=1)
+    assert r2["label"] == "in range" and 0 < r2["undefined"] < 200
+
+
+def test_o1_columns_full_and_systems():
+    from o31 import curve
+    ids = ["a", "b"]
+    s0 = {"a": "Con chó. Cái ghế. Con mèo.", "b": "Con chó."}
+    gold = {"a": {"dog", "cat"}, "b": {"dog"}}
+    c = curve.columns(s0, gold, ids)
+    assert c["tp"][0].tolist() == [1, 1] + [2] * 11 and c["fp"][0].tolist() == [0, 1] + [1] * 11
+    assert c["n_over_12"] == 0 and (c["tp"][:, 11] == c["tp"][:, 12]).all()  # 'full' equals j = 12
+    stu = curve.student_cols([{"a": "Con chó.", "b": "Con mèo."}, {"a": "Con chó và con mèo.", "b": "Con chó."},
+                              {"a": "Bầu trời.", "b": "Con chó."}], gold, ids)
+    assert stu["tp"].tolist() == [1.0, 2 / 3] and stu["fp"].tolist() == [0.0, 1 / 3]  # the seed mean
+    curve.allowed("S2", None)
+    _raises(lambda: curve.allowed("S-len", None), "not an O1 student")
+    _raises(lambda: curve.allowed("OP_25", None), "need ops5.json")
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / "ops5.json"
+        p.write_text(json.dumps({"result": "NOT_IDENTIFIED"}))
+        Path(str(p) + ".sha256").write_text(hashlib.sha256(p.read_bytes()).hexdigest() + "  ops5.json\n")
+        _raises(lambda: curve.allowed("OP_75", p), "does not say IDENTIFIED")
+        p.write_text(json.dumps({"result": "IDENTIFIED"}))
+        _raises(lambda: curve.allowed("OP_75", p), "does not say IDENTIFIED")  # the sidecar no longer matches
+        Path(str(p) + ".sha256").write_text(hashlib.sha256(p.read_bytes()).hexdigest() + "  ops5.json\n")
+        curve.allowed("OP_75", p)
+
+
+def test_t1rows_o1_launcher():
+    t1 = _launcher("t1rows")
+    from o31 import g3read
+    uit = str(REPO / "data/lb/sets/uitviic_test.tsv")
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        items, paths = _uit_decodes(d, {"S0": lambda k: "Một người. Một quả bóng. Một cái ghế. Một con chó.",
+                                        "S2": lambda k: "Một người và quả bóng.", "A-1": lambda k: "Bầu trời."})
+        argv = ["o1", "--items", uit, "--instance-gold", str(REPO / g3read.UIT_GOLD[0]), "--s0", str(paths["S0"]),
+                "--student", f"S2={paths['S2']}", f"A-1={paths['A-1']}", "--out", str(d / "o1.json")]
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert t1.main(argv) == 0
+        r = json.loads((d / "o1.json").read_text())
+        assert set(r["rows"]) == {"S2", "A-1"} and len(r["rows"]["S2"]["curve"]) == 13
+        cur = r["rows"]["S2"]["curve"]
+        assert cur[0]["classes_per_caption"] == 1.0 and cur[-1]["classes_per_caption"] == 4.0  # person; 4 classes
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert t1.main(argv[:-2] + ["--not-run", "S1=K3 stop before the decode", "--out", str(d / "o3.json")]) == 0
+        assert json.loads((d / "o3.json").read_text())["rows"]["S1"] == {"label": "NOT RUN", "cause": "K3 stop before the decode"}
+        _raises(lambda: t1.main(argv[:-2] + ["--not-run", "S2=x", "--out", str(d / "o4.json")]), "NOT RUN row needs")
+        _raises(lambda: t1.main(argv[:-2] + ["--not-run", "S1=", "--out", str(d / "o4.json")]), "NOT RUN row needs")
+        assert "Một" not in (d / "o1.json").read_text()
+        _raises(lambda: t1.main(argv[:-3] + [f"OP_25={paths['S2']}", "--out", str(d / "o2.json")]), "need ops5.json")
+
+
+def test_en_ordered_extractor():
+    from o31 import enorder
+    repo()
+    import score_coco_probe as sc
+    caps = ["Hot dog beside dog, two cats atop dining table, purple fog.", "Zebras juggle airplane bits then bicycle wheels.",
+            "Cellphone hums, laptop sighs, people queue below traffic light glow.", "Nothing here."]
+    for c in caps:
+        assert set(enorder.en_ordered(c)) == sc.en_classes(c, sc.load_synonyms())
+    assert enorder.en_ordered(caps[0]) == ["hot dog", "dog", "cat", "dining table"]
+    assert enorder.en_ordered(caps[1]) == ["zebra", "airplane", "bicycle"]
+    assert enorder.en_ordered(caps[2]) == ["cell phone", "laptop", "person", "traffic light"]
+    assert enorder.en_ordered("Lonely hot dog wearing velvet.") == ["hot dog"]  # the phrase is consumed: no "dog"
+
+
+def _src_folder(d, files):
+    from o31 import sources
+    d = Path(d)
+    d.mkdir(parents=True, exist_ok=True)
+    for name, text in files.items():
+        (d / name).write_text(text, encoding="utf-8")
+    (d / sources.MANIFEST).write_text("".join(f"{hashlib.sha256((d / n).read_bytes()).hexdigest()}  {n}\n" for n in files))
+    return d
+
+
+def test_sources_saved_values_and_governing_rule():
+    from o31 import sources
+    with tempfile.TemporaryDirectory() as d:
+        f = _src_folder(d, {"args.py": "a = 1\nparser.add_argument('--alpha', default=0.6)\n", "paper.txt": "alpha 0.5\n"})
+        w = sources.value_at(f, "args.py", 2, "default=0.6")
+        assert w["line"] == 2 and w["file_sha256"] == hashlib.sha256((f / "args.py").read_bytes()).hexdigest()
+        _raises(lambda: sources.value_at(f, "args.py", 1, "default=0.6"), "does not contain")
+        _raises(lambda: sources.value_at(f, "other.py", 1, "x"), "not a saved file")
+        rv, pv = [{"value": 0.6, "default": True, "where": w}], [{"value": 0.5, "where": {}}]
+        assert sources.governing("alpha", rv, pv)["value"] == 0.6 and sources.governing("alpha", rv, pv)["source"] == "repository"
+        assert sources.governing("alpha", [], pv) == {"setting": "alpha", "status": "SET", "value": 0.5, "source": "paper",
+                                                       "where": [{}]}
+        assert sources.governing("alpha", [], [])["status"] == "NOT RUN"
+        two = [{"value": 20, "where": {}}, {"value": 10, "where": {}}]
+        assert sources.governing("top_k", two, pv)["status"] == "NOT RUN"  # several values, none marked: NOT RUN
+        assert sources.governing("top_k", [two[0], {**two[1], "default": True}], [])["value"] == 10
+        (f / "args.py").write_text("changed\n")
+        _raises(lambda: sources.check_manifest(f), "differs from its saved sha256")
+
+
+def _ps3_inputs():
+    from o31 import sentinel_overlap
+    a, b = _unit(1, 0, 0), _unit(0, 1, 0)
+    ev = {s: _feats([f"{s}{k}" for k in range(3)], [f"{s}h{k}" for k in range(3)], [1, 2 ** 40, 2 ** 50],
+                    [3, 2 ** 41, 2 ** 51], [b, b, b]) for s in sentinel_overlap.EVAL_SETS}
+    ev["ktvic_test"]["sha"][1] = "shared"  # byte twin of a training image
+    ev["sentinel"] = _feats(["t0", "t1"], ["shared", "zz"], [2 ** 60, 2 ** 61], [2 ** 62, 2 ** 63], [a, a])
+    meta = [{"image_id": 1, "coco_id": 9001}, {"image_id": 2, "coco_id": None}]
+    ids = {"uit_test": {"uit_test0": 9001, "uit_test1": 5}, "karpathy_test": {"karpathy_test2": 7}}
+    return meta, ids, ev
+
+
+def test_ps3_overlap_pass_and_refusals():
+    from o31 import sentinel_overlap
+    meta, ids, ev = _ps3_inputs()
+    r = sentinel_overlap.ps3(meta, ids, ev)
+    assert r["uit_test"] == {"status": "DONE", "missing": [], "hits_coco_id": ["uit_test0"], "hits_w25": [],
+                             "removed": ["uit_test0"]}
+    assert r["ktvic_test"]["hits_w25"] == ["ktvic_test1"] and r["ktvic_test"]["status"] == "DONE"
+    assert r["karpathy_test"]["removed"] == []
+    part = sentinel_overlap.ps3(None, ids, {k: v for k, v in ev.items() if k != "karpathy_test"})
+    assert part["uit_test"]["status"] == "NOT RUN" and part["uit_test"]["missing"] == ["(i) coco_id"]
+    assert part["karpathy_test"]["missing"] == ["(i) coco_id", "(ii) exact sha and W25"]
+    assert part["ktvic_test"]["status"] == "DONE"
+    _raises(lambda: sentinel_overlap.require(part, "uit_test", ["uit_test1"]), "NOT RUN")
+    _raises(lambda: sentinel_overlap.require(r, "uit_test", ["uit_test0", "uit_test1"]), "PS-3 hits")
+    assert sentinel_overlap.require(r, "uit_test", ["uit_test1"])["n_removed"] == 1
+
+
+def test_csen_pins_ps2_and_plan():
+    from o31 import sentinel_overlap
+    import argparse
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        ad = d / "adapter"
+        ad.mkdir()
+        (ad / "adapter_config.json").write_text(json.dumps({"base_model_name_or_path": "Qwen/Qwen2.5-VL-7B-Instruct"}))
+        (ad / "adapter_model.safetensors").write_bytes(b"invented weights")
+        pins = {"repo": sentinel_overlap.SEN_REPO, "revision": "a" * 40,
+                "files": {n: hashlib.sha256((ad / n).read_bytes()).hexdigest() for n in sentinel_overlap.ADAPTER_FILES}}
+        (d / "pins.json").write_text(json.dumps(pins))
+        assert sentinel_overlap.check_pins(ad, pins)["revision"] == "a" * 40
+        _raises(lambda: sentinel_overlap.check_pins(ad, {**pins, "revision": "main"}), "40-hex")
+        _raises(lambda: sentinel_overlap.check_pins(ad, {**pins, "files": {"adapter_config.json": "0"}}), "must list")
+        (ad / "adapter_model.safetensors").write_bytes(b"other weights")
+        _raises(lambda: sentinel_overlap.check_pins(ad, pins), "differs from its pin")
+        (ad / "adapter_model.safetensors").write_bytes(b"invented weights")
+        src = _src_folder(d / "src", {"card.md": "pairs come from image_data.jsonl\n"})
+        ps2 = {"adapter": sentinel_overlap.SEN_REPO, "evidence": "authors' statement", "file": "card.md",
+               "sha256": hashlib.sha256((src / "card.md").read_bytes()).hexdigest()}
+        (d / "ps2.json").write_text(json.dumps(ps2))
+        _raises(lambda: sentinel_overlap.check_ps2({**ps2, "evidence": "a guess"}, src), "evidence kind")
+        _raises(lambda: sentinel_overlap.check_ps2({**ps2, "sha256": "0"}, src), "not a saved file")
+        meta, ids, ev = _ps3_inputs()
+        (d / "ps3.json").write_text(json.dumps(sentinel_overlap.ps3(meta, ids, ev)))
+        (d / "items.tsv").write_text("uit_test1\tx.png\th1\n")
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("csen_under_test", HERE / "csen.py")
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        ns = argparse.Namespace(adapter=ad, pins=d / "pins.json", ps2=d / "ps2.json", ps2_sources=src, ps3=d / "ps3.json",
+                                set="uit_test", items=d / "items.tsv", batch=1, parity_record=None, lang="en")
+        p = m.plan(ns)
+        assert p["prompt"] == decode.PROMPTS["en"] and p["req"]["n_items"] == 1
+        (d / "items.tsv").write_text("uit_test0\tx.png\th0\nuit_test1\tx.png\th1\n")
+        _raises(lambda: m.plan(ns), "PS-3 hits")
+        (d / "items.tsv").write_text("uit_test1\tx.png\th1\n")
+        _raises(lambda: m.plan(argparse.Namespace(**{**vars(ns), "batch": 8})), "Q13 parity")
+        (ad / "adapter_config.json").write_text(json.dumps({"base_model_name_or_path": "other"}))
+        pins["files"]["adapter_config.json"] = hashlib.sha256((ad / "adapter_config.json").read_bytes()).hexdigest()
+        _raises(lambda: sentinel_overlap.check_pins(ad, pins), "base is not")
+
+
+# ------------------------------------------------------------------ PKG4 (ERRATUM_O31_5 E-C): C18-C21, C16/C17 stubs
+
+
+def test_csen_tier1_jobs_and_c34_train_ids():
+    from o31 import sentinel_overlap as so
+    cs = _launcher("csen")
+    assert cs.job_of("uit_test", "vi") == "C-SEN-vi-t1" == cs.job_of("ktvic_test", "vi")
+    assert cs.job_of("uit_test", "en") == "EN-t1"
+    _raises(lambda: cs.job_of("karpathy_test", "en"), "T2 period")
+    _raises(lambda: cs.job_of("ktvic_test", "en"), "T2 period")
+    assert so.PAIRS_FILE[1].startswith("5aec9639") and so.IMAGE_DATA[1].startswith("ec4d4d70")
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        pairs = [{"question": "q", "images": ["vg/1.jpg"]}, {"question": "q", "images": ["vg/2.jpg", "vg/1.jpg"]}]
+        (d / "p.json").write_text(json.dumps(pairs))
+        (d / "i.jsonl").write_text("".join(json.dumps({"image_id": k, "image_path": f"vg/{k}.jpg", "question": "q"}) + "\n"
+                                           for k in (1, 2, 3)))
+        _raises(lambda: so.sentinel_train_ids(d / "p.json", d / "i.jsonl"), "pinned LFS sha256")
+        orig = so.PAIRS_FILE, so.IMAGE_DATA
+        try:
+            so.PAIRS_FILE = ("p", hashlib.sha256((d / "p.json").read_bytes()).hexdigest())
+            so.IMAGE_DATA = ("i", hashlib.sha256((d / "i.jsonl").read_bytes()).hexdigest())
+            r = so.sentinel_train_ids(d / "p.json", d / "i.jsonl")
+            assert r["field"] == "images" and r["ids"] == [1, 2] and r["n_pairs"] == 2  # ids from the pairs only
+            other = [{"question": "q", "img": "vg/3.jpg", "note": "x"}]
+            (d / "p.json").write_text(json.dumps(other))
+            so.PAIRS_FILE = ("p", hashlib.sha256((d / "p.json").read_bytes()).hexdigest())
+            assert so.sentinel_train_ids(d / "p.json", d / "i.jsonl")["field"] == "img"
+            (d / "p.json").write_text(json.dumps([{"images": ["vg/9.jpg"]}]))
+            so.PAIRS_FILE = ("p", hashlib.sha256((d / "p.json").read_bytes()).hexdigest())
+            _raises(lambda: so.sentinel_train_ids(d / "p.json", d / "i.jsonl"), "not identified")
+            (d / "p.json").write_text(json.dumps([{"a": "vg/1.jpg", "b": "vg/2.jpg"}]))
+            so.PAIRS_FILE = ("p", hashlib.sha256((d / "p.json").read_bytes()).hexdigest())
+            _raises(lambda: so.sentinel_train_ids(d / "p.json", d / "i.jsonl"), "no single image field")
+        finally:
+            so.PAIRS_FILE, so.IMAGE_DATA = orig
+
+
+def test_g3read_stats_default_is_the_registered_matrix():
+    """R10: the default matrix is B 10,000 at seed 20261127, on a set large enough that seeds differ."""
+    from o31 import g3read
+    rng = np.random.default_rng(11)
+    n = 60
+    g = rng.integers(1, 5, n)
+    c = {f"g_{s}": g for s in ("S0", "S1", "S2")}
+    for s, p in (("S0", 0.7), ("S1", 0.5), ("S2", 0.6)):
+        c[f"tp_{s}"] = rng.binomial(g, p)
+        c[f"fp_{s}"] = rng.integers(0, 3, n)
+    c.update(cmp_x=rng.integers(0, 2, n), cmp_y=rng.integers(0, 2, n), cmp_k=np.ones(n, int))
+    d = g3read.stats(c)
+    assert d == g3read.stats(c, b=10_000, seed=20261127) and d != g3read.stats(c, b=10_000, seed=0)
+
+
+def test_csen_main_gate_clock_and_record():
+    """CS1/CS2: csen.main runs a tier-1 job only after the G-5 gate, under its own clock, and writes its record once."""
+    from o31 import sentinel_overlap
+    cs = _launcher("csen")
+    saved = decode.load_student, decode.make_generate
+    try:
+        decode.load_student = lambda snap, adapter: (None, None, {"base_revision": "r", "adapter_sha256": "x",
+                                                                   "base_dtype": "bfloat16"})
+        decode.make_generate = lambda m, p, prompt: (lambda ims: [([5, 3], "invented caption", False) for _ in ims])
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            ad = d / "adapter"
+            ad.mkdir()
+            (ad / "adapter_config.json").write_text(json.dumps({"base_model_name_or_path": sentinel_overlap.BASE}))
+            (ad / "adapter_model.safetensors").write_bytes(b"invented weights")
+            (d / "pins.json").write_text(json.dumps({"repo": sentinel_overlap.SEN_REPO, "revision": "a" * 40, "files": {
+                n: hashlib.sha256((ad / n).read_bytes()).hexdigest() for n in sentinel_overlap.ADAPTER_FILES}}))
+            src = _src_folder(d / "src", {"card.md": "pairs come from image_data.jsonl\n"})
+            (d / "ps2.json").write_text(json.dumps({"adapter": sentinel_overlap.SEN_REPO, "evidence": "authors' statement",
+                                                    "file": "card.md",
+                                                    "sha256": hashlib.sha256((src / "card.md").read_bytes()).hexdigest()}))
+            tsv = _g3_decode_fixture(d, 3)
+            ids = [ln.split("\t")[0] for ln in tsv.read_text().splitlines() if ln.strip()]
+            (d / "ps3.json").write_text(json.dumps({"uit_test": {"status": "DONE", "removed": []}}))
+            k1, k1s = _k1_file(d, False)
+            argv = ["--set", "uit_test", "--lang", "vi", "--root", str(d / "j"), "--k1", str(k1), "--k1-sha", k1s,
+                    "--adapter", str(ad), "--pins", str(d / "pins.json"), "--ps2", str(d / "ps2.json"), "--ps2-sources",
+                    str(src), "--ps3", str(d / "ps3.json"), "--snapshot", str(d), "--items", str(tsv), "--images",
+                    str(d / "img"), "--batch", "1", "--out", str(d / "sen")]
+            _raises(lambda: cs.main(argv), "pinned uit_test list")
+            cs.LISTS = {**cs.LISTS, "uit_test": hashlib.sha256(tsv.read_bytes()).hexdigest()}
+            with contextlib.redirect_stdout(io.StringIO()):
+                assert cs.main(argv) == 0
+            r = json.loads((d / "sen.run.json").read_text())
+            assert r["job"] == "C-SEN-vi-t1" and r["n"] == len(ids) and r["system"] == "C-SEN"
+            assert json.loads((d / "j" / "launch.json").read_text())["cap_h"] == 1.0
+            _raises(lambda: cs.main(argv), "run.json exists")
+            (d / "f").mkdir()
+            k1f, k1fs = _k1_file(d / "f", True)
+            a2 = list(argv)
+            a2[a2.index("--k1") + 1], a2[a2.index("--k1-sha") + 1], a2[-1] = str(k1f), k1fs, str(d / "sen2")
+            _raises(lambda: cs.main(a2), "no added GPU job")
+            a3 = list(argv)
+            a3[a3.index("--set") + 1], a3[-1] = "karpathy_test", str(d / "sen3")
+            _raises(lambda: cs.main(a3), "T2 period")
+    finally:
+        decode.load_student, decode.make_generate = saved
+
+
+def test_power_rho_interval_and_p_h1_by_hand():
+    """PO6, PO7, PO10: rho's replicates with a non-positive gap are left out of the interval and of SE_231;
+    P(H1) = Phi((rho - 0.50) / SE_4224)."""
+    from statistics import NormalDist
+    from o31 import power
+    reps = {"vi.gap01": np.array([1.0, 1.0, -1.0, 1.0, 0.0]), "vi.rho": np.array([0.4, 0.6, 5.0, 0.5, -3.0])}
+    ra = power.rho_interval(reps)
+    assert ra["undefined"] == 2 and sorted(ra["defined"].tolist()) == [0.4, 0.5, 0.6] and ra["B"] == 5
+    assert ra["ci95"][1] <= 0.6
+    h = power.pr1_h1({"vi.gap01": 3.0, "vi.rho": 0.55}, ra)
+    se = 0.1 * (231 / 4224) ** 0.5
+    assert abs(h["SE_231"] - 0.1) < 1e-12 and abs(h["SE_4224"] - se) < 1e-12
+    assert abs(h["P_H1"] - NormalDist().cdf((0.55 - 0.50) / se)) < 1e-12
+
+
+def test_ent1_english_s0_s2_on_uit():
+    en = _launcher("ent1")
+    saved = decode.load_student, decode.make_generate
+    seen = []
+    try:
+        decode.load_student = lambda snap, adapter: (None, None, {"base_revision": "r", "adapter_sha256": None,
+                                                                   "base_dtype": "bfloat16"})
+        decode.make_generate = lambda m, p, prompt: seen.append(prompt) or (
+            lambda ims: [([5, 3], "invented caption", False) for _ in ims])
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            tsv = _g3_decode_fixture(d, 3)
+            k1, k1s = _k1_file(d, False)
+            argv = ["--system", "S0", "--root", str(d / "j"), "--k1", str(k1), "--k1-sha", k1s, "--snapshot", str(d),
+                    "--items", str(tsv), "--images", str(d / "img"), "--batch", "1", "--out", str(d / "en_s0")]
+            _raises(lambda: en.main(argv), "UIT-ViIC test 231")
+            en.UIT = hashlib.sha256(tsv.read_bytes()).hexdigest()
+            with contextlib.redirect_stdout(io.StringIO()):
+                assert en.main(argv) == 0
+            r = json.loads((d / "en_s0.run.json").read_text())
+            assert r["lang"] == "en" and r["job"] == "EN-t1" and seen[-1] == decode.PROMPTS["en"] != decode.PROMPTS["vi"]
+            assert json.loads((d / "j" / "launch.json").read_text())["cap_h"] == 1.0
+            (d / "ad").mkdir()
+            (d / "ad" / "adapter_model.safetensors").write_bytes(b"invented adapter")
+            good = {"arm": "S2", "rc": 0, "global_step_equals_n_steps": True,
+                    "adapter_sha256": hashlib.sha256(b"invented adapter").hexdigest()}
+            s2 = ["--system", "S2"] + argv[2:-1] + [str(d / "en_s2"), "--adapter", str(d / "ad"), "--train-record",
+                                                    str(d / "tr.json")]
+            for bad in ({**good, "arm": "S1"}, {**good, "adapter_sha256": "0" * 64}, {**good, "rc": 1}):
+                (d / "tr.json").write_text(json.dumps(bad))
+                _raises(lambda: en.main(s2), "not the one G3 trained for S2")
+            (d / "tr.json").write_text(json.dumps(good))
+            with contextlib.redirect_stdout(io.StringIO()):
+                assert en.main(s2) == 0
+            _raises(lambda: en.main(argv), "run.json exists")
+            _raises(lambda: en.main(argv[:-1] + [str(d / "x"), "--adapter", str(d / "ad")]), "without an adapter")
+            (d / "f").mkdir()
+            k1f, k1fs = _k1_file(d / "f", True)
+            a2 = list(argv)
+            a2[a2.index("--k1") + 1], a2[a2.index("--k1-sha") + 1], a2[-1] = str(k1f), k1fs, str(d / "y")
+            _raises(lambda: en.main(a2), "no added GPU job")
+    finally:
+        decode.load_student, decode.make_generate = saved
+
+
+def test_report_rows_r_b_joint_draws_by_hand():
+    """RR3: replicate b uses draw row b for S1 and S2 alike; a hand loop over replicates gives the same intervals."""
+    from o31 import report_rows as rr
+    rng = np.random.default_rng(8)
+    n, b = 30, 60
+    g = rng.integers(1, 4, n)
+    s0 = {"tp_S0": rng.binomial(g, 0.7), "g_S0": g, "fp_S0": rng.poisson(1, n)}
+    per = {j: {"tp_S1": rng.binomial(g, 0.3 + 0.1 * j), "g_S1": g, "fp_S1": rng.poisson(0.2 + 0.3 * j, n),
+               "tp_S2": rng.binomial(g, 0.5 + 0.1 * j), "g_S2": g, "fp_S2": rng.poisson(0.9 - 0.3 * j, n),
+               "cmp_x": rng.integers(0, 3, n), "cmp_y": rng.integers(0, 3, n), "cmp_k": np.full(n, 3)} for j in range(3)}
+    dr = rng.integers(0, 3, (b, 3))
+    got = rr.r_b(s0, per, b=b, seed=6, draws=dr)
+    rows = [r for ch in metrics.index_chunks(n, b, 6) for r in ch]
+    reps = {"vi.D": [], "H3.d": []}
+    for k, idx in enumerate(rows):
+        S = {c: np.asarray([np.asarray(v, float)[idx].sum()]) for c, v in s0.items()}
+        for c in per[0]:
+            m = np.mean([np.asarray(per[j][c], float) for j in dr[k]], axis=0)
+            S[c] = np.asarray([m[idx].sum()])
+        S["n"] = np.asarray([float(n)])
+        st = metrics.statistics_of(S)
+        for c in reps:
+            reps[c].append(float(np.asarray(st[c])[0]))
+    assert got["D"] == metrics.ci(np.asarray(reps["vi.D"])) and got["H3.d"] == metrics.ci(np.asarray(reps["H3.d"]))
+
+
+def test_report_rows_r_d_ties_at_the_fifth_named():
+    """RR6: every class tied at the fifth lowest precision is named, through lexicon_validity itself."""
+    from o31 import report_rows as rr
+    cap = "Một con chó, con mèo, một người, cái ghế, chiếc xe đạp, chiếc xe máy và con ngựa."
+    want = {"dog": 1, "cat": 2, "person": 3, "chair": 4, "bicycle": 5, "motorcycle": 5, "horse": 5}
+    assert set(extract.ordered_classes(cap)) == set(want)
+    refs = {str(k): [cap] for k in range(10)}
+    present = {str(k): {c for c, m in want.items() if k < m} for k in range(10)}
+    r = rr.lexicon_validity(refs, present)
+    assert {c: r["per_class"][c]["precision"] for c in want} == {c: m / 10 for c, m in want.items()}
+    assert sorted(r["lowest5_with_ties"]) == sorted(want)
+
+
+def test_controls_cmr_g_k_only_where_k_positive():
+    """CT7: g_k is |G_i| only on images with k_i > 0, so CMR leaves out the k = 0 images."""
+    from o31 import controls
+    ids = ["1", "2"]
+    gold = {"1": {"dog", "cat"}, "2": {"person", "chair", "car"}}
+    x = {"1": ["dog"], "2": []}
+    y = {"1": ["cat", "dog"], "2": ["chair"]}
+    c = controls.cmp_columns([x], y, gold, ids)
+    assert c["k"].tolist() == [1.0, 0.0] and c["g_k"].tolist() == [2.0, 0.0] and c["n_k0"] == 1
+
+
+def test_cues_bare_khong_and_agreement_fault():
+    """CU1: the bare syllable "không" is not a negation cue (the list starts at "không có"). CU6: spans that
+    disagree with extract.mentions are a FAULT."""
+    from o31 import cues
+    got = cues.caption_cues("Không con chó nào ở đây.")
+    assert [m["cued"] for m in got] == [False] and {m["cls"] for m in got} == {"dog"}
+    orig = extract.mentions
+    try:
+        extract.mentions = lambda s: [{"cls": "dog", "start": 99}]
+        _raises(lambda: cues.mention_spans("Con chó."), "disagree with extract.mentions")
+    finally:
+        extract.mentions = orig
+
+
+def test_cc538_w2_k1_undefined_rho_cases():
+    """ERRATUM_O31_KG KG-2 (CC-538 W2): gap <= 0 on a set meets the rho clause there; rho = 0.30 exactly does not."""
+    from o31 import g3read
+    k = g3read.k1
+    r = k(_k1_stats(0, float("nan"), -1), _k1_stats(5, 0.29, -1))
+    assert r["status"] == "FIRED" and r["rho_undefined"] == ["ktvic"] and r["rho_clause"] and not r["D_clause"]
+    r = k(_k1_stats(5, 0.30, -1), _k1_stats(-2, 3.0, -1))
+    assert r["status"] == "NOT FIRED" and r["fired"] is False and r["rho_undefined"] == ["uit"]
+    r = k(_k1_stats(-1, 2.0, -1), _k1_stats(0, float("nan"), -1))
+    assert r["status"] == "FIRED" and r["rho_undefined"] == ["ktvic", "uit"]
+    r = k(_k1_stats(5, 0.30, -1), _k1_stats(5, 0.1, -1))
+    assert r["status"] == "NOT FIRED" and r["rho_undefined"] == [] and not r["rho_clause"]
+
+
+def _timer_spy(mod):
+    """Replace mod.threading.Timer by a recorder that never fires; returns (restore, intervals)."""
+    real, got = mod.threading.Timer, []
+
+    class Spy:
+        def __init__(self, interval, fn):
+            got.append(interval)
+            self.daemon = False
+
+        def start(self):
+            pass
+
+        def cancel(self):
+            pass
+    mod.threading.Timer = Spy
+    return (lambda: setattr(mod.threading, "Timer", real)), got
+
+
+def test_cc535_j01_cap_timer_is_the_time_left():
+    """CC-535 J01 (and jobs.py's JB8): the in-step timer fires at t0 + cap, not later."""
+    from o31 import jobs
+    g3 = _launcher("g3")
+    restore, got = _timer_spy(g3)
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "G3"
+            _g3_clock(root, 19.0)  # 1 h left
+            assert g3.guarded(root, "x", lambda: 7) == 7
+            assert len(got) == 1 and 3590 < got[0] <= 3600, got
+            jr = Path(d) / "M7"
+            jr.mkdir()
+            (jr / "launch.json").write_text(json.dumps({"t0": time.time() - 1.5 * 3600, "job": "M7",
+                                                        "cap_h": jobs.JOBS["M7"][0]}))
+            assert jobs.guarded(jr, "M7", "x", lambda: 7) == 7
+            left = jobs.JOBS["M7"][0] * 3600 - 1.5 * 3600
+            assert len(got) == 2 and left - 10 < got[1] <= left, got
+    finally:
+        restore()
+
+
+def test_cc535_j15_smoke8_largest_image_by_area():
+    """CC-535 J15: the widest smoke image is not the largest; smoke8 takes the largest by width x height."""
+    g3 = _launcher("g3")
+    saved = probe.explored, decode.load_student, decode.make_generate
+    seen = []
+    try:
+        probe.explored = lambda *a, **k: None
+        decode.load_student = lambda snap, adapter: (None, None, {"base_revision": "r", "adapter_sha256": None,
+                                                                   "base_dtype": "bfloat16"})
+        decode.make_generate = lambda m, p, prompt: (lambda ims: seen.append(ims) or [([5, 3], "cap", False)] * len(ims))
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            from PIL import Image
+            Image.new("RGB", (60, 5), (1, 2, 3)).save(d / "wide.png")  # area 300, the widest
+            Image.new("RGB", (30, 30), (4, 5, 6)).save(d / "square.png")  # area 900, the largest
+            with contextlib.redirect_stdout(io.StringIO()):
+                assert g3.main(["smoke8", "--snapshot", str(d), "--images", str(d), "--names", "wide.png", "square.png",
+                                "--out", str(d / "o")]) == 0
+            im = seen[-1][0]
+            assert abs(im.width / im.height - 1.0) < 0.01, (im.width, im.height)
+    finally:
+        probe.explored, decode.load_student, decode.make_generate = saved
 
 
 def test_cc532_same_image_reference_is_b1_row0():
@@ -3048,6 +4781,122 @@ def test_cc535_g3_record_gaps():
             assert json.loads((d / "G3" / "train_S1.json").read_text())["rc"] == 1
     finally:
         train.launch = orig
+
+
+def test_cc543_a1_not_run_and_k3_arm_guard():
+    """CC-543: A-1 NOT RUN after a K4 stop of G3 (ERRATUM_O31_8 E8-3), K1's rows unchanged; a K3-stopped arm is not
+    decoded again by ent1.py or mme_run.py (PREREG §9 K3)."""
+    from o31 import g3read, jobs
+    env = {**os.environ, "O31_SRC": os.environ.get("O31_SRC", str(HERE / "src"))}
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        items, paths = _g3read_uit_fixture(d)
+        base = [sys.executable, "-I", "-B", str(HERE / "g3score.py"), "score", "--set", "uit", "--items",
+                str(REPO / "data/lb/sets/uitviic_test.tsv"), "--refs", str(d / "refs.json"), "--instance-gold",
+                str(REPO / g3read.UIT_GOLD[0])]
+
+        def run(systems, out, *extra):
+            return subprocess.run(base + ["--preds", *[f"{s}={paths[s]}" for s in systems], "--out", str(d / out),
+                                          *extra], capture_output=True, text=True, env=env)
+        three = ("S0", "S1", "S2")
+        r = run(three, "a")
+        assert r.returncode != 0 and "give G3's STOP.json" in r.stderr, r.stderr[-500:]
+        (d / "g3").mkdir()
+        stop = d / "g3" / "STOP.json"
+        stop.write_text(json.dumps({"rc": 2, "reason": "x"}))
+        r = run(three, "b", "--g3-stop", str(stop))
+        assert r.returncode != 0 and "rc 4" in r.stderr, r.stderr[-500:]
+        stop.write_text(json.dumps({"rc": 4, "reason": "CAP_STOP during decode A-1: G3 cap 20.0 h from launch.json t0"}))
+        other = d / "STOPX.json"
+        other.write_text(stop.read_text())
+        r = run(three, "c", "--g3-stop", str(other))
+        assert r.returncode != 0 and "give G3's STOP.json" in r.stderr, r.stderr[-500:]
+        r = run(g3read.SYSTEMS, "e", "--g3-stop", str(stop))
+        assert r.returncode != 0 and "only when A-1's decode is missing" in r.stderr, r.stderr[-500:]
+        r = run(three, "f", "--g3-stop", str(stop))
+        assert r.returncode == 0, r.stderr[-800:]
+        r = run(g3read.SYSTEMS, "g")
+        assert r.returncode == 0, r.stderr[-800:]
+        part = json.loads((d / "f" / "g3read_uit.json").read_text())
+        full = json.loads((d / "g" / "g3read_uit.json").read_text())
+        assert part["not_run"]["A-1"].startswith("NOT RUN") and part["not_run"]["reason"].startswith("CAP_STOP")
+        assert part["not_run"]["g3_stop_sha256"] == hashlib.sha256(stop.read_bytes()).hexdigest()
+        assert full["not_run"] is None and set(full["rows"]) == set(g3read.SYSTEMS) and set(part["rows"]) == set(three)
+        assert json.dumps(part["stats"]) == json.dumps(full["stats"])
+        assert json.dumps(part["rows"]) == json.dumps({s: full["rows"][s] for s in three})
+        assert set(part["K3"]["per_system"]) == set(three) and set(part["inputs"]["preds_sha256"]) == set(three)
+        assert set(part["instance_gold_rows"]["cues"]) == set(three) and part["refs_per_image"] == [1, 1]
+        _raises(lambda: g3read.read_preds({"S0": paths["S0"], "S1": paths["S1"]}, items), "needs the decodes")
+        ku = d / "ku.json"
+        ku.write_text(json.dumps({**part, "K3": {"stopped": []}}))
+        kk = d / "kk.json"
+        kk.write_text(json.dumps({"set": "ktvic", "stats": part["stats"], "K3": {"stopped": []}, "not_run": None}))
+        r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "g3score.py"), "k1", "--ktvic", str(kk), "--uit",
+                            str(ku), "--out", str(d / "k1.json")], capture_output=True, text=True, env=env)
+        assert r.returncode == 0, r.stderr[-500:]
+        kr = json.loads((d / "k1.json").read_text())
+        assert kr["not_run"] == {"ktvic": None, "uit": part["not_run"]}
+        p, s = _k1_file(d / "g3", False)
+        assert jobs.require_k1_not_fired(p, s, "S2")["fired"] is False
+        p2 = d / "k1s.json"
+        p2.write_text(json.dumps({"rule": "K1", "fired": False, "status": "NOT FIRED", "K3_stopped": ["S2"]}))
+        s2 = hashlib.sha256(p2.read_bytes()).hexdigest()
+        assert jobs.require_k1_not_fired(p2, s2)["fired"] is False and jobs.require_k1_not_fired(p2, s2, "S1")
+        _raises(lambda: jobs.require_k1_not_fired(p2, s2, "S2"), "K3 stopped S2")
+        p3 = d / "k1n.json"
+        p3.write_text(json.dumps({"rule": "K1", "fired": False, "status": "NOT FIRED"}))
+        _raises(lambda: jobs.require_k1_not_fired(p3, hashlib.sha256(p3.read_bytes()).hexdigest(), "S2"), "no K3 list")
+        en = _launcher("ent1")
+        _raises(lambda: en.main(["--system", "S2", "--root", str(d / "j"), "--k1", str(p2), "--k1-sha", s2,
+                                 "--snapshot", str(d), "--items", str(d), "--images", str(d), "--out", str(d / "o"),
+                                 "--batch", "1"]), "K3 stopped S2")
+        mr = _launcher("mme_run")
+        _raises(lambda: mr.main(["--system", "S2", "--root", str(d / "j"), "--k1", str(p2), "--k1-sha", s2,
+                                 "--g3-launch", str(d), "--pin", str(d), "--items", str(d), "--overlap", str(d),
+                                 "--snapshot", str(d), "--images", str(d), "--out", str(d / "o")]), "K3 stopped S2")
+        assert not (d / "j").exists()
+
+
+def test_cc543_ktvic_union_and_job_record_gaps():
+    """CC-543, survivors of the judge's mutants: the KTVIC gold is the union over all references (KG-1); a clock with
+    another cap, a k1.json of another rule, end.json's stopped flag and the timer's exit code 4 are checked."""
+    from o31 import g3read, jobs
+    assert g3read.ktvic_gold(["một con chó", "một cái bàn"], "plain") == {"chó", "bàn"}
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        root = d / "job"
+        root.mkdir()
+        (root / "launch.json").write_text(json.dumps({"t0": time.time(), "job": "S0-two-t1", "cap_h": 2.0}))
+        _raises(lambda: jobs.clock(root, "S0-two-t1"), "not the clock of S0-two-t1")
+        p = d / "k1x.json"
+        p.write_text(json.dumps({"rule": "K3", "fired": False, "status": "NOT FIRED", "K3_stopped": []}))
+        _raises(lambda: jobs.require_k1_not_fired(p, hashlib.sha256(p.read_bytes()).hexdigest()), "no added GPU job")
+        r2 = d / "job2"
+        jobs.clock(r2, "M8")
+        (r2 / "STOP.json").write_text("{}")
+        assert jobs.end(r2, "M8")["stopped"] is True
+        r3 = d / "job3"
+        jobs.clock(r3, "M9")
+        fns, codes = [], []
+
+        class Spy:
+            def __init__(self, interval, fn):
+                fns.append(fn)
+                self.daemon = False
+
+            def start(self):
+                pass
+
+            def cancel(self):
+                pass
+        real_timer, real_exit = jobs.threading.Timer, jobs.os._exit
+        try:
+            jobs.threading.Timer, jobs.os._exit = Spy, codes.append
+            assert jobs.guarded(r3, "M9", "x", lambda: 3) == 3
+            fns[0]()
+        finally:
+            jobs.threading.Timer, jobs.os._exit = real_timer, real_exit
+        assert codes == [4] and "CAP_STOP during x" in json.loads((r3 / "STOP.json").read_text())["reason"]
 
 
 def test_zz_import_closure_pinned():
