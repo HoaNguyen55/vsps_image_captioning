@@ -1,9 +1,10 @@
 TESTS.txt - tone pilot synthetic self-tests (tone/test_tone.py) and the anchor check (tone/anchors.py) on the staged files.
-Laptop run (no GPU, no model; the network is closed in-process and the pinned model loader is replaced by a raising fake).
-The same suite runs on M_TONE through host_selftest.sh (W2). Host-only checks: OPEN.txt section C.
+Laptop run of tone/run_tests.sh on the CC-546 applied tree plus W2 (B-OCR adapters), W8, W9 (no GPU, no model, no OCR
+package: the network is closed in-process, the pinned model loader raises, the OCR packages are fakes). The same suite
+runs on M_TONE through host_selftest.sh (W6); its counts replace these. Host-only checks: OPEN.txt section C.
 
 env: python 3.12.3 numpy 2.5.4 pillow 13.0.0 torch 2.15.0+cpu transformers 4.51.3
-run 2026-11-29T12:40:49Z
+run 2026-11-29T14:18:16Z (package sums checked first: OK)
 PASS C01 known delta: 10 fixes of 200 = +5.0 points
 PASS C01 a constant difference gives a zero-width interval
 PASS C01 all questions of an image resample together (cluster sums)
@@ -77,6 +78,9 @@ PASS C10 b not rising gives NOT EVALUABLE
 PASS C10 m_full = 0 is NOT EVALUABLE
 PASS C10 KILL-F on 2 of 2 evaluable; one not firing -> no kill; < 2 evaluable -> NEEDS_PI
 PASS C10 items with information factor above 0.6 are left out
+PASS W8 (d1') evaluable needs the CI lower bound > 0, not the point estimate (b +1 item, lo = 0)
+PASS W8 F28 compares P00 with G28 (not with the 7-px pass)
+PASS W9 the CUDA cache release after a failed smoke runs without a GPU (call site in job_j0: by reading)
 PASS C11 box -> merger cells on a 56 x 84 px grid (2 x 3 cells)
 PASS C11 mean and max pooling of planted values
 PASS C11 separable features reach >= 99% (image-grouped CV)
@@ -101,6 +105,30 @@ PASS C13 an adapter that leaves a task unanswered is refused
 PASS C13 height from the matched box only
 PASS C13 no matched box gives no height
 PASS C13 several matches: rule none gives no height, rule first the first
+PASS B-OCR weights: SHA256SUMS listing exactly the files, all matching, passes (returns its sha256)
+PASS B-OCR weights: a pin that differs from SHA256SUMS is refused
+PASS B-OCR weights: a missing or extra file name is refused
+PASS B-OCR weights: a changed file is refused
+PASS B-OCR weights: no SHA256SUMS (weights not fetched) is refused, nothing is downloaded
+PASS B-OCR PaddleOCR: local model dirs of PP-OCRv6 medium det + rec, GPU 0, no orientation or unwarping models
+PASS B-OCR PaddleOCR: words = every box with its quad and NFC text; read joins box texts by one space, in order
+PASS B-OCR adapter: PaddleX gets a PIL-decoded BGR array in the stored frame (no EXIF rotation), not the path
+PASS B-OCR PaddleOCR: box order as PaddleX SortQuadBoxes (top to bottom; within 10 px, left to right)
+PASS B-OCR adapter: refused without HF_HUB_OFFLINE=1
+PASS B-OCR adapter: TASKS.json in, OUT.json answers every task; the network is closed before any OCR import
+PASS B-OCR VietOCR: configs from local files, VGG built without pretrained download, local weights, CPU
+PASS B-OCR VietOCR: the detector gets the PIL image as a BGR array
+PASS B-OCR VietOCR: candidate 1's detector boxes, sorted; VietOCR reads each clipped box; an empty box reads ''
+PASS B-OCR VietOCR: detector = candidate 1's adapter at its pinned sha; weights = detector + VietOCR files
+PASS B-OCR VietOCR: a detector adapter that differs from its pin is refused
+PASS B-OCR fetch: each candidate's fetched files are exactly its adapter's, with the same sha256 pins
+PASS B-OCR fetch: a file matching its size and digest is written once checked
+PASS B-OCR fetch: a digest that differs from its pin is refused
+PASS B-OCR fetch: a size that differs from its pin is refused
+PASS B-OCR fetch: nothing is written for a refused file
+PASS B-OCR fetch: git blob sha1 for non-LFS files (empty blob e69de29b), sha256 for LFS
+PASS B-OCR requirements: every package pinned == with hashes; the candidates' own versions
+PASS B-OCR smoke: B05 order recorded; a misread, an exact read and a candidate not used
 PASS C14 GO with a Qwen backbone at >= +1.0 is 'GO, mechanism not identified'
 PASS C14 GO (plain) when only I8 and G4 meet the margin
 PASS C14 KILL-F alone
@@ -125,6 +153,7 @@ PASS C14 PV K4: floor 6/1000 > 0.5% kills; 5/1000 does not
 PASS C14 PV K1 wording and boundary (F28 = 0.8 x F7 kills)
 PASS C14 PV K3: V-lock < +0.3 kills (13 of 4,585), 14 does not
 PASS C14 PV KILL-F and HOLD
+PASS C14 PV never GO while KILL-F is not evaluable (6.2), nor on two empty DF4 bands
 PASS C14 MP not run while VinText is blocked
 PASS C14 MP GO / K1 / K2 / K3 / HOLD
 PASS C15 the template is refused while any slot is unfilled
@@ -192,20 +221,44 @@ PASS night: night 2 has its own 12.0 GPU-h clock (night 1's hours are not charge
 PASS night: exit 5 is OOM_STOP
 PASS night: exit 6 is SMOKE_FAIL
 PASS night: any other exit is FAULT
+PASS night: a job whose LOC job J2 is not DONE is SKIPPED (NOT_ASSESSABLE) and never started
+PASS night: a re-run job's cap counts its earlier attempts (0.3 h - 600 s)
+PASS night: a LOC_FAIL is final (the gate is never retried)
+PASS night loop: night 1 refuses while a decide-time slot is open, before any job
+PASS night loop: nothing ran on the refused night
+PASS night loop: night 1 locks the manifest, runs J0 then the plan in order (RD1 read in place), ends with night1_end.json
+PASS night loop: a resumed night reads plan.json and RD1.json, never re-plans
+PASS night loop: night 2 runs the planned phase-vote mode and J8, then writes night2_end.json
+PASS night loop: J5's third backbone moved to night 2 runs there as J5+n2, after the phase vote and J8
+PASS night loop: KILL-F ends night 1 at RD1 (J5 and J6 never start), night1_end.json written
+PASS night loop: night 2 after KILL-F runs no job (J9 not cleared) and still writes night2_end.json
+PASS night loop: a FAULT stops the night
+PASS night loop: a stopped night writes no end mark
+PASS night loop: a manifest changed outside mp between nights is refused
+PASS night loop: another GPU than the manifest's is refused
 PASS e2e: j0_plan writes the night-1 jobs, J7 mode and the J6 items
 PASS e2e: H1 items = eligible I8 items with H > 448 (H = 448 left out; ineligible left out)
+PASS e2e: a failed Q7 determinism check selects J7' for night 2 and adds J4' for Q7
 PASS e2e: R-d1' on 6.2's population (small image and ineligible items out), RR_m 26/18 -> NO_KILL
 PASS e2e: R-d1' runs once
+PASS e2e: the decision refuses before night 2 has finished
 PASS e2e: TONE-FIX GO, mechanism not identified (V1 +50 points on all three; no eraser; KILL-F no)
 PASS e2e: PV with every phase equal to P00 -> K1 kill, worded as registered
 PASS e2e: MARK-PROBE NOT RUN; labels present; crop counts
 PASS e2e: the decision is written once
+PASS e2e: PV border rule: the two boxes within 28 resized px of the right edge leave the F7 / F28 set
+PASS e2e: PV votes only on eligible items (ineligible items keep a; V-lock broken 0)
 PASS e2e: a capped H1 job is not read -> eraser NOT_ASSESSABLE -> NEEDS-PI
-tone self-tests ok: 197 checks in 23 groups
-exit 0
+PASS e2e: no LOC boxes (J2 not DONE) -> PV not assessable -> HOLD
+PASS e2e: V1 reads through SPAN-LOCK (two distinct forms keep a); the unlocked read is descriptive only
+PASS e2e: no RD1.json -> KILL-F NEEDS_PI -> TONE-FIX NEEDS-PI
+PASS e2e: a capped D-HALF job is not read: both backbones NOT_ASSESSABLE, KILL-F NEEDS_PI
+PASS e2e: a manifest changed outside mp after the first night is refused
+PASS LOC convention: resized-frame box passes (IoU >= 0.9) on the 2800 x 1400 canvas
+PASS LOC convention: 0-1000 or original-pixel boxes fail (IoU < 0.5)
+tone self-tests ok: 251 checks in 28 groups
 
 --- anchors (staged files; counts only)
-run 2026-11-29T12:43:40Z
 OK   eligible qwen25vl_7b: 3796 (registered 3796)
 OK   eligible qwen3vl_8b: 3792 (registered 3792)
 OK   eligible internvl3_8b: 3863 (registered 3863)
@@ -217,4 +270,3 @@ OK   first-pass EM permille internvl3_8b: 579 (registered 579)
 OK   I8 questions with vertical factor >= 1: 1240 (registered 1240)
 OK   I8 questions native (H = 448): 9 (registered 9)
 OK   J5 items: 11451 (registered 11451)
-exit 0

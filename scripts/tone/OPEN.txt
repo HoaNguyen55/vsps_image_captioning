@@ -1,55 +1,57 @@
-OPEN.txt - values the binding text (PILOT_PREREG_TONE.md 284c6449 + ruling CC-542) leaves open, and readings.
+OPEN.txt - values the binding text (PILOT_PREREG_TONE.md 284c6449 + rulings CC-542, CC-546) leaves open, and readings.
+Since CC-546: every slot of section A is fixed by CC-546 R2 and written into the filled run manifest, except
+mp.* (O-20) and the HOST slots (only fillable on M_TONE); the filled manifest keeps each HOST slot as a
+'<slot: HOST (CC-546 R2): ...>' value, so check_manifest still refuses until the operator fills it.
 
 A. SLOTS: the code refuses (run manifest check, C15) until each is filled. A candidate found only in a line draft
    (TONE-FIX METHOD_STATEMENT.md, PHASE-VOTE / MARK-PROBE PILOT_PREREG_DRAFT.md) is cited, not chosen.
-O-01 machine.M_TONE, machine.gpu_name, machine.not_an_o31_gpu: the investigator's newest decision (W3, W5; Q-M).
-O-02 loc.prompt_text, loc.prompt_sha256: registered slot (W3). Must hold exactly one {q}; question only.
-O-03 loc.coord_convention ('abs_resized' | 'norm1000'): not stated. My unverified recollection is that
-     Qwen2.5-VL grounding emits absolute pixels of its resized input; J0's 80% parse gate is the only check.
-O-04 loc.multi_box_rule ('first' | 'none'): "one box per question" does not say what two boxes give.
-O-05 loc.max_new_tokens: section 3 gives 48 for "every pass"; whether LOC is such a pass is not stated
-     (candidate 48).
-O-06 image_ops.crop_resample: the upscale filter of V1 / V4 crops (candidate 'bicubic', METHOD_STATEMENT.md step 2).
-O-07 image_ops.dhalf_resample: the filter that makes D-HALF's half-target image. No candidate in any text.
-O-08 image_ops.phase_pad_mode ('edge' | 'constant_0' | 'reflect'): candidate 'edge' (PHASE-VOTE draft section 4).
-O-09 image_ops.unusable_crop: found while coding. transformers' Qwen2-VL smart_resize refuses a side below 28 px
-     (and an aspect ratio above 200); a crop the processor refuses even at s = 4 cannot be decoded. Candidate
-     'keep a, counted' (as "no box" in METHOD_STATEMENT.md). geom.smart_resize mirrors the refusal, and J0 compares
-     it with the pinned 4.57.6 function on every header size and half target (laptop 4.51.3: equal on 3,038 sizes).
-O-10 B-OCR (bocr_smoke, bocr.choice, bocr.adapter, bocr.pin): registered slot (B05). The fixed order, the smoke and
-     the call are coded: each candidate runs from ITS OWN venv as a CLI adapter (python -I -B adapter TASKS OUT;
-     contract in jobs.bocr_call), so the decode venv keeps its exact freeze (685ffe2a) and no OCR package can move
-     numpy or pillow under the decoders. Package versions, the adapter files, weights hashes and licences are NOT
-     written: I did not write OCR APIs or versions from memory.
-O-11 bocr.crop_scale: "the recogniser on the same crop": the crop is per question but V1's scale s is per backbone.
-     Candidate 's = 1' (the padded crop); only that value is implemented.
-O-12 bocr.height_multi_match ('none' | 'first'): several word boxes whose skeleton equals K(a). Feeds the
-     descriptive height and PV's DF4 bands (a GO condition).
-O-13 spanlock_distinct ('sig' | 'text'): "exactly one distinct normalised form": told apart by l1a signature
-     (hoà = hòa, the registered EM equality) or by token text.
-O-14 draws.r00_method, draws.j6_half_method, draws.j6_half_k: the numpy call of "drawn with seed 20261129" and
-     "a seeded half" is not stated. Candidate 'default_rng(seed).choice(n, k, replace=False), sorted' and
-     'floor(n/2)'; with it R00's first slices are 14, 15, 22, 34, 35, 38 of the 1,146 full batch-4 slices (the short
-     last slice is never drawn).
-O-15 draws.r00_batch1_items: J7' "R00 on 1,000": which 1,000. Candidate: the same call over Q7's eligible items.
-O-16 pv.f7_pass: "the 7-px shift" (three passes are shifted by 7 px). Candidate 'P77' (PV draft: F7 = 1[P00 != P77]).
-O-17 pv.border_resized_px: "away from the border". Candidate 28 resized px from the right and bottom edges (PV draft).
-O-18 pv.no_box_in_f7: items with no LOC box in the border test. Candidate 'excluded'.
-O-19 pv.u_rule: u of DF4(u < 1) / DF4(u >= 2). Candidate 'u = r_h(Q7) * h_BOCR / 14' (PV draft u = k h / 14).
-O-20 mp.*: probe hyperparameters (l2, iters, lr), targets (tone, nucleus mark, joint), the model's own box-reading
-     prompt, the basis of the A(S) terciles (types or tokens), the merger-token call. MARK-PROBE is NOT RUN while
-     VinText is blocked. The CPU pieces (C11, C19) are written and tested; the J9 GPU body is NOT written and J9
-     refuses (it needs VinText staged under L-542a/b, these slots, and a host check of the merger call).
-O-21 registries.b_n1.staged_beside_inputs; ledger_dev.L-542e; ledger_train.L-542d; train_answers.path (W4).
-O-22 g4.G3_gemma, g4.hashes (four null), g4.snapshot: G4 is the third backbone only when all are filled (Q-G);
-     otherwise Q3.
+O-01 machine.M_TONE, machine.gpu_name: HOST (R2). machine.not_an_o31_gpu: R2 asks for the LOG/OPS id of the record
+     that this card runs no O31 job (W5); that record does not exist yet, so it stays a HOST slot (deviation from
+     R2's wording, recorded here; host_selftest.sh checks no compute process).
+O-02 loc.prompt_text: R2's text with one space where the ruling's line wrap stands ("... its bbox coordinates using
+     JSON format.\nQuestion: {q}", one real newline); its UTF-8 sha256 equals R2's b74510dd2d7da920 (recomputed).
+O-03 loc.coord_convention "abs_resized" (R2; checked on the host by B29/B30).
+O-04 loc.multi_box_rule "first". O-05 loc.max_new_tokens 64 (an integer).
+O-06 image_ops.crop_resample "bicubic". O-07 image_ops.dhalf_resample "bicubic" (B13 checks the processors).
+O-08 image_ops.phase_pad_mode "edge". O-09 image_ops.unusable_crop "keep a, counted".
+O-10 B-OCR: the adapters exist (tone/bocr/, CC-546 W2; facts in bocr/PIN.md). bocr_smoke.candidates[0..1] python /
+     path / sha256 and bocr.choice / adapter / pin: HOST (each HOST slot names the expected adapter sha256);
+     candidates[2] "not used" (no VinText spotter adapter is written; it is written only if the first two fail);
+     smoke_font HOST (DejaVuSans.ttf of fonts-dejavu-core); smoke_text "Phở bò tái đặc biệt" (NFC, checked).
+     Readings in the adapters (for the judge read of W2): words = every box of the detector (PP-OCR detects text
+     lines) with its quad in the image's PIL frame and its NFC text; read = the same detector and recogniser on the
+     crop, the box texts joined by one space in PaddleX's sorted order (the crop may hold two lines); candidate 2
+     (VietOCR has no detector) reads the boxes of candidate 1's detector, so the two differ only in the recogniser;
+     images are decoded by PIL (no EXIF rotation) and passed to PaddleX as BGR arrays.
+     Found by reading (no model run): PP-OCRv6_medium_rec, the recogniser PaddleOCR 3.7.0 selects for lang="vi",
+     lacks 88 of the 134 precomposed Vietnamese letters with a diacritic (47 of the 48 with a hook above or a dot
+     below; CC-548) and all combining marks: candidate 1 cannot output the smoke line and is expected to fail B05's
+     smoke. The order stays as registered (CC-548 R2): the smoke decides.
+     VietOCR's weights carry no licence statement of their own (bocr/PIN.md): B05's "licence allowing research use
+     (read at its pin)" for candidate 2 is for the judge read; if it is refused, bocr.choice is R3's "none: ...".
+O-11 bocr.crop_scale "s = 1". O-12 bocr.height_multi_match "none". O-13 spanlock_distinct "sig".
+O-14 draws.r00_method and draws.j6_half_method "default_rng(seed).choice(n, k, replace=False), sorted";
+     draws.j6_half_k "floor(n/2)". O-15 draws.r00_batch1_items "r00_method over Q7's eligible items, k = 1000".
+O-16 pv.f7_pass "P77". O-17 pv.border_resized_px 28 (an integer). O-18 pv.no_box_in_f7 "excluded".
+O-19 pv.u_rule "u = r_h(Q7) * h_BOCR / 14".
+O-20 mp.*: stay open; J9 refuses (CC-546 R3). vintext_cleared stays false until J9 exists and has been read.
+O-21 registries.b_n1.staged_beside_inputs: R2's text names "<repo>", the host checkout; it is written inside a HOST
+     slot (full sha256 9ff02dc2... spelled out), so it cannot pass check_manifest with "<repo>" unfilled (deviation
+     from R2's verbatim value, recorded here). ledger_dev.L-542e "L-542e", ledger_train.L-542d "L-542d" (entered,
+     run-repository commit 1992628). train_answers.path: HOST (decide checks sha256 915f569f).
+O-22 g4.G3_gemma "OPS-1128ej" with the four lfs sha256 values of google/gemma-3-4b-it at
+     093f9f388b31de276ce2de164bdc2081324b9767 (W7 record); third_backbone = G4 (checked); g4.snapshot HOST;
+     snapshots.qwen3vl_8b "not used (G4 third)". snapshots.qwen25vl_7b and snapshots.internvl3_8b: HOST.
 
 B. READINGS: the code implements these; a judge may overrule any of them.
-R-01 Decision precedence (TONE-FIX): KILL-F first; then KILL-1; then KILL-2 (an eraser that fires kills even if the
-     other is NOT_ASSESSABLE); then NEEDS-PI for any NOT_ASSESSABLE backbone or eraser or KILL-F with < 2
-     evaluable; then PIVOT-OCR before GO (its conditions are a subset of GO's, so GO first would make it
-     unreachable); B-OCR counts as an eraser for NEEDS-PI (section 4 calls it one). PIVOT-OCR and B-OCR are read on
-     the assessed backbones.
+R-01 Decision precedence (TONE-FIX), as coded and accepted by CC-546 (wording corrected, W10): KILL-F first; then
+     KILL-1 when the backbones that meet the margin plus the NOT_ASSESSABLE ones are fewer than 2; then KILL-2 when
+     V1 meets the margin on >= 2 and an assessable eraser fires (an eraser that fires kills even if the other is
+     NOT_ASSESSABLE); then NEEDS-PI when V1 meets the margin on fewer than 2, an eraser or B-OCR is not
+     assessable, or KILL-F is not evaluable on 2 backbones; then PIVOT-OCR before GO (its conditions are a subset of
+     GO's). A NOT_ASSESSABLE third backbone does not by itself give NEEDS-PI: two assessable backbones that meet the
+     margin, with every eraser and B-OCR assessed, can give GO (6.3). PIVOT-OCR and B-OCR are read on the assessed
+     backbones; B-OCR counts as an eraser for NEEDS-PI (section 4 calls it one).
 R-02 A job record CAP_STOP / OOM_STOP / SMOKE_FAIL / FAULT makes every arm of that job NOT_ASSESSABLE, including a
      backbone file of the same job that finished before the stop (literal "a capped job's arm"). J5's third
      backbone moved to night 2 is read from that night's record.
@@ -93,5 +95,39 @@ C. NOT VERIFIED HERE (laptop: no transformers 4.57.6, no GPU, no model): the Qwe
    pinned processors, H1's kwargs, the merger call, the tokenizer byte alphabet, real decode speeds and memory. J0
    checks each on M_TONE before any output of the job it concerns; the self-tests use fakes only.
 
+   Added for B-OCR (CC-546 W2): the adapters, both venvs and their weights have never run; the B-OCR smoke, the
+   VietOCR recogniser's CPU speed against J3's 0.3 h cap (J0 measures it; the drop order does not move J3), and the
+   import of the pinned packages are checked only on M_TONE. The host bundle lacks libgl1 (needed by the cv2
+   wheels), so bocr/PIN.md installs it.
+   Cap risk of candidate 2 (not measured): its recogniser runs on the CPU, on every detected line of the 1,520
+   images plus 4,585 crops (one det + rec pass each). VietOCR's README gives 86 ms per line on a 1080 Ti GPU; on
+   a CPU it is slower by an unknown factor, so J3 (cap 0.3 h) may end CAP_STOP (B-OCR NOT_ASSESSABLE: no TONE-FIX
+   GO, PV HOLD), J0's B-OCR smoke and 50-item speed run inside J0's 1.0 h cap (a J0 CAP_STOP stops the run), and
+   plan.project does not clip at a job's cap, so a slow J3 speed raises night 1's projection and can trigger the
+   J6 / J5 drops. A CUDA recogniser needs a ruling first: the install is --no-deps from a full lock, so either an
+   NCCL override (paddle pins 2.25.1, CUDA 12 torch builds pin others) or a CUDA 11.8 torch build (separate
+   nvidia-*-cu11 packages, two CUDA runtimes in one process) would resolve; neither is testable on the laptop.
+   Read, not run: PaddleX 3.7.2's single-module text detection predictor takes a numpy array as a BGR image
+   (ImageBatchSampler passes arrays; its ReadImage converts BGR to RGB when the model reads RGB), as the OCR
+   pipeline does; the adapters pass PIL-decoded BGR arrays to both.
+
+E. DEVIATIONS RULED BEFORE ANY OUTPUT (CC-548)
+D-548a J3's cap. Section 7 gives J3 0.12 GPU-h and a 0.3 h cap with no items x speed; every other cap is 1.5 x a
+     plan built from a stated speed. The recogniser that can pass B05 (VietOCR, CPU) is not plausibly inside 0.3 h
+     (at VietOCR's own stated 86 ms per line, a GPU figure, 0.3 h holds about 3 lines per dev image after the
+     detector). Ruling: J3's cap = max(0.3 h, min(1.5 x J3's hours projected from J0's measured speed, the 12.0 h
+     night less the other night-1 jobs' projected hours)), read from plan.json (written once, before any output);
+     plan.j3_cap_h. No threshold, arm, order or item set changes; a J3 cap stop is still NOT_ASSESSABLE.
+D-548b J0's B-OCR speed reads the 50 items' whole images as crops (not LOC-box crops as R-10 has for the decode
+     crops), so J3's projection is an upper bound; it can only trigger the registered drop order earlier. Accepted
+     and disclosed.
+
 D. DISCLOSURE: at 2026-11-29T11:25:21Z I ran one filesystem-wide `find / -xdev -name decode_hf_vlm.py` (file names only;
    ext4 root only, the Windows-share mount not crossed) before recalling that the brief forbids filesystem-wide searches; not repeated.
+   2026-11-29 (CC-546 W2, B-OCR adapters): network reads were PyPI metadata; the code wheels paddleocr 3.7.0,
+   paddlex 3.7.2 and vietocr 0.3.13 (read statically, never installed or imported); the LICENSE files of
+   PaddleOCR v3.7.0, PaddleX v3.7.2 and Paddle v3.3.1; two model-card READMEs and the tree listings of
+   PaddlePaddle/PP-OCRv6_medium_det / _rec at pinned revisions; the two recogniser inference.yml dictionaries
+   (PP-OCRv6_medium_rec, latin_PP-OCRv5_mobile_rec) and VietOCR's two config files (no weights). Resolving the
+   hashed locks made uv download package wheels (including paddlepaddle-gpu and torch CPU) into a cache in my
+   folder, deleted afterwards. No weights file was fetched, no model loaded, no host contacted.

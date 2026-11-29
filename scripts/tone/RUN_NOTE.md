@@ -43,9 +43,11 @@ HF_HUB_OFFLINE=1 $PY -I -B $R/scripts/tone/run.py jobs check-manifest --manifest
 
 ## 3. B-OCR choice (ruling CC-542, B05; before any job, reads no ViTextVQA output)
 
-Install each candidate in the fixed order (PaddleOCR with its Vietnamese recogniser, then VietOCR, then the VinText
-spotter only if VinText is cleared) into ITS OWN venv, never into `$PY`'s (the decode venv must keep its exact
-freeze). Write its CLI adapter file: `<its python> -I -B adapter.py TASKS.json OUT.json`, TASKS =
+Install each candidate in the fixed order (PaddleOCR with its Vietnamese recogniser, then VietOCR; the VinText
+spotter only if both fail, and it has no adapter yet) into ITS OWN venv, never into `$PY`'s (the decode venv must
+keep its exact freeze): `scripts/tone/bocr/PIN.md` gives the commands (exact hashed `requirements.txt` per
+candidate, the weights fetch into `<venv>/bocr_weights`, the system packages) and the licences read at the pins.
+The adapters are `scripts/tone/bocr/<name>/adapter.py`: `<its python> -I -B adapter.py TASKS.json OUT.json`, TASKS =
 `{"words": [image paths], "read": {key: image path}}`, OUT = `{"words": {path: [[quad, text], ...]}, "read":
 {key: text}}`. Fill `bocr_smoke` (python, path, sha256 per candidate; font; line), then:
 
@@ -54,8 +56,9 @@ HF_HUB_OFFLINE=1 $PY -I -B $R/scripts/tone/run.py jobs bocr-smoke --manifest $M 
 ```
 
 `$O/records/bocr_smoke.json` records, per candidate in order, whether it installs and whether it reads the line.
-Fill `bocr.choice`, `bocr.adapter` (python, path, sha256) and `bocr.pin` (version, weights sha256, licence read at
-its pin) by B05's rule. Re-run the host self-test afterwards: `$PY`'s freeze must still be 685ffe2a.
+Fill `bocr.choice`, `bocr.adapter` (python, path, sha256) and `bocr.pin` (package, version, weights_sha256,
+weights_path, venv_freeze_sha256, licence read at its pin; bocr/PIN.md) by B05's rule; if no candidate passes, CC-546
+R3's "none" values. Re-run the host self-test afterwards: `$PY`'s freeze must still be 685ffe2a.
 
 ## 4. Fetch the pinned snapshots (the only networked step)
 

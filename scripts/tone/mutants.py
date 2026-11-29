@@ -5,7 +5,9 @@ fail on every one.
 exit 0 iff every mutation site exists exactly once and every mutant is killed."""
 from __future__ import annotations
 
+import hashlib
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -110,7 +112,7 @@ MUTANTS = [
     ("J05 H1 factor >=", "jobs.py", "if ctx.pil_size(q)[0] > geom.I8_TILE]", "if ctx.pil_size(q)[0] >= geom.I8_TILE]"),
     ("J06 hooks inherited", "jobs.py", "        hp.hooks, mn.make_lp = hooks, make_lp  #", "        hp.hooks, mn.make_lp = (hooks or hp.hooks), make_lp  #"),
     ("J07 H1 kwargs dropped", "jobs.py", "return self._p.apply_chat_template(msgs, **kw, **self.extra)", "return self._p.apply_chat_template(msgs, **kw)"),
-    ("J09 cap ignores the night clock", "jobs.py", 'cap = min(plan.CAP_H[job.split("+")[0]] * 3600 - gpu_used(out, a.n, job), left)', 'cap = plan.CAP_H[job.split("+")[0]] * 3600 - gpu_used(out, a.n, job)'),
+    ("J09 cap ignores the night clock", "jobs.py", 'cap = min(job_h * 3600 - gpu_used(out, a.n, job), left)', 'cap = job_h * 3600 - gpu_used(out, a.n, job)'),
     ("J15 cap ignores the job's earlier attempts", "jobs.py", "* 3600 - gpu_used(out, a.n, job), left)", "* 3600, left)"),
     ("J16 prerequisite J2 ignored", "jobs.py", "    if need and plan.stopped_status(out, need) != \"DONE\":", "    if False:"),
     ("J18 LOC convention IoU not computed", "jobs.py", 'return {"iou": ix / un,', 'return {"iou": 1.0,'),
@@ -131,6 +133,41 @@ MUTANTS = [
     ("R03 capped arms read", "read.py", 'ok = lambda j: st(j) == "DONE"', 'ok = lambda j: st(j) != "OOM_STOP"'),
     ("R04 ineligible items re-read", "read.py", "        if q in ids_ok:\n", "        if True:\n"),
     ("R05 RD1 written twice", "read.py", '    out = ctx.out / "RD1.json"\n    _once(out)', '    out = ctx.out / "RD1.json"'),
+    ('A01 adapter weights sha unchecked', 'bocr/paddleocr_vi/adapter.py', 'or sha256(wdir / n) != h]', ']'),
+    ('A02 adapter weights names unchecked', 'bocr/paddleocr_vi/adapter.py', '    if set(rows) != set(names):', '    if False:'),
+    ('A03 adapter weights pins ignored', 'bocr/paddleocr_vi/adapter.py', 'pins.get(n, h) != h or ', ''),
+    ('A04 adapter read joined in reverse', 'bocr/paddleocr_vi/adapter.py', 'for _q, t in lines_of(p) if t.strip())', 'for _q, t in reversed(lines_of(p)) if t.strip())'),
+    ('A05 adapter text not NFC', 'bocr/paddleocr_vi/adapter.py', 'return unicodedata.normalize("NFC", t)', 'return t'),
+    ('A06 adapter runs without HF_HUB_OFFLINE=1', 'bocr/paddleocr_vi/adapter.py', '    if os.environ.get("HF_HUB_OFFLINE") != "1":', '    if False:'),
+    ('A07 adapter network left open', 'bocr/paddleocr_vi/adapter.py', '    socket.create_connection = no_net\n', ''),
+    ('A08 adapter text-line orientation model on', 'bocr/paddleocr_vi/adapter.py', 'use_textline_orientation=False', 'use_textline_orientation=True'),
+    ('A09 adapter sort without the 10 px line rule', 'bocr/paddleocr_vi/adapter.py', 'abs(b[j + 1][0][1] - b[j][0][1]) < 10', 'abs(b[j + 1][0][1] - b[j][0][1]) < 0'),
+    ('A10 VietOCR VGG pretrained download', 'bocr/vietocr/adapter.py', 'cfg["cnn"]["pretrained"] = False', 'cfg["cnn"]["pretrained"] = True'),
+    ('A11 VietOCR detector adapter sha unchecked', 'bocr/vietocr/adapter.py', '    if hashlib.sha256(DET_ADAPTER.read_bytes()).hexdigest() != DET_ADAPTER_SHA:', '    if False:'),
+    ('A12 VietOCR reads empty boxes', 'bocr/vietocr/adapter.py', 'keep = [i for i, r in enumerate(rects) if r[2] > r[0] and r[3] > r[1]]', 'keep = list(range(len(rects)))'),
+    ('A13 VietOCR weights left remote', 'bocr/vietocr/adapter.py', '    cfg["weights"] = str(wdir / "vietocr/vgg_transformer.pth")\n', ''),
+    ('A14 VietOCR recogniser on the GPU', 'bocr/vietocr/adapter.py', 'REC_DEVICE = "cpu"', 'REC_DEVICE = "cuda:0"'),
+    ('A15 fetch digest unchecked', 'bocr/fetch_weights.py', '    if kind is not None and digest(kind, b) != want:', '    if False:'),
+    ('A17 adapter hands PaddleX the file path (EXIF rotation)', 'bocr/paddleocr_vi/adapter.py', 'r = model.predict(bgr(Image.open(path)))[0]', 'r = model.predict(path)[0]'),
+    ('A18 VietOCR detector on RGB, not BGR', 'bocr/vietocr/adapter.py', 'det.predict(P.bgr(img))', "det.predict(__import__('numpy').asarray(img))"),
+    ('A16 fetch size unchecked', 'bocr/fetch_weights.py', '    if size is not None and len(b) != size:', '    if False:'),
+    ("W8-J12 (d1') evaluable on the point estimate", 'core.py', 'out["evaluable"] = bool(lo > 0) and df > 0', 'out["evaluable"] = bool(d > 0) and df > 0'),
+    ('W8-J16 capped J4 read', 'read.py', 'half = arm(ctx.out, "J4", f"j4_dhalf_{b}") if j4 not in ("CAP_STOP", "OOM_STOP") else None', 'half = arm(ctx.out, "J4", f"j4_dhalf_{b}")'),
+    ('W8-J18 PV border ignored', 'read.py', 'if core.border_ok(br, rh, int(pv["border_resized_px"])):', 'if True:'),
+    ('W8-J19 F28 against P77', 'core.py', '"F28": int(n["P00"] != n["G28"])', '"F28": int(n["P00"] != n["P77"])'),
+    ('W8-J22 night continues after KILL-F', 'jobs.py', 'break  # J5 to J8', 'continue  # J5 to J8'),
+    ('W8-J24 missing RD1 read as NO_KILL', 'read.py', 'kf = rd1["kill_f"] if rd1 else "NEEDS_PI"', 'kf = rd1["kill_f"] if rd1 else "NO_KILL"'),
+    ('W8-J25 V1 without SPAN-LOCK', 'read.py', 'v1_final[b] = final_lock(r, first[b], reads, elig[b], dist)', 'v1_final[b] = final_lock(r, first[b], reads, elig[b], dist, lock=False)'),
+    ('W8-J26 PV vote on ineligible items', 'read.py', 'if q in elig else a[q])', 'if True else a[q])'),
+    ('W8-J29 PV mode always J7', 'jobs.py', '"pv_mode": "J7" if rec["det"][plan.Q7]["pass"] else "J7p"', '"pv_mode": "J7"'),
+    ('N01 night does not lock the manifest', 'jobs.py', '    plan.lock_manifest(out, m)\n    write_json(', '    write_json('),
+    ('N02 night 1 without the decide-time slots', 'jobs.py', '"J7", "J8", "decide"]\n', '"J7", "J8"]\n'),
+    ('N03 a resumed night re-plans', 'jobs.py', 'p = json.loads(pf.read_text(encoding="utf-8")) if pf.exists() else j0_plan(', 'p = j0_plan('),
+    ('N04 no night end mark', 'jobs.py', '    write_json(out / f"night{a.n}_end.json", {"utc": utc(), "manifest_sha256": core.sha(a.manifest)})\n', ''),
+    ('M548a B-OCR adapter outlives its job', 'jobs.py', ', preexec_fn=die_with_parent())', ')'),
+    ('M548b J3 keeps the registered 0.3 h cap', 'jobs.py', '    if job == "J3" and pf.exists():', '    if False:'),
+    ('M548c J3 cap above the night slack', 'plan.py', 'min(1.5 * h3, NIGHT_CAP_H - (p["total"] - h3))', '1.5 * h3'),
+    ('M548d J3 cap below the registered 0.3 h', 'plan.py', 'return max(CAP_H["J3"], min(', 'return (min('),
 ]
 
 
@@ -143,6 +180,10 @@ def run_one(m, env) -> tuple[str, str]:
             x.chmod(0o755 if x.is_dir() else 0o644)
         p = dst / f
         p.write_text(p.read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
+        if f == "bocr/paddleocr_vi/adapter.py":  # re-pin it in the VietOCR adapter: the mutant must die at its own check
+            v = dst / "bocr/vietocr/adapter.py"
+            v.write_text(re.sub(r'DET_ADAPTER_SHA = "[0-9a-f]{64}"', f'DET_ADAPTER_SHA = "{hashlib.sha256(p.read_bytes()).hexdigest()}"',
+                                v.read_text(encoding="utf-8")), encoding="utf-8")
         r = subprocess.run([sys.executable, "-I", "-B", str(dst / "test_tone.py")], env=env, capture_output=True,
                            text=True, timeout=600)
         return name, "killed" if r.returncode != 0 else "SURVIVED"

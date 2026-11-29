@@ -73,6 +73,14 @@ def project(speeds: dict, counts: dict, j0_h: float, jobs: list[str]) -> dict:
     return {"jobs": h, "total": sum(h.values()) + LOADS_H[1]}
 
 
+def j3_cap_h(p: dict) -> float:
+    """CC-548 R4 (deviation D-548a): J3's cap from J0's measured B-OCR speed, as section 7 does for every job with a
+    stated speed (cap = 1.5 x plan; J3's row states none): 1.5 x J3's projected hours in the frozen projection p,
+    never below the registered 0.3 h, never above what p leaves of the 12.0 h night after the other night-1 jobs."""
+    h3 = p["jobs"].get("J3", 0.0)
+    return max(CAP_H["J3"], min(1.5 * h3, NIGHT_CAP_H - (p["total"] - h3)))
+
+
 def drop_order(speeds: dict, counts: dict, j0_h: float, jobs: list[str], j6_half: int, j5_third: int) -> dict:
     """Section 7: if night 1 projects above 12.0 h, J6 is cut to its seeded half first; then J5's third backbone
     moves to night 2. counts are item counts; j6_half / j5_third are the items left after each cut."""

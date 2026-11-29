@@ -485,6 +485,19 @@ def t_c10():
           and not geom.info_factor_ok("internvl3_8b", 300, 1000) and geom.info_factor_ok("internvl3_8b", 600, 1000))
 
 
+@test
+def t_w8_units():
+    """CC-546 W8: judge mutants J12 and J19."""
+    g, pop, f, h = _dhalf_table(70, 80, 10, 11)
+    r = core.dhalf_read(L1A, g, pop, f, h, [int(q) % 200 for q in pop], rng(200, 300))
+    check("W8 (d1') evaluable needs the CI lower bound > 0, not the point estimate (b +1 item, lo = 0)",
+          r["b_diff"] > 0 and not r["b_diff_lo"] > 0 and not r["evaluable"])
+    fl = core.pv_flags(L1A, {"P00": "bán", "P70": "bán", "P07": "bán", "P77": "bàn", "G28": "bán"}, "P77")
+    check("W8 F28 compares P00 with G28 (not with the 7-px pass)", fl["F7"] == 1 and fl["F28"] == 0)
+    jobs.free_cuda()
+    PASSED.append("W9 the CUDA cache release after a failed smoke runs without a GPU (call site in job_j0: by reading)")
+
+
 # ------------------------------------------------------------------------------------------------ C11
 @test
 def t_c11():
@@ -579,6 +592,219 @@ def t_c13():
     dup = words + [([(0, 0), (1, 0), (1, 5), (0, 5)], "phở hoà")]
     check("C13 several matches: rule none gives no height, rule first the first",
           jobs.matched_height(L1A, "pho hoa", dup, "none") is None and jobs.matched_height(L1A, "pho hoa", dup, "first") == 20)
+
+
+# ------------------------------------------------------------------------------------------------ B-OCR adapters (CC-546 W2)
+class FakeOCR:
+    """Stands in for paddleocr.PaddleOCR / TextDetection and vietocr's Predictor: records its arguments."""
+    made: list = []
+    inputs: list = []
+
+    def __init__(self, *a, **kw):
+        self.a, self.kw = a, kw
+        FakeOCR.made.append(self)
+
+    def predict(self, x):
+        FakeOCR.inputs.append(x)
+        return [{"rec_polys": [[[0, 0], [9, 0], [9, 5], [0, 5]], [[0, 20], [9, 20], [9, 30], [0, 30]]],
+                 "rec_texts": ["Phở ", "bò"], "dt_polys": [[[40, 51], [60, 51], [60, 70], [40, 70]],
+                                                                 [[0, 2], [30, 2], [30, 9], [0, 9]],
+                                                                 [[5, 5], [5, 5], [5, 5], [5, 5]],
+                                                                 [[0, 50], [30, 50], [30, 70], [0, 70]]]}]
+
+    def predict_batch(self, imgs):
+        return [f"w{im.size[0]}" for im in imgs]
+
+
+def load_adapter(name: str):
+    """bocr/<name>/adapter.py by path, with the fake OCR packages installed first (no OCR package is imported)."""
+    import importlib.util
+    import types
+
+    fake = types.ModuleType("paddleocr")
+    fake.PaddleOCR = fake.TextDetection = FakeOCR
+    vt = types.ModuleType("vietocr.tool.predictor")
+    vt.Predictor = FakeOCR
+    sys.modules.update({"paddleocr": fake, "vietocr": types.ModuleType("vietocr"),
+                        "vietocr.tool": types.ModuleType("vietocr.tool"), "vietocr.tool.predictor": vt})
+    spec = importlib.util.spec_from_file_location(f"t_bocr_{name}", HERE / "bocr" / name / "adapter.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def weights_dir(t: Path, names) -> Path:
+    w = t / "venv" / "bocr_weights"
+    for n in names:
+        (w / n).parent.mkdir(parents=True, exist_ok=True)
+        (w / n).write_bytes(n.encode())
+    (w / "SHA256SUMS").write_text("".join(f"{core.sha(w / n)}  {n}\n" for n in names), encoding="utf-8")
+    return w
+
+
+@test
+def t_bocr_adapters():
+    pa, va = load_adapter("paddleocr_vi"), load_adapter("vietocr")
+    fw = jobs.load_by_path("t_fetch_weights", HERE / "bocr" / "fetch_weights.py", core.sha(HERE / "bocr" / "fetch_weights.py"))
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp)
+        w = weights_dir(t, pa.WEIGHT_FILES)
+        pins = {n: core.sha(w / n) for n in pa.WEIGHT_FILES}
+        check("B-OCR weights: SHA256SUMS listing exactly the files, all matching, passes (returns its sha256)",
+              pa.check_weights(w, pa.WEIGHT_FILES, pins) == core.sha(w / "SHA256SUMS"))
+        refused("B-OCR weights: a pin that differs from SHA256SUMS is refused",
+                lambda: pa.check_weights(w, pa.WEIGHT_FILES, {**pins, pa.WEIGHT_FILES[1]: "0" * 64}))
+        refused("B-OCR weights: a missing or extra file name is refused",
+                lambda: pa.check_weights(w, pa.WEIGHT_FILES[:-1], {}))
+        (w / pa.WEIGHT_FILES[0]).write_bytes(b"changed")
+        refused("B-OCR weights: a changed file is refused", lambda: pa.check_weights(w, pa.WEIGHT_FILES, {}))
+        (w / "SHA256SUMS").unlink()
+        refused("B-OCR weights: no SHA256SUMS (weights not fetched) is refused, nothing is downloaded",
+                lambda: pa.check_weights(w, pa.WEIGHT_FILES, {}))
+        FakeOCR.made.clear()
+        pa.load(w)
+        kw = FakeOCR.made[-1].kw
+        check("B-OCR PaddleOCR: local model dirs of PP-OCRv6 medium det + rec, GPU 0, no orientation or unwarping models",
+              kw["text_detection_model_dir"] == str(w / pa.DET) and kw["text_recognition_model_dir"] == str(w / pa.REC)
+              and kw["text_detection_model_name"] == "PP-OCRv6_medium_det" and kw["device"] == "gpu:0"
+              and kw["text_recognition_model_name"] == "PP-OCRv6_medium_rec" and kw["use_textline_orientation"] is False
+              and kw["use_doc_orientation_classify"] is False and kw["use_doc_unwarping"] is False
+              and kw["text_det_limit_type"] == "min" and kw["text_det_limit_side_len"] == 64)
+        from PIL import Image
+
+        im = Image.new("RGB", (16, 8), (255, 0, 0))  # red: BGR puts 255 last
+        exif = Image.Exif()
+        exif[0x0112] = 6  # EXIF orientation "rotate 90": PIL keeps the stored frame, as the decoders do
+        im.save(t / "a.jpg", exif=exif.tobytes(), quality=100)
+        im.save(t / "c.png")
+        A, C = str(t / "a.jpg"), str(t / "c.png")
+        FakeOCR.inputs.clear()
+        res = pa.answer({"words": [A], "read": {"7": C}}, lambda p: pa.lines(FakeOCR(), p))
+        check("B-OCR PaddleOCR: words = every box with its quad and NFC text; read joins box texts by one space, in order",
+              res == {"words": {A: [[[[0, 0], [9, 0], [9, 5], [0, 5]], "Phở "], [[[0, 20], [9, 20], [9, 30], [0, 30]], "bò"]]},
+                      "read": {"7": "Phở bò"}})
+        x = FakeOCR.inputs[0]
+        check("B-OCR adapter: PaddleX gets a PIL-decoded BGR array in the stored frame (no EXIF rotation), not the path",
+              not isinstance(x, str) and x.shape == (8, 16, 3) and x[4, 8].tolist()[2] > 200 and x[4, 8].tolist()[0] < 60)
+        check("B-OCR PaddleOCR: box order as PaddleX SortQuadBoxes (top to bottom; within 10 px, left to right)",
+              [q[0] for q in pa.sort_quads([[[50, 0]] * 4, [[0, 30]] * 4, [[0, 4]] * 4])] == [[0, 4], [50, 0], [0, 30]])
+        w = weights_dir(t / "e2e", pa.WEIGHT_FILES)
+        (t / "TASKS.json").write_text(json.dumps({"words": [A], "read": {"7": C}}), encoding="utf-8")
+        argv = ["adapter.py", str(t / "TASKS.json"), str(t / "OUT.json")]
+        pa.venv_dir = lambda: w.parent
+        os.environ["HF_HUB_OFFLINE"] = "0"
+        refused("B-OCR adapter: refused without HF_HUB_OFFLINE=1",
+                lambda: pa.serve(argv, pa.WEIGHT_FILES, {}, lambda _w: FakeOCR(), pa.lines))
+        os.environ["HF_HUB_OFFLINE"] = "1"
+        seen_at_load = {}
+
+        def load_fn(_w):
+            try:
+                socket.create_connection(("192.0.2.1", 80))
+            except OSError as e:
+                seen_at_load["net"] = "B-OCR adapter" in str(e)
+            seen_at_load["env"] = (os.environ.get("PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK"),
+                                   os.environ.get("PADDLE_PDX_CACHE_HOME") == str(w.parent / "bocr_cache"))
+            return FakeOCR()
+
+        try:
+            pa.serve(argv, pa.WEIGHT_FILES, {}, load_fn, pa.lines)
+            closed = False
+            try:
+                socket.create_connection(("192.0.2.1", 80))
+            except OSError as e:
+                closed = "B-OCR adapter" in str(e)
+        finally:
+            socket.socket.connect = socket.socket.connect_ex = socket.create_connection = _no_net
+        out = json.loads((t / "OUT.json").read_text(encoding="utf-8"))
+        check("B-OCR adapter: TASKS.json in, OUT.json answers every task; the network is closed before any OCR import",
+              set(out["words"]) == {A} and set(out["read"]) == {"7"} and closed
+              and seen_at_load == {"net": True, "env": ("True", True)})
+        for f, body in (("base.yml", "vocab: 'aăâbcdđ'\ndevice: cuda:0\npredictor:\n  beamsearch: false\n"
+                                     "weights: https://x/y.pth\ncnn:\n  pretrained: true\n"),
+                        ("vgg-transformer.yml", "backbone: vgg19_bn\ncnn:\n  pretrained: true\n  hidden: 256\n"
+                                                "weights: https://x/z.pth\n")):
+            (w / "vietocr").mkdir(exist_ok=True)
+            (w / "vietocr" / f).write_text(body, encoding="utf-8")
+        c = va.config(w)
+        check("B-OCR VietOCR: configs from local files, VGG built without pretrained download, local weights, CPU",
+              c["cnn"] == {"pretrained": False, "hidden": 256} and c["weights"] == str(w / "vietocr/vgg_transformer.pth")
+              and c["device"] == "cpu" and c["backbone"] == "vgg19_bn" and c["vocab"] == "aăâbcdđ"
+              and not c["predictor"]["beamsearch"])
+        from PIL import Image
+
+        Image.new("RGB", (64, 64), (255, 0, 0)).save(t / "img.png")
+        got = va.lines((FakeOCR(), FakeOCR()), str(t / "img.png"))
+        x = FakeOCR.inputs[-1]
+        check("B-OCR VietOCR: the detector gets the PIL image as a BGR array", not isinstance(x, str)
+              and x.shape == (64, 64, 3) and x[0, 0].tolist() == [0, 0, 255])
+        check("B-OCR VietOCR: candidate 1's detector boxes, sorted; VietOCR reads each clipped box; an empty box reads ''",
+              got == [[[[0, 2], [30, 2], [30, 9], [0, 9]], "w30"], [[[5, 5], [5, 5], [5, 5], [5, 5]], ""],
+                      [[[0, 50], [30, 50], [30, 70], [0, 70]], "w30"], [[[40, 51], [60, 51], [60, 70], [40, 70]], "w20"]])
+    check("B-OCR VietOCR: detector = candidate 1's adapter at its pinned sha; weights = detector + VietOCR files",
+          va.P.DET == "PP-OCRv6_medium_det" and va.DET_ADAPTER_SHA == core.sha(HERE / "bocr/paddleocr_vi/adapter.py")
+          and set(va.WEIGHT_FILES) == {f"PP-OCRv6_medium_det/{f}" for f in pa.MODEL_FILES}
+          | {"vietocr/base.yml", "vietocr/vgg-transformer.yml", "vietocr/vgg_transformer.pth"})
+    va.DET_ADAPTER_SHA = "0" * 64
+    refused("B-OCR VietOCR: a detector adapter that differs from its pin is refused", va.det_adapter)
+    plan_names = {c: {n for n, *_r in fw.PLAN[c]} for c in fw.PLAN}
+    pinned = {n: d for c in fw.PLAN for n, _u, _s, k, d in fw.PLAN[c] if k == "sha256"}
+    check("B-OCR fetch: each candidate's fetched files are exactly its adapter's, with the same sha256 pins",
+          plan_names == {"paddleocr_vi": set(pa.WEIGHT_FILES), "vietocr": set(va.WEIGHT_FILES)}
+          and all(pinned[n] == d for n, d in {**pa.LFS_PINS, **va.CFG_PINS}.items()))
+    import io
+
+    class Resp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_a):
+            return False
+
+    body = b"weights"
+    fw.urllib.request.urlopen = lambda req, timeout: Resp(body)
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp)
+        h = fw.fetch("m/w.bin", "https://h/w.bin", 7, "sha256", hashlib.sha256(body).hexdigest(), t)
+        check("B-OCR fetch: a file matching its size and digest is written once checked",
+              h == hashlib.sha256(body).hexdigest() and (t / "m/w.bin").read_bytes() == body)
+        refused("B-OCR fetch: a digest that differs from its pin is refused",
+                lambda: fw.fetch("m/x.bin", "https://h/x", 7, "blob", "0" * 40, t))
+        refused("B-OCR fetch: a size that differs from its pin is refused",
+                lambda: fw.fetch("m/y.bin", "https://h/y", 8, None, None, t))
+        check("B-OCR fetch: nothing is written for a refused file", not (t / "m/x.bin").exists())
+    check("B-OCR fetch: git blob sha1 for non-LFS files (empty blob e69de29b), sha256 for LFS",
+          fw.digest("blob", b"") == "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+          and fw.digest("sha256", b"") == hashlib.sha256(b"").hexdigest())
+    reqs = {c: [x for x in (HERE / "bocr" / c / "requirements.txt").read_text(encoding="utf-8").splitlines()
+                if x and x[0].isalnum()] for c in ("paddleocr_vi", "vietocr")}
+    check("B-OCR requirements: every package pinned == with hashes; the candidates' own versions",
+          all(" \\" in x and "==" in x for r in reqs.values() for x in r)
+          and {"paddlepaddle-gpu==3.3.1 \\", "paddleocr==3.7.0 \\", "paddlex==3.7.2 \\"} <= set(reqs["paddleocr_vi"])
+          and {"vietocr==0.3.13 \\", "torch==2.7.1+cpu \\", "paddlepaddle-gpu==3.3.1 \\"} <= set(reqs["vietocr"]))
+
+
+@test
+def t_bocr_smoke_order():
+    """B05 through jobs.bocr_smoke: every candidate in the manifest's order is tried and recorded; nothing chooses."""
+    m = json.loads(json.dumps(json.loads((HERE / "run_manifest.template.json").read_text(encoding="utf-8")))
+                   .replace('"<slot', '"filled<'))
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp)
+        specs = []
+        for name, text in (("paddleocr_vi", "Pho bo tai dac biet"), ("vietocr", "Phở bò tái đặc biệt")):
+            ad = t / f"{name}.py"
+            ad.write_text("import json, sys\nt = json.load(open(sys.argv[1]))\njson.dump({'words': {}, 'read': "
+                          f"{{k: {text!r} for k in t['read']}}}}, open(sys.argv[2], 'w'))\n", encoding="utf-8")
+            specs.append({"name": name, "python": sys.executable, "path": str(ad), "sha256": core.sha(ad)})
+        specs.append({"name": "vintext_abcnet_d", "python": "not used", "path": "not used", "sha256": "not used"})
+        m["bocr_smoke"] = {"candidates": specs, "smoke_font": "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+                           "smoke_text": "Phở bò tái đặc biệt"}
+        jobs.bocr_smoke(m, t / "o")
+        r = json.loads((t / "o/records/bocr_smoke.json").read_text(encoding="utf-8"))
+    check("B-OCR smoke: B05 order recorded; a misread, an exact read and a candidate not used",
+          r["order"] == ["paddleocr_vi", "vietocr", "vintext_abcnet_d"]
+          and [(x["runs"], x.get("read_equals_line")) for x in r["results"]] == [(True, False), (True, True), (False, None)])
 
 
 # ------------------------------------------------------------------------------------------------ C14
@@ -872,6 +1098,63 @@ def t_reads():
 
 
 @test
+def t_cc548():
+    """CC-548: J3's cap from J0's measured speed (R4); the B-OCR adapter dies with its job process (R5)."""
+    import signal
+    import subprocess
+    import time
+    import types
+
+    def p(h3, tot):
+        return {"jobs": {"J3": h3}, "total": tot}
+
+    def alive(pid):
+        try:
+            return Path(f"/proc/{pid}/status").read_text().split("State:")[1].split()[0] not in ("Z", "X")
+        except (FileNotFoundError, IndexError):
+            return False
+
+    check("CC-548 J3 cap: 1.5 x J0's projected J3 hours", abs(plan.j3_cap_h(p(1.0, 9.0)) - 1.5) < 1e-9)
+    check("CC-548 J3 cap: never above the night's slack after the other jobs", abs(plan.j3_cap_h(p(1.0, 11.8)) - 1.2) < 1e-9)
+    check("CC-548 J3 cap: never below the registered 0.3 h",
+          plan.j3_cap_h(p(0.1, 9.0)) == 0.3 and plan.j3_cap_h(p(1.0, 12.9)) == 0.3)
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp)
+        a = types.SimpleNamespace(out=t, manifest=t / "m.json", stage=t, repo=t, n=1)
+        jobs.record(t, "J2", "DONE")
+        jobs.write_json(t / "plan.json", {"drop": {"projection": p(1.0, 9.0)}})
+        seen, keep = [], subprocess.run
+        subprocess.run = lambda cmd, env, **kw: seen.append(kw.get("timeout")) or types.SimpleNamespace(returncode=0)
+        try:
+            jobs.run_job(a, "J3")
+        finally:
+            subprocess.run = keep
+        check("CC-548 run_job gives J3 the cap of plan.json's projection", abs(seen[-1] - 1.5 * 3600) < 1e-6)
+        ad = t / "sleeper.py"
+        ad.write_text("import os, sys, time\nopen(sys.argv[1] + '.pid', 'w').write(str(os.getpid()))\ntime.sleep(60)\n")
+        spec = {"python": sys.executable, "path": str(ad), "sha256": core.sha(ad)}
+        code = ("import json, sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); from tone import jobs; "
+                "jobs.bocr_call(json.loads(sys.argv[2]), {'words': [], 'read': {}}, Path(sys.argv[3]))")
+        job = subprocess.Popen([sys.executable, "-I", "-B", "-c", code, str(HERE.parent), json.dumps(spec), str(t / "w")])
+        pidf = t / "w" / "bocr_tasks.json.pid"
+        for _ in range(300):
+            if pidf.exists() and pidf.read_text():
+                break
+            time.sleep(0.1)
+        pid = int(pidf.read_text())
+        job.send_signal(signal.SIGKILL)
+        job.wait()
+        for _ in range(50):
+            if not alive(pid):
+                break
+            time.sleep(0.1)
+        gone = not alive(pid)
+        if not gone:
+            os.kill(pid, signal.SIGKILL)
+        check("CC-548 the B-OCR adapter dies when its job process is killed (cap stop)", gone)
+
+
+@test
 def t_night_runner():
     """run_job: each job under min(its cap, the night's GPU-h left); timeout -> CAP_STOP + STOP file; exit codes."""
     import subprocess
@@ -938,6 +1221,99 @@ def t_night_runner():
             subprocess.run = keep
 
 
+@test
+def t_night_loop():
+    """CC-546 W8: night() itself (B07-B10, J22) with fake jobs: lock, decide slots at night 1, plan once, end mark,
+    the break on KILL-F, and night 2 (also after KILL-F)."""
+    import types
+
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp)
+        m = filled_manifest()
+        (t / "m.json").write_text(json.dumps(m), encoding="utf-8")
+        calls, plans = [], []
+        rd1_result = {"v": "NO_KILL"}
+
+        class FakeCtx:
+            def __init__(self, manifest, stage, repo, out):
+                self.out, self.third = out, plan.Q3
+
+            def env(self):
+                return {"gpu": m["machine"]["gpu_name"], "packages": {}, "cuda": "x"}
+
+        def fake_run_job(a, job, backbone=None):
+            calls.append((a.n, job))
+            if plan.stopped_status(a.out, job) is None:
+                jobs.record(a.out, job, "DONE")
+            return plan.stopped_status(a.out, job)
+
+        def fake_plan(ctx, j0_h):
+            plans.append(j0_h)
+            p = {"jobs": ["J0", "J2", "J3", "J4", "RD1", "J5", "J6"], "j5_night2": [], "pv_mode": "J7p"}
+            jobs.write_json(ctx.out / "plan.json", p)
+            return p
+
+        def fake_rd1(ctx):
+            jobs.write_json(ctx.out / "RD1.json", {"kill_f": rd1_result["v"]})
+            return rd1_result["v"]
+
+        keep = jobs.Ctx, jobs.run_job, jobs.j0_plan, read.rd1
+        jobs.Ctx, jobs.run_job, jobs.j0_plan, read.rd1 = FakeCtx, fake_run_job, fake_plan, fake_rd1
+        try:
+            A = lambda out, n: types.SimpleNamespace(out=out, manifest=t / "m.json", stage=t, repo=t, n=n)
+            o = t / "o1"
+            open_m = json.loads(json.dumps(m))
+            open_m["train_answers"]["path"] = "<slot: staged train answers>"
+            (t / "open.json").write_text(json.dumps(open_m), encoding="utf-8")
+            refused("night loop: night 1 refuses while a decide-time slot is open, before any job",
+                    lambda: jobs.night(types.SimpleNamespace(out=t / "o0", manifest=t / "open.json", stage=t, repo=t, n=1)))
+            check("night loop: nothing ran on the refused night", calls == [])
+            jobs.night(A(o, 1))
+            check("night loop: night 1 locks the manifest, runs J0 then the plan in order (RD1 read in place), ends with "
+                  "night1_end.json", (o / "manifest_lock.json").exists() and (o / "night1_start.json").exists()
+                  and (o / "night1_end.json").exists()
+                  and calls == [(1, j) for j in ("J0", "J2", "J3", "J4", "J5", "J6")] and len(plans) == 1)
+            calls.clear()
+            jobs.night(A(o, 1))
+            check("night loop: a resumed night reads plan.json and RD1.json, never re-plans", len(plans) == 1
+                  and calls == [(1, j) for j in ("J0", "J2", "J3", "J4", "J5", "J6")])
+            calls.clear()
+            jobs.night(A(o, 2))
+            check("night loop: night 2 runs the planned phase-vote mode and J8, then writes night2_end.json",
+                  calls == [(2, "J7p"), (2, "J8")] and (o / "night2_end.json").exists())
+            jobs.write_json(o / "plan.json", {**json.loads((o / "plan.json").read_text()), "j5_night2": [plan.Q3]})
+            (o / "night2_end.json").unlink()
+            for j in ("J7p", "J8"):
+                (o / "records" / f"{j}.json").unlink()
+            calls.clear()
+            jobs.night(A(o, 2))
+            check("night loop: J5's third backbone moved to night 2 runs there as J5+n2, after the phase vote and J8",
+                  calls == [(2, "J7p"), (2, "J8"), (2, "J5+n2")])
+            k = t / "o2"
+            rd1_result["v"] = "KILL_F"
+            calls.clear()
+            jobs.night(A(k, 1))
+            check("night loop: KILL-F ends night 1 at RD1 (J5 and J6 never start), night1_end.json written",
+                  calls == [(1, j) for j in ("J0", "J2", "J3", "J4")] and (k / "night1_end.json").exists())
+            calls.clear()
+            jobs.night(A(k, 2))
+            check("night loop: night 2 after KILL-F runs no job (J9 not cleared) and still writes night2_end.json",
+                  calls == [] and (k / "night2_end.json").exists())
+            f = t / "o3"
+            jobs.record(f, "J0", "DONE")
+            jobs.write_json(f / "plan.json", {"jobs": ["J0", "J2", "J3"], "j5_night2": [], "pv_mode": "J7"})
+            jobs.record(f, "J2", "FAULT")
+            refused("night loop: a FAULT stops the night", lambda: jobs.night(A(f, 1)))
+            check("night loop: a stopped night writes no end mark", not (f / "night1_end.json").exists())
+            (t / "m.json").write_text(json.dumps({**m, "spanlock_distinct": "text"}), encoding="utf-8")
+            refused("night loop: a manifest changed outside mp between nights is refused", lambda: jobs.night(A(o, 2)))
+            (t / "m.json").write_text(json.dumps({**m, "machine": {**m["machine"], "gpu_name": "another"}}),
+                                      encoding="utf-8")
+            refused("night loop: another GPU than the manifest's is refused", lambda: jobs.night(A(t / "o4", 1)))
+        finally:
+            jobs.Ctx, jobs.run_job, jobs.j0_plan, read.rd1 = keep
+
+
 # ------------------------------------------------------------------------------------------------ end to end (CPU)
 def filled_manifest():
     m = json.loads((HERE / "run_manifest.template.json").read_text(encoding="utf-8"))
@@ -999,6 +1375,13 @@ def t_e2e_reads():
                   and pl["j5_backbones"] == [plan.Q7, plan.I8, plan.Q3])
             check("e2e: H1 items = eligible I8 items with H > 448 (H = 448 left out; ineligible left out)",
                   pl["j6_items"] == [q for q in ids if q not in ("0", "1", "2", "3", "38", "39")])
+            j0 = json.loads((ctx.out / "J0" / "j0.json").read_text(encoding="utf-8"))
+            jobs.write_json(ctx.out / "J0" / "j0.json", {**j0, "det": {**j0["det"], plan.Q7: {"pass": False}}})
+            pf = jobs.j0_plan(ctx, 0.5)
+            check("e2e: a failed Q7 determinism check selects J7' for night 2 and adds J4' for Q7",
+                  pf["pv_mode"] == "J7p" and f"J4p_{plan.Q7}" in pf["jobs"] and f"J4p_{plan.I8}" not in pf["jobs"])
+            jobs.write_json(ctx.out / "J0" / "j0.json", j0)
+            jobs.j0_plan(ctx, 0.5)
             for b in (plan.Q7, plan.I8):
                 W("J4", f"j4_dhalf_{b}", half)
             jobs.record(ctx.out, "J4", "DONE")
@@ -1038,6 +1421,21 @@ def t_e2e_reads():
                   and "T-F5 qwen25vl_7b" in d["labels"] and d["crop_counts"][plan.Q7]["re_read"] == 22
                   and d["v1"][plan.Q7]["broken"] == 0 and d["u1_descriptive"][plan.Q7]["broken"] == 0)
             refused("e2e: the decision is written once", lambda: read.decide(ctx, tr))
+            rh = geom.smart_resize(2000, 3000)
+            W("J2", "j2_loc", {q: ('"bbox_2d": [100, 100, %d, 160]' % (rh[1] - 5) if q in ("4", "5")
+                                   else '"bbox_2d": [100, 100, 300, 160]') for q in ids})
+            dec = {q: ("13" if int(q) >= 38 else a[q]) for q in ids}  # J7' decodes P00; it differs on 38, 39
+            for nm in ("P00", "P70", "P07", "P77", "G28", "R00"):
+                W("J7p", f"j7p_{nm}", dec)
+            jobs.record(ctx.out, "J7p", "DONE")
+            rr = read.R(ctx)
+            el = {q for q in ids if core.eligible(L1A, L1B, a[q])}
+            pv = read.phasevote_inputs(ctx, rr, {"pv_mode": "J7p"}, "NO_KILL", dict(a), el, None)
+            check("e2e: PV border rule: the two boxes within 28 resized px of the right edge leave the F7 / F28 set",
+                  pv["n_away"] == len(el) - 2 and pv["n_border_or_no_box"] == 2)
+            check("e2e: PV votes only on eligible items (ineligible items keep a; V-lock broken 0)",
+                  pv["vlock"]["broken"] == 0 and pv["vlock"]["changed"] == 0)
+            W("J2", "j2_loc", {q: '"bbox_2d": [100, 100, 300, 160]' for q in ids})
             (ctx.out / "decision.json").unlink()
             jobs.record(ctx.out, "J6", "CAP_STOP")
             d = read.decide(ctx, tr)
@@ -1048,6 +1446,22 @@ def t_e2e_reads():
             d = read.decide(ctx, tr)
             check("e2e: no LOC boxes (J2 not DONE) -> PV not assessable -> HOLD", d["PHASE-VOTE"]["outcome"] == "HOLD")
             (ctx.out / "decision.json").unlink()
+            v1q = json.loads((ctx.out / "J5" / f"j5_v1_{plan.Q7}.preds.json").read_text(encoding="utf-8"))["predictions"]
+            W("J5", f"j5_v1_{plan.Q7}", {**v1q, "10": "bàn bán", "11": "bàn bán"})
+            d = read.decide(ctx, tr)
+            check("e2e: V1 reads through SPAN-LOCK (two distinct forms keep a); the unlocked read is descriptive only",
+                  d["v1"][plan.Q7]["net"] == 18 and d["u1_descriptive"][plan.Q7]["net"] == 20)
+            (ctx.out / "decision.json").unlink()
+            (ctx.out / "RD1.json").rename(ctx.out / "RD1.kept")
+            d = read.decide(ctx, tr)
+            check("e2e: no RD1.json -> KILL-F NEEDS_PI -> TONE-FIX NEEDS-PI", d["kill_f"] == "NEEDS_PI"
+                  and d["TONE-FIX"]["outcome"] == "NEEDS-PI")
+            (ctx.out / "decision.json").unlink()
+            jobs.record(ctx.out, "J4", "CAP_STOP")
+            read.rd1(ctx)
+            rd = json.loads((ctx.out / "RD1.json").read_text())
+            check("e2e: a capped D-HALF job is not read: both backbones NOT_ASSESSABLE, KILL-F NEEDS_PI",
+                  rd["kill_f"] == "NEEDS_PI" and all("not_assessable" in rd["backbones"][b] for b in (plan.Q7, plan.I8)))
             ctx.m = {**ctx.m, "spanlock_distinct": "text"}
             refused("e2e: a manifest changed outside mp after the first night is refused", lambda: read.decide(ctx, tr))
         finally:

@@ -402,6 +402,16 @@ def job_j8(ctx):
 
 
 # ------------------------------------------------------------------------------------------------ C13 B-OCR
+def die_with_parent():
+    """preexec_fn for the B-OCR adapter child: SIGKILL when the job process dies (CC-548 R5). A cap stop kills only
+    the job process (run_job's timeout), so without it the adapter would run on, holding the GPU, under the next job.
+    prctl is looked up here, in the parent; the forked child only calls it (no import or lookup after the fork)."""
+    import ctypes
+
+    prctl = ctypes.CDLL(None, use_errno=True).prctl
+    return lambda: prctl(1, 9)  # PR_SET_PDEATHSIG = 1, SIGKILL = 9
+
+
 def bocr_call(spec: dict, tasks: dict, work: Path) -> dict:
     """Run the pinned B-OCR adapter in its OWN venv (spec: python, path, sha256), so the decode venv keeps its frozen
     packages. Contract: <python> -I -B <adapter> TASKS.json OUT.json, TASKS = {"words": [image paths],
@@ -414,7 +424,7 @@ def bocr_call(spec: dict, tasks: dict, work: Path) -> dict:
     t.write_text(json.dumps(tasks), encoding="utf-8")
     o.unlink(missing_ok=True)
     subprocess.run([spec["python"], "-I", "-B", str(ad), str(t), str(o)], check=True,
-                   env={**os.environ, "HF_HUB_OFFLINE": "1"})
+                   env={**os.environ, "HF_HUB_OFFLINE": "1"}, preexec_fn=die_with_parent())
     res = json.loads(o.read_text(encoding="utf-8"))
     if set(res.get("words", {})) != set(tasks.get("words", [])) or set(res.get("read", {})) != set(tasks.get("read", {})):
         raise SystemExit("B-OCR adapter output does not answer every task")
@@ -593,6 +603,17 @@ def loc_convention_check(ctx, lg) -> dict:
     return {"iou": ix / un, "box": [round(x) for x in b], "truth": list(truth)}
 
 
+def free_cuda() -> None:
+    """Release the CUDA cache after a failed smoke, so fragmentation cannot fail a later smoke of the same model."""
+    import gc
+
+    import torch
+
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
+
 def is_oom(e: BaseException) -> bool:
     import torch
 
@@ -620,8 +641,10 @@ def job_j0(ctx: Ctx) -> None:
             gen(sl, [prompt.format(q=ctx.question(q_long))] * n, hooks=[hook] * n if hook else None,
                 make_lp=make_lp(sl) if make_lp else None)
             rec["smoke"][name] = "ok"
+            return
         except BaseException as e:  # noqa: BLE001  OOM or any error: this job type stops before its output
             rec["smoke"][name] = "OOM" if is_oom(e) else f"FAIL {type(e).__name__}"
+        free_cuda()  # CC-546 W9: after the failed call's frames are released, before the next smoke
 
     def speed(name, gen, ids, batch, prompt, hooks=None):
         t0 = time.time()
@@ -771,7 +794,11 @@ def run_job(a, job: str, backbone: str | None = None) -> str:
         record(out, job, "SKIPPED", why=f"{need} is not DONE: this job's arms are NOT_ASSESSABLE")
         return "SKIPPED"
     left = plan.NIGHT_CAP_H * 3600 - gpu_used(out, a.n)
-    cap = min(plan.CAP_H[job.split("+")[0]] * 3600 - gpu_used(out, a.n, job), left)
+    job_h = plan.CAP_H[job.split("+")[0]]
+    pf = out / "plan.json"
+    if job == "J3" and pf.exists():  # CC-548 R4: J3's cap from J0's measured speed (plan.json, written once)
+        job_h = plan.j3_cap_h(json.loads(pf.read_text(encoding="utf-8"))["drop"]["projection"])
+    cap = min(job_h * 3600 - gpu_used(out, a.n, job), left)
     if cap <= 0:
         record(out, job, "CAP_STOP", why="night cap 12.0 GPU-h reached before the job")
         return "CAP_STOP"

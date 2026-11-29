@@ -1,7 +1,8 @@
 MUTANTS.txt - own mutants on every new computation (tone/mutants.py): each edits a copy of the package; the copy's
-test_tone.py must fail. Laptop run; repeated on M_TONE by host_selftest.sh.
+test_tone.py must fail. A mutant of bocr/paddleocr_vi/adapter.py re-pins that file's sha256 in the copy's VietOCR
+adapter, so it dies at its own check. Laptop run; repeated on M_TONE by host_selftest.sh.
 
-run 2026-11-29T12:40:58Z
+run 2026-11-29T14:18:16Z
 killed M00 margin CI lo ignored
 killed M01 margin net strict >
 killed M02 margin broken strict <
@@ -90,6 +91,15 @@ killed J05 H1 factor >=
 killed J06 hooks inherited
 killed J07 H1 kwargs dropped
 killed J09 cap ignores the night clock
+killed J15 cap ignores the job's earlier attempts
+killed J16 prerequisite J2 ignored
+killed J18 LOC convention IoU not computed
+killed J17 LOC_FAIL retried
+killed P23 PV GO under KILL-F NEEDS_PI
+killed P24 PV GO on two empty DF4 bands
+killed P25 manifest lock off
+killed R06 decide before night 2 ends
+killed R07 PV read without LOC boxes
 killed J10 timeout without CAP_STOP
 killed J11 network allowed in jobs
 killed J12 B-OCR adapter sha unchecked
@@ -101,5 +111,69 @@ killed R02 R-d1' pairs the wrong full pass
 killed R03 capped arms read
 killed R04 ineligible items re-read
 killed R05 RD1 written twice
-mutants: 99 of 99 killed; survived []; bad sites []
-exit 0
+killed A01 adapter weights sha unchecked
+killed A02 adapter weights names unchecked
+killed A03 adapter weights pins ignored
+killed A04 adapter read joined in reverse
+killed A05 adapter text not NFC
+killed A06 adapter runs without HF_HUB_OFFLINE=1
+killed A07 adapter network left open
+killed A08 adapter text-line orientation model on
+killed A09 adapter sort without the 10 px line rule
+killed A10 VietOCR VGG pretrained download
+killed A11 VietOCR detector adapter sha unchecked
+killed A12 VietOCR reads empty boxes
+killed A13 VietOCR weights left remote
+killed A14 VietOCR recogniser on the GPU
+killed A15 fetch digest unchecked
+killed A17 adapter hands PaddleX the file path (EXIF rotation)
+killed A18 VietOCR detector on RGB, not BGR
+killed A16 fetch size unchecked
+killed W8-J12 (d1') evaluable on the point estimate
+killed W8-J16 capped J4 read
+killed W8-J18 PV border ignored
+killed W8-J19 F28 against P77
+killed W8-J22 night continues after KILL-F
+killed W8-J24 missing RD1 read as NO_KILL
+killed W8-J25 V1 without SPAN-LOCK
+killed W8-J26 PV vote on ineligible items
+killed W8-J29 PV mode always J7
+killed N01 night does not lock the manifest
+killed N02 night 1 without the decide-time slots
+killed N03 a resumed night re-plans
+killed N04 no night end mark
+mutants: 139 of 139 killed; survived []; bad sites []
+
+--- the judge's own mutants of CC-546 (judge_cc546/work/jm/jmut546.py, run unchanged on this tree)
+J06, J08, J14 and J17 were ruled equivalent mutants by CC-546 (no test can kill them); W8 adds tests for the other nine.
+bad sites []
+killed J01 KILL-1 ignores NOT_ASSESSABLE
+killed J02 H1 eraser at 0.9
+killed J03 P-FREQ eraser on 1 backbone
+killed J04 PIVOT-OCR lo < 0
+killed J05 KILL-F NEEDS_PI allows GO
+SURVIVED J06 floor None not NA
+killed J07 PV K4 at >=
+SURVIVED J08 PV K3 at <=
+killed J09 PV ratio CI <= 0.8
+killed J10 PV DF4 x2
+killed J11 MP K2 at 1.2
+killed J12 (d1') evaluable on the point estimate
+killed J13 fixed counts F0-right items
+SURVIVED J14 P-FREQ on ineligible items
+killed J15 B-OCR difference reversed
+killed J16 capped J4 read
+SURVIVED J17 population h / w swapped
+killed J18 PV border ignored
+killed J19 F28 against P77
+killed J20 H1 eraser on all items
+killed J21 GO label never 'mechanism not identified'
+killed J22 night continues after KILL-F
+killed J23 J4' on a passed check
+killed J24 missing RD1 read as NO_KILL
+killed J25 V1 without SPAN-LOCK
+killed J26 PV vote on ineligible items
+killed J27 determinism passes with 1 difference
+killed J28 J4 at batch 1
+killed J29 PV mode always J7
+judge mutants: 25 of 29 killed; survived ['J06 floor None not NA', 'J08 PV K3 at <=', 'J14 P-FREQ on ineligible items', 'J17 population h / w swapped']; bad sites []
