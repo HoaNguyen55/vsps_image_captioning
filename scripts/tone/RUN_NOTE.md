@@ -81,7 +81,14 @@ Package sums, venv freeze, `pip check`, exactly one GPU of >= 24 GB with no othe
 and images, decoder and registry pins, the synthetic self-tests, every mutant killed, the anchor counts of the
 registration, and the manifest slots. It ends with `HOST SELFTEST OK` or stops at the first failure.
 
-## 6. Night 1 (J0, J1 if G4, J2, J3, J4, J4' where J0's check failed, R-d1', J5, J6)
+## 6. Night 1 (J0, J4' of I8, J1 if G4, J2, J3, J4, J4' of Q7 if its J0 check failed, R-d1', J5, J6)
+
+Ruling CC-551: transformers 4.57.6 tiles InternVL3-8B by default at call time, so the stored L1-a I8 pass was tiled.
+I8 now asks for one 448 x 448 tile at every F0-setting call (crop_to_patches False; H1 keeps True / 12), and its
+first pass is a fresh F0' (J4' of I8), run right after J0 and before the plan; the stored I8 file is read only by
+J0's descriptive comparison. Relaunch after the night-1 J0 fault of 2026-11-29 in a fresh output folder `$O2`
+whose `gpu_seconds_n1.tsv` holds the one line `J0<TAB>556.3` before the runner starts (the stopped attempt counts
+against J0's cap and the night's 12.0 h); the first `$O` stays unchanged and read-only.
 
 ```bash
 tmux new -s tone1

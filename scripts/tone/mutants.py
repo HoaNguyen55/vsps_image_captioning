@@ -87,7 +87,7 @@ MUTANTS = [
     ("P14 R00 may draw the short slice", "plan.py", "full = [s for s in slices(ids, batch) if len(s) == batch]", "full = slices(ids, batch)"),
     ("P15 determinism tolerates 1", "plan.py", 'return {"n": len(ids), "differ": len(diff), "pass": not diff}', 'return {"n": len(ids), "differ": len(diff), "pass": len(diff) <= 1}'),
     ("P16 drop order skips the J6 cut", "plan.py", '        c["J6"] = j6_half\n', '        c["J6"] = counts["J6"]\n'),
-    ("P17 J4p on the passing backbone", "plan.py", 'jobs += [f"J4p_{b}" for b in (Q7, I8) if not det[b]["pass"]]', 'jobs += [f"J4p_{b}" for b in (Q7, I8) if det[b]["pass"]]'),
+    ("P17 J4p on the passing backbone", "plan.py", 'jobs += ["J4p_" + Q7] if not det[Q7]["pass"] else []', 'jobs += ["J4p_" + Q7] if det[Q7]["pass"] else []'),
     ("P18 slots not detected", "plan.py", 'SLOT = re.compile(r"^<slot")', 'SLOT = re.compile(r"^<slotX")'),
     ("P19 G4 with any one hash", "plan.py", 'all(re.fullmatch(r"[0-9a-f]{64}", str(v or ""))', 'any(re.fullmatch(r"[0-9a-f]{64}", str(v or ""))'),
     ("P20 J3 cap 0.45", "plan.py", '"J3": 0.3,', '"J3": 0.45,'),
@@ -132,7 +132,7 @@ MUTANTS = [
     ("J14 one clock for both nights", "jobs.py", 'f = out / f"gpu_seconds_n{n}.tsv"', 'f = out / "gpu_seconds_n1.tsv"'),
     ("J08 snapshot not checked", "jobs.py", "        D.check_snapshot(m, snap)\n", "\n"),
     ("R01 population ignores the information factor", "read.py", "and geom.info_factor_ok(model, h, w):", ":"),
-    ("R02 R-d1' pairs the wrong full pass", "read.py", '        if det[b]["pass"]:\n            full, src', '        if not det[b]["pass"]:\n            full, src'),
+    ("R02 R-d1' pairs the wrong full pass", "read.py", '        if det[b]["pass"] and b != plan.I8:', '        if not det[b]["pass"] and b != plan.I8:'),
     ("R03 capped arms read", "read.py", 'ok = lambda j: st(j) == "DONE"', 'ok = lambda j: st(j) != "OOM_STOP"'),
     ("R04 ineligible items re-read", "read.py", "        if q in ids_ok:\n", "        if True:\n"),
     ("R05 RD1 written twice", "read.py", '    out = ctx.out / "RD1.json"\n    _once(out)', '    out = ctx.out / "RD1.json"'),
@@ -171,6 +171,19 @@ MUTANTS = [
     ('M548b J3 keeps the registered 0.3 h cap', 'jobs.py', '    if job == "J3" and pf.exists():', '    if False:'),
     ('M548c J3 cap above the night slack', 'plan.py', 'min(1.5 * h3, NIGHT_CAP_H - (p["total"] - h3))', '1.5 * h3'),
     ('M548d J3 cap below the registered 0.3 h', 'plan.py', 'return max(CAP_H["J3"], min(', 'return (min('),
+    # CC-551: I8's one tile at F0 settings and its first pass F0'
+    ('M551a I8 F0 calls without crop_to_patches False', 'jobs.py', 'return dict(I8_F0_EXTRA) if model == plan.I8 else {}', 'return {}'),
+    ('M551b grid check wants 13 for any extra', 'jobs.py', 'want = H1_TILES if gen.proc.extra.get("crop_to_patches") else 1', 'want = H1_TILES if gen.proc.extra else 1'),
+    ('M551c J4p I8 only on a failed check', 'plan.py', 'jobs = ["J0", "J4p_" + I8] + (', 'jobs = ["J0"] + ('),
+    ('M551d Ctx.stored(I8) reads the tiled file', 'jobs.py', 'if model == plan.I8:  # CC-551: the stored', 'if False:  # CC-551: the stored'),
+    ('M551e R-d1 I8 on the stored file when det passes', 'read.py', 'if det[b]["pass"] and b != plan.I8:', 'if det[b]["pass"]:'),
+    ('M551f decide I8 first pass from the tiled file', 'read.py', 'if ok(f"J4p_{b}") else None) if b == plan.I8', 'if ok(f"J4p_{b}") else None) if False'),
+    ('M551g T-F5 range formula', 'core.py', 'round(ceiling_pts * 0.3 * 0.5, 2)', 'round(ceiling_pts * 0.3 * 0.6, 2)'),
+    ('M551h plan draws H1 items without F0\'', 'jobs.py', 'h1 = h1_items(ctx) if i8 else []', 'h1 = h1_items(ctx) if True else []'),
+    ('M551i night skips F0\' before the plan', 'jobs.py', 'if not pf.exists() and run_job(a, J4P_I8) == "FAULT":', 'if False:'),
+    ('M551j J6 without its F0\' prerequisite', 'jobs.py', '"J6": J4P_I8}', '}'),
+    ('M551k population from the tiled file', 'read.py', 'a = ctx.stored(model)  # I8: F0\'', 'a = core.stored_preds(ctx.stage, model)'),
+    ('M551l J5 keeps I8 without F0\'', 'jobs.py', '[plan.Q7] + ([plan.I8] if i8 else [])', '[plan.Q7, plan.I8]'),
 ]
 
 

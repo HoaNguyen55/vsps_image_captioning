@@ -61,8 +61,8 @@ def determinism(stored: dict, redecoded: dict, ids: list) -> dict:
 
 def night1_jobs(det: dict, third: str) -> list[str]:
     """Night 1 job list: J4' only on a backbone whose J0 check failed; J1 only if G4 is the third backbone."""
-    jobs = ["J0"] + (["J1"] if third == G4 else []) + ["J2", "J3", "J4"]
-    jobs += [f"J4p_{b}" for b in (Q7, I8) if not det[b]["pass"]]
+    jobs = ["J0", "J4p_" + I8] + (["J1"] if third == G4 else []) + ["J2", "J3", "J4"]  # I8's F0' always (CC-551)
+    jobs += ["J4p_" + Q7] if not det[Q7]["pass"] else []
     return jobs + ["RD1", "J5", "J6"]
 
 

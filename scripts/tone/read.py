@@ -58,7 +58,7 @@ class R:
 def population(ctx, model: str) -> list[str]:
     """6.2: eligible items (from the stored first answer) whose information factor is <= 0.6 on both sides, from
     header sizes only (a 0 x 0 header is left out)."""
-    a = core.stored_preds(ctx.stage, model)
+    a = ctx.stored(model)  # I8: F0' (CC-551)
     out = []
     for q in ctx.ids:
         h, w = ctx.sizes[ctx.file_of[q]]
@@ -77,7 +77,7 @@ def rd1(ctx) -> str:
     reads = {}
     for b in (plan.Q7, plan.I8):
         half = arm(ctx.out, "J4", f"j4_dhalf_{b}") if j4 not in ("CAP_STOP", "OOM_STOP") else None
-        if det[b]["pass"]:
+        if det[b]["pass"] and b != plan.I8:  # I8 always pairs with its F0' (CC-551)
             full, src = core.stored_preds(ctx.stage, b), "stored F0"
         else:
             jp = plan.stopped_status(ctx.out, f"J4p_{b}")
@@ -125,7 +125,8 @@ def decide(ctx, train: Path | None) -> dict:
     first = {}
     for b in backs:
         first[b] = (arm(out, "J1", "j1_gemma3_4b") if ok("J1") else None) if b == plan.G4 else \
-            core.stored_preds(ctx.stage, b)
+            ((arm(out, f"J4p_{b}", f"j4p_f0prime_{b}") if ok(f"J4p_{b}") else None) if b == plan.I8
+             else core.stored_preds(ctx.stage, b))
     elig = {b: {q for q in r.ids if core.eligible(r.l1a, r.l1b, first[b][q])} for b in backs if first[b]}
     floor = {b: (None if first[b] is None else core.passes_floor(
         sum(c == "correct" for c in r.cls(r.ids, first[b]).values()), len(r.ids))) for b in backs}
@@ -260,10 +261,15 @@ def matched(ctx, r: R, q: str, a: str, bocr) -> float | None:
 
 def labels(ctx, r: R, first, v1, v1_final, v4, elig, bocr) -> dict:
     """C20: descriptive labels; none changes an outcome of C14."""
-    out = {}
+    out, rng = {}, {}
+    if first.get(plan.I8):  # CC-551: I8's T-F5 range from F0' by the registered formula
+        downI = {q for q in r.ids if min(ctx.pil_size(q)) > 0 and ctx.pil_size(q)[0] > geom.I8_TILE}
+        cI = core.downscaled_ceiling(r.cls(r.ids, first[plan.I8]), elig[plan.I8], downI, len(r.ids))
+        rng[plan.I8] = core.tf5_range(cI)
+        out["T-F5 I8 range from F0' (ceiling points, range)"] = [cI, list(rng[plan.I8])]
     for b, s in v1.items():
         if s != NA:
-            out[f"T-F5 {b}"] = core.tf5_label(b, s["delta_pts"], s["net"], s["n"])
+            out[f"T-F5 {b}"] = core.tf5_label(b, s["delta_pts"], s["net"], s["n"], rng.get(b))
     if plan.I8 in v1_final:
         a = first[plan.I8]
         c0, c1 = r.cls(r.ids, a), r.cls(r.ids, v1_final[plan.I8])

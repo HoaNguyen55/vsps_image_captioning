@@ -264,6 +264,12 @@ def t_c06():
         type(proc).calls.clear()
         g2(items[:1], ["a"])
         check("C06 H1's processor kwargs reach the processor call", type(proc).calls[0][2].get("crop_to_patches") is True)
+        g3 = jobs.make_gen(D, proc, net, 48, t, jobs.f0_extra(plan.I8))
+        type(proc).calls.clear()
+        g3(items[:1], ["a"])
+        check("CC-551 I8 at F0 settings asks for one tile at call time (crop_to_patches False reaches the call)",
+              type(proc).calls[0][2].get("crop_to_patches") is False and jobs.f0_extra(plan.Q7) == {}
+              and jobs.f0_extra(plan.G4) == {})
 
         class Ctx:
             mpath = t / "m.json"
@@ -971,11 +977,47 @@ def t_c16():
     check("C16 then J5's third backbone moves to night 2",
           p["steps"] == ["J6 -> seeded half", "J5 third backbone -> night 2"] and p["counts"]["J5"] == 11451 - 3792)
     det = {plan.Q7: {"pass": True}, plan.I8: {"pass": False}}
-    check("C16 J4' only on a backbone whose J0 check failed; J1 only with G4",
-          plan.night1_jobs(det, plan.Q3) == ["J0", "J2", "J3", "J4", "J4p_internvl3_8b", "RD1", "J5", "J6"]
-          and "J1" in plan.night1_jobs(det, plan.G4))
+    ok2 = {plan.Q7: {"pass": True}, plan.I8: {"pass": True}}
+    check("C16 I8's J4' always, right after J0 (CC-551); Q7's J4' only if its J0 check failed; J1 only with G4",
+          plan.night1_jobs(det, plan.Q3) == ["J0", "J4p_internvl3_8b", "J2", "J3", "J4", "RD1", "J5", "J6"]
+          and plan.night1_jobs(ok2, plan.Q3) == ["J0", "J4p_internvl3_8b", "J2", "J3", "J4", "RD1", "J5", "J6"]
+          and plan.night1_jobs({**ok2, plan.Q7: {"pass": False}}, plan.G4)
+          == ["J0", "J4p_internvl3_8b", "J1", "J2", "J3", "J4", "J4p_qwen25vl_7b", "RD1", "J5", "J6"])
     check("C16 caps verbatim from section 7", plan.CAP_H["J0"] == 1.0 and plan.CAP_H["J3"] == 0.3
           and plan.CAP_H["J7p"] == 9.2 and plan.CAP_H["J4p_internvl3_8b"] == 1.9 and plan.NIGHT_CAP_H == 12.0)
+
+
+@test
+def t_c551_grid():
+    """CC-551: J0's grid check through the processor wrapper: I8 one patch at F0 settings, 13 under H1."""
+    import types
+
+    class P:
+        def __init__(self, n):
+            self.n = n
+
+        def apply_chat_template(self, *a, **kw):
+            return {"pixel_values": types.SimpleNamespace(shape=(self.n, 3, 448, 448))}
+
+    G = lambda n, extra: types.SimpleNamespace(proc=types.SimpleNamespace(_p=P(n), extra=dict(extra)))
+    img = types.SimpleNamespace(height=4624, width=3468)
+    jobs.grid_check(G(1, jobs.f0_extra(plan.I8)), plan.I8, img)
+    jobs.grid_check(G(13, jobs.H1_EXTRA), plan.I8, img)
+    check("CC-551 grid check: I8 one patch with crop_to_patches False, 13 under H1", True)
+    refused("CC-551 grid check: 13 patches at F0 settings refuse (the night-1 fault)",
+            lambda: jobs.grid_check(G(13, jobs.f0_extra(plan.I8)), plan.I8, img))
+    refused("CC-551 grid check: one patch under H1 refuses", lambda: jobs.grid_check(G(1, jobs.H1_EXTRA), plan.I8, img))
+    try:
+        import transformers
+    except ImportError:
+        return
+    if transformers.__version__ != PIN_TRANSFORMERS:
+        print(f"SKIP CC-551 transformers {transformers.__version__} is not the pin {PIN_TRANSFORMERS} (laptop venv)")
+        return
+    from transformers.models.internvl.processing_internvl import InternVLProcessorKwargs as K
+
+    check("CC-551 the pinned InternVLProcessor tiles by default at call time (the explicit False is load-bearing)",
+          K._defaults["images_kwargs"].get("crop_to_patches") is True)
 
 
 # ------------------------------------------------------------------------------------------------ C17
@@ -1142,9 +1184,13 @@ def t_c20():
     check("C20 T-F4: fix rate at factor >= 1 at 0.8 x the rate below 1 contradicts A",
           core.tf4_label(50, 100, 40, 100) == "A_CONTRADICTED" and core.tf4_label(50, 100, 39, 100) == "A_NOT_CONTRADICTED"
           and core.tf4_label(1, 0, 1, 1) == "NOT_COMPUTABLE")
+    r8 = core.tf5_range(4.93)
     check("C20 T-F5 labels", core.tf5_label(plan.Q7, 1.0, 46, 4585) == "B_CARRIES_GAIN"
-          and core.tf5_label(plan.I8, 0.5, 23, 4585) == "BELOW" and core.tf5_label(plan.I8, 1.0, 46, 4585) == "INSIDE"
-          and core.tf5_label(plan.Q7, 0.2, 9, 4585) == "INSIDE")
+          and core.tf5_label(plan.I8, 0.5, 23, 4585, r8) == "BELOW" and core.tf5_label(plan.I8, 1.0, 46, 4585, r8)
+          == "INSIDE" and core.tf5_label(plan.Q7, 0.2, 9, 4585) == "INSIDE"
+          and core.tf5_label(plan.I8, 1.0, 46, 4585) == "NO_PREDICTION")
+    check("CC-551 T-F5 range = ceiling x (0.3 x 0.5, 0.7 x 0.8): the registered ranges come back",
+          r8 == (0.74, 2.76) and core.tf5_range(0.85) == (0.13, 0.48) and core.tf5_range(0.89) == (0.13, 0.50))
     check("C20 T-F7: V4 breaking fewer than V1 contradicts it", core.tf7_label(3, 5) == "CONTRADICTED"
           and core.tf7_label(5, 5) == "HOLDS")
     c0 = {"1": "diac", "2": "diac", "3": "base", "4": "diac"}
@@ -1253,6 +1299,7 @@ def t_night_runner():
 
         try:
             jobs.record(t, "J2", "DONE")  # J3, J5 and J8 need J2's LOC boxes (CC-546)
+            jobs.record(t, jobs.J4P_I8, "DONE")  # J6 needs I8's F0' (CC-551)
             subprocess.run = fake(0)
             check("night: a finished job is DONE, run offline through tone/run.py, under its cap",
                   jobs.run_job(a, "J3") == "DONE" and seen[-1][1] == "1" and seen[-1][0][3].endswith("run.py")
@@ -1285,6 +1332,9 @@ def t_night_runner():
             k = len(seen)
             check("night: a job whose LOC job J2 is not DONE is SKIPPED (NOT_ASSESSABLE) and never started",
                   jobs.run_job(b, "J5") == "SKIPPED" and plan.stopped_status(t2, "J5") == "SKIPPED" and len(seen) == k)
+            k = len(seen)
+            check("CC-551 H1 (J6) without I8's F0' DONE is SKIPPED and never started",
+                  jobs.run_job(b, "J6") == "SKIPPED" and plan.stopped_status(t2, "J6") == "SKIPPED" and len(seen) == k)
             jobs.record(t2, "J2", "DONE")
             (t2 / "gpu_seconds_n1.tsv").write_text("J3\t600\nJ2\t900\n")
             subprocess.run = fake(0)
@@ -1346,10 +1396,11 @@ def t_night_loop():
                     lambda: jobs.night(types.SimpleNamespace(out=t / "o0", manifest=t / "open.json", stage=t, repo=t, n=1)))
             check("night loop: nothing ran on the refused night", calls == [])
             jobs.night(A(o, 1))
-            check("night loop: night 1 locks the manifest, runs J0 then the plan in order (RD1 read in place), ends with "
-                  "night1_end.json", (o / "manifest_lock.json").exists() and (o / "night1_start.json").exists()
-                  and (o / "night1_end.json").exists()
-                  and calls == [(1, j) for j in ("J0", "J2", "J3", "J4", "J5", "J6")] and len(plans) == 1)
+            check("night loop: night 1 locks the manifest, runs J0, I8's F0' (CC-551), then the plan in order (RD1 "
+                  "read in place), ends with night1_end.json", (o / "manifest_lock.json").exists()
+                  and (o / "night1_start.json").exists() and (o / "night1_end.json").exists()
+                  and calls == [(1, j) for j in ("J0", "J4p_internvl3_8b", "J2", "J3", "J4", "J5", "J6")]
+                  and len(plans) == 1)
             calls.clear()
             jobs.night(A(o, 1))
             check("night loop: a resumed night reads plan.json and RD1.json, never re-plans", len(plans) == 1
@@ -1371,7 +1422,8 @@ def t_night_loop():
             calls.clear()
             jobs.night(A(k, 1))
             check("night loop: KILL-F ends night 1 at RD1 (J5 and J6 never start), night1_end.json written",
-                  calls == [(1, j) for j in ("J0", "J2", "J3", "J4")] and (k / "night1_end.json").exists())
+                  calls == [(1, j) for j in ("J0", "J4p_internvl3_8b", "J2", "J3", "J4")]
+                  and (k / "night1_end.json").exists())
             calls.clear()
             jobs.night(A(k, 2))
             check("night loop: night 2 after KILL-F runs no job (J9 not cleared) and still writes night2_end.json",
@@ -1435,6 +1487,9 @@ def t_e2e_reads():
             def eligible(self, model):
                 return [q for q in ids if core.eligible(L1A, L1B, a[q])]
 
+            def stored(self, model):  # the real method (CC-551: I8 from its F0')
+                return jobs.Ctx.stored(self, model)
+
         ctx = Ctx()
         W = lambda job, rid, pred: jobs.write_json(ctx.out / job / f"{rid}.preds.json", {"predictions": pred})
         jobs.write_json(ctx.out / "J0" / "j0.json", {"det": {plan.Q7: {"pass": True}, plan.I8: {"pass": True}},
@@ -1445,7 +1500,14 @@ def t_e2e_reads():
         keep = core.gold, core.stored_preds, core.TRAIN_PIN
         try:
             core.gold = lambda stage: gold
-            core.stored_preds = lambda stage, model: dict(a)
+            core.stored_preds = lambda stage, model: dict(a) if model != plan.I8 else {q: "zzz" for q in ids}
+            p0 = jobs.j0_plan(ctx, 0.5)
+            check("CC-551 without I8's F0' DONE: no I8 in J5, no H1 items, and its first pass is refused",
+                  p0["j5_backbones"] == [plan.Q7, plan.Q3] and p0["j6_items"] == [])
+            refused("CC-551 Ctx.stored(I8) refuses before J4' I8 is DONE", lambda: ctx.stored(plan.I8))
+            (ctx.out / "plan.json").unlink()
+            W(jobs.J4P_I8, f"j4p_f0prime_{plan.I8}", a)
+            jobs.record(ctx.out, jobs.J4P_I8, "DONE")
             pl = jobs.j0_plan(ctx, 0.5)
             check("e2e: j0_plan writes the night-1 jobs, J7 mode and the J6 items",
                   pl["pv_mode"] == "J7" and pl["jobs"][0] == "J0" and "RD1" in pl["jobs"]
@@ -1456,7 +1518,7 @@ def t_e2e_reads():
             jobs.write_json(ctx.out / "J0" / "j0.json", {**j0, "det": {**j0["det"], plan.Q7: {"pass": False}}})
             pf = jobs.j0_plan(ctx, 0.5)
             check("e2e: a failed Q7 determinism check selects J7' for night 2 and adds J4' for Q7",
-                  pf["pv_mode"] == "J7p" and f"J4p_{plan.Q7}" in pf["jobs"] and f"J4p_{plan.I8}" not in pf["jobs"])
+                  pf["pv_mode"] == "J7p" and f"J4p_{plan.Q7}" in pf["jobs"] and pf["jobs"][1] == f"J4p_{plan.I8}")
             jobs.write_json(ctx.out / "J0" / "j0.json", j0)
             jobs.j0_plan(ctx, 0.5)
             for b in (plan.Q7, plan.I8):
@@ -1467,6 +1529,9 @@ def t_e2e_reads():
             check("e2e: R-d1' on 6.2's population (small image and ineligible items out), RR_m 26/18 -> NO_KILL",
                   k == "NO_KILL" and rd["backbones"][plan.Q7]["n_pop"] == n - 4 and rd["backbones"][plan.Q7]["diac_full"] == 18
                   and rd["backbones"][plan.Q7]["diac_half"] == 26 and rd["backbones"][plan.I8]["evaluable"])
+            check("CC-551 R-d1' pairs I8 with its F0' (not the tiled L1-a file), even when J0's I8 check passes",
+                  rd["backbones"][plan.I8]["full_source"] == "F0' (J4')" and rd["backbones"][plan.I8]["n_pop"] == n - 4
+                  and rd["backbones"][plan.I8]["diac_full"] == 18)
             refused("e2e: R-d1' runs once", lambda: read.rd1(ctx))
             W("J2", "j2_loc", {q: '"bbox_2d": [100, 100, 300, 160]' for q in ids})
             for b in (plan.Q7, plan.I8, plan.Q3):
@@ -1498,6 +1563,16 @@ def t_e2e_reads():
                   and "T-F5 qwen25vl_7b" in d["labels"] and d["crop_counts"][plan.Q7]["re_read"] == 22
                   and d["v1"][plan.Q7]["broken"] == 0 and d["u1_descriptive"][plan.Q7]["broken"] == 0)
             refused("e2e: the decision is written once", lambda: read.decide(ctx, tr))
+            check("CC-551 decide: I8's T-F5 range comes from its F0'", "T-F5 I8 range from F0' (ceiling points, range)"
+                  in d["labels"] and d["v1"][plan.I8]["net"] == 20)
+            (ctx.out / "decision.json").unlink()
+            jobs.record(ctx.out, jobs.J4P_I8, "CAP_STOP")
+            d8 = read.decide(ctx, tr)
+            check("CC-551 decide: a stopped J4' I8 makes I8's V1 NOT_ASSESSABLE (the tiled file is never read)",
+                  d8["v1"][plan.I8] == plan.NA)
+            (ctx.out / "decision.json").unlink()
+            jobs.record(ctx.out, jobs.J4P_I8, "DONE")
+            jobs.write_json(ctx.out / "decision.json", d)
             rh = geom.smart_resize(2000, 3000)
             W("J2", "j2_loc", {q: ('"bbox_2d": [100, 100, %d, 160]' % (rh[1] - 5) if q in ("4", "5")
                                    else '"bbox_2d": [100, 100, 300, 160]') for q in ids})

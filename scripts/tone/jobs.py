@@ -34,6 +34,15 @@ BN1 = ("manuscript/prereg/2026-10-19_b_n1_vi_leaderboard.json",
 L1B_REG = ("prereg_l1b/l1b_registry.json", "cd210a7ca0f85b10c6f9ee95f8b737284f5029ef5f05c84d1ee760d18e7b96e3")
 MAX_NEW = 48
 H1_TILES = 13  # 12 tiles + a thumbnail on the 3468 x 4624 image
+# CC-551: transformers 4.57.6's InternVLProcessor applies crop_to_patches True at call time over the snapshot's
+# false, so I8's registered one 448 x 448 tile must be asked for at every F0-setting call.
+I8_F0_EXTRA = {"crop_to_patches": False}
+J4P_I8 = "J4p_internvl3_8b"  # I8's first pass F0' (CC-551): fresh, one tile, before the plan
+
+
+def f0_extra(model: str) -> dict:
+    """Call kwargs of a backbone at F0 settings: I8 one tile; Qwen and G4 none."""
+    return dict(I8_F0_EXTRA) if model == plan.I8 else {}
 LOC_GATE = (4, 5)  # LOC must parse a box for >= 80% of J0's 50 items
 SPEED_N = 50
 RC_OOM, RC_SMOKE, RC_LOC = 5, 6, 7
@@ -201,6 +210,11 @@ class Ctx:
     def stored(self, model: str) -> dict[str, str]:
         if model == plan.G4:
             return json.loads((self.out / "J1" / "j1_gemma3_4b.preds.json").read_text(encoding="utf-8"))["predictions"]
+        if model == plan.I8:  # CC-551: the stored L1-a I8 pass was tiled; I8's first pass is F0' (J4')
+            if plan.stopped_status(self.out, J4P_I8) != "DONE":
+                raise SystemExit(f"{plan.I8}: its first pass F0' ({J4P_I8}) is not DONE")
+            p = self.out / J4P_I8 / f"j4p_f0prime_{plan.I8}.preds.json"
+            return json.loads(p.read_text(encoding="utf-8"))["predictions"]
         return core.stored_preds(self.stage, model)
 
     def eligible(self, model: str) -> list[str]:
@@ -302,7 +316,7 @@ def loc_prompt(ctx: Ctx) -> str:
 
 def j_decode_full(ctx, job, model, run_id, ids, hooks=None, extra=None):
     spec, proc, net = ctx.model(model)
-    gen = make_gen(ctx.D, proc, net, MAX_NEW, ctx.stage, extra)
+    gen = make_gen(ctx.D, proc, net, MAX_NEW, ctx.stage, f0_extra(model) if extra is None else extra)
     return decode(ctx, gen, model, spec, run_id, ctx.items(ids), expected_batch(job, model), ctx.l1a.PROMPT,
                   hooks=hooks, job=job)
 
@@ -537,7 +551,7 @@ def grid_check(gen, model: str, img) -> None:
         if (t[1] * 14, t[2] * 14) != geom.smart_resize(img.height, img.width):
             raise SystemExit(f"{model}: processor grid {t} differs from smart_resize")
     elif model == plan.I8:
-        want = H1_TILES if gen.proc.extra else 1
+        want = H1_TILES if gen.proc.extra.get("crop_to_patches") else 1
         if enc["pixel_values"].shape[0] != want:
             raise SystemExit(f"{model}: {enc['pixel_values'].shape[0]} tiles, registered {want}")
 
@@ -668,7 +682,7 @@ def job_j0(ctx: Ctx) -> None:
     boxes50 = {}
     for model in dict.fromkeys([plan.Q7, plan.I8, ctx.third]):
         spec, proc, net = ctx.model(model)
-        gen = make_gen(ctx.D, proc, net, MAX_NEW, ctx.stage)
+        gen = make_gen(ctx.D, proc, net, MAX_NEW, ctx.stage, f0_extra(model))
         try:
             rec["rules"][model] = processor_rule(gen, model)
         except SystemExit:
@@ -727,9 +741,9 @@ def job_j0(ctx: Ctx) -> None:
             hg = make_gen(ctx.D, proc, net, MAX_NEW, ctx.stage, H1_EXTRA)
             grid_check(hg, model, img_big)
             smoke("J6", hg, 1, P)
-            speed("J6", hg, h1_items(ctx), 1, P)
+            speed("J6", hg, [q for q in ctx.ids if geom.I8_TILE < ctx.pil_size(q)[0]], 1, P)  # F0' not yet decoded
         if model in rec["rules"]:
-            el = set(ctx.eligible(plan.Q7 if model == plan.G4 else model))  # G4 has no first pass before J1
+            el = set(ctx.eligible(plan.Q7 if model in (plan.G4, plan.I8) else model))  # no G4 / I8 first pass yet
             bxq = [q for q, bq in boxes50.items() if q in el and geom.crop_usable(bq, ctx.pil_size(q), rule)]
             speed(f"J5_{model}", gen, bxq, 1, P, hooks=lambda q, rule=rule: crop_hook(boxes50[q], rule, cr))
             if model == plan.Q7:
@@ -741,7 +755,10 @@ def job_j0(ctx: Ctx) -> None:
             det = decode(ctx, gen, model, spec, f"j0_det_{model}", ctx.items(ctx.ids[:plan.DET_N]), b, P,
                          job=f"J0det_{model}")
             rec["speed_s"][f"F0_{model}"] = (time.time() - t0) / plan.DET_N
-            rec["det"][model] = plan.determinism(ctx.stored(model), det["predictions"], ctx.ids[:plan.DET_N])
+            # I8: the re-decode is at F0' settings (one tile) against the tiled L1-a file, so it is descriptive only
+            # and selects nothing (CC-551); it gives J4' I8's speed and smoke.
+            rec["det"][model] = plan.determinism(core.stored_preds(ctx.stage, model), det["predictions"],
+                                                 ctx.ids[:plan.DET_N])
         gen = lg = hg = net = proc = None  # noqa: F841  drop local references so ctx.model can free this backbone
     rec["n_boxes50"] = len(boxes50)
     write_json(ctx.out / "J0" / "j0.json", rec)
@@ -753,21 +770,23 @@ def j0_plan(ctx: Ctx, j0_h: float) -> dict:
     rec = json.loads((ctx.out / "J0" / "j0.json").read_text(encoding="utf-8"))
     jobs = plan.night1_jobs(rec["det"], ctx.third)
     s = rec["speed_s"]
-    elig = {b: (len(ctx.ids) if b == plan.G4 else len(ctx.eligible(b))) for b in (plan.Q7, plan.I8, ctx.third)}
-    h1 = h1_items(ctx)
+    i8 = plan.stopped_status(ctx.out, J4P_I8) == "DONE"  # CC-551: I8's arms need its F0'
+    elig = {b: (len(ctx.ids) if b == plan.G4 else 0 if b == plan.I8 and not i8 else len(ctx.eligible(b)))
+            for b in (plan.Q7, plan.I8, ctx.third)}
+    h1 = h1_items(ctx) if i8 else []
     if ctx.m["draws"]["j6_half_k"] != "floor(n/2)":
         raise SystemExit(f"draws.j6_half_k {ctx.m['draws']['j6_half_k']!r} not implemented")
     half = [h1[i] for i in plan.draw(len(h1), len(h1) // 2, core.SEED_DRAW, ctx.m["draws"]["j6_half_method"])]
     j5s = [s[f"J5_{b}"] for b in elig if f"J5_{b}" in s]
     speeds = {"J1": s.get("J1"), "J2": s["J2"], "J3": s.get("J3"), "J4": (s[f"J4_{plan.Q7}"] + s[f"J4_{plan.I8}"]) / 2,
               "J5": sum(j5s) / len(j5s) if j5s else None, "J6": s.get("J6"),
-              **{f"J4p_{b}": s[f"F0_{b}"] for b in (plan.Q7, plan.I8)}}
+              f"J4p_{plan.Q7}": s[f"F0_{plan.Q7}"], J4P_I8: gpu_used(ctx.out, 1, J4P_I8) / len(ctx.ids)}
     counts = {"J1": len(ctx.ids), "J2": len(ctx.ids), "J3": len(ctx.ids), "J4": 2 * len(ctx.ids),
               "J5": sum(elig.values()), "J6": len(h1), **{f"J4p_{b}": len(ctx.ids) for b in (plan.Q7, plan.I8)}}
     d = plan.drop_order(speeds, counts, j0_h, jobs, len(half), elig[ctx.third])
     moved = "J5 third backbone -> night 2" in d["steps"]
     out = {"jobs": jobs, "drop": d, "j6_items": half if "J6 -> seeded half" in d["steps"] else h1,
-           "j5_backbones": [plan.Q7, plan.I8] + ([] if moved else [ctx.third]),
+           "j5_backbones": [plan.Q7] + ([plan.I8] if i8 else []) + ([] if moved else [ctx.third]),
            "j5_night2": [ctx.third] if moved else [], "pv_mode": "J7" if rec["det"][plan.Q7]["pass"] else "J7p"}
     write_json(ctx.out / "plan.json", out)
     return out
@@ -781,7 +800,8 @@ def gpu_used(out: Path, n: int, job: str | None = None) -> float:
     return sum(float(r[1]) for r in rows if job is None or r[0] == job)
 
 
-PREREQ = {"J3": "J2", "J5": "J2", "J5+n2": "J2", "J8": "J2"}  # jobs that need J2's LOC boxes (CC-546)
+PREREQ = {"J3": "J2", "J5": "J2", "J5+n2": "J2", "J8": "J2",  # jobs that need J2's LOC boxes (CC-546)
+          "J6": J4P_I8}  # H1's items and reads need I8's F0' (CC-551)
 
 
 def run_job(a, job: str, backbone: str | None = None) -> str:
@@ -848,6 +868,8 @@ def night(a) -> None:
         if st != "DONE":
             raise SystemExit(f"J0 {st}: the run stops (fail-closed)")
         pf = out / "plan.json"  # written once, from J0's own clock; a resumed night never re-plans
+        if not pf.exists() and run_job(a, J4P_I8) == "FAULT":  # CC-551: F0' before the plan (I8's eligible items)
+            raise SystemExit(f"{J4P_I8} FAULT: the night stops")
         p = json.loads(pf.read_text(encoding="utf-8")) if pf.exists() else j0_plan(ctx, gpu_used(out, 1, "J0") / 3600)
         for job in p["jobs"][1:]:
             if job == "RD1":

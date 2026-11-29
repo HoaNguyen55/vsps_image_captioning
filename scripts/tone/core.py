@@ -393,11 +393,16 @@ def tf4_label(fix_lt: int, n_lt: int, fix_ge: int, n_ge: int) -> str:
     return "A_CONTRADICTED" if 5 * fix_ge * n_lt >= 4 * fix_lt * n_ge else "A_NOT_CONTRADICTED"
 
 
-TF5_RANGE = {Q7: (0.13, 0.48), Q3: (0.13, 0.50), I8: (0.74, 2.76)}
+TF5_RANGE = {Q7: (0.13, 0.48), Q3: (0.13, 0.50)}  # I8's range comes from its F0' (CC-551): tf5_range
 
 
-def tf5_label(b: str, delta_pts: float, net: int, n: int) -> str:
-    lo, hi = TF5_RANGE.get(b, (None, None))
+def tf5_range(ceiling_pts: float) -> tuple[float, float]:
+    """T-F5: ceiling on downscaled images x pi x phi, pi 0.3-0.7, phi 0.5-0.8 (section 5)."""
+    return round(ceiling_pts * 0.3 * 0.5, 2), round(ceiling_pts * 0.7 * 0.8, 2)
+
+
+def tf5_label(b: str, delta_pts: float, net: int, n: int, rng: tuple | None = None) -> str:
+    lo, hi = rng or TF5_RANGE.get(b, (None, None))
     if b in (Q7, Q3) and 100 * net >= n:
         return "B_CARRIES_GAIN"
     if lo is None:
