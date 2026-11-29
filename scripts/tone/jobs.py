@@ -53,10 +53,21 @@ def utc() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
 
+def _numpy_scalar(x):
+    """json.dumps default (CC-555): called only for an object json cannot write. A numpy bool, integer or floating
+    scalar becomes its exact Python value (.item()); anything else, an array included, still raises."""
+    import numpy as np
+
+    if isinstance(x, (np.bool_, np.integer, np.floating)):
+        return x.item()
+    raise TypeError(f"Object of type {type(x).__name__} is not JSON serializable")
+
+
 def write_json(out: Path, body: dict) -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_name(out.name + ".tmp")
-    tmp.write_text(json.dumps(body, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    tmp.write_text(json.dumps(body, ensure_ascii=False, indent=1, sort_keys=True, default=_numpy_scalar) + "\n",
+                   encoding="utf-8")
     tmp.replace(out)
     Path(str(out) + ".sha256").write_text(f"{core.sha(out)}  {out.name}\n", encoding="utf-8")
 

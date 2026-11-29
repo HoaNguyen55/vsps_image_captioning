@@ -492,6 +492,64 @@ def t_c10():
           and not geom.info_factor_ok("internvl3_8b", 300, 1000) and geom.info_factor_ok("internvl3_8b", 600, 1000))
 
 
+PLAIN = (dict, list, tuple, str, int, float, bool, type(None))
+
+
+def _not_plain(x, at="$"):
+    """Path of the first value whose exact type is not a plain JSON type (keys included), or None."""
+    if type(x) not in PLAIN:
+        return f"{at}: {type(x).__module__}.{type(x).__name__}"
+    if type(x) is dict:
+        for k, v in x.items():
+            bad = (f"{at} key {k!r}" if type(k) is not str else None) or _not_plain(v, f"{at}.{k}")
+            if bad:
+                return bad
+    if type(x) in (list, tuple):
+        for i, v in enumerate(x):
+            bad = _not_plain(v, f"{at}[{i}]")
+            if bad:
+                return bad
+    return None
+
+
+@test
+def t_cc555():
+    """CC-555: R-d1' crashed at json.dumps on a numpy bool (RR_m <= RR_b with RR_b a numpy float, reached only when
+    the full condition has base errors). The read is fed the host path's inputs and written by write_json."""
+    import numpy as np
+
+    with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as td:
+        t = Path(td)
+        g, pop, f, h = _dhalf_table(70, 80, 10, 30)  # base errors in full (b_full > 0): RR_b is a number
+        r = core.dhalf_read(L1A, g, pop, f, h, [int(q) % 200 for q in pop], rng(200, 300))
+        check("CC-555 dhalf_read with b_full > 0 gives plain Python types (RR_b and its comparison included)",
+              r["RR_b"] == 3.0 and r["RR_m_le_RR_b_descriptive"] is True and _not_plain(r) is None)
+        res = {"schema": "vsps.tone_rd1.v1", "kill_f": core.kill_f({"a": r, "b": r}), "backbones": {"a": r, "b": r}}
+        jobs.write_json(t / "RD1.json", res)
+        check("CC-555 that R-d1' body is written by write_json and reads back equal",
+              json.loads((t / "RD1.json").read_text(encoding="utf-8")) == res)
+        r0 = np.array([1.0, 0, 1, 1]), np.array([1.0, 1, 1, 0])
+        s = core.arm_stats(L1A, {q: "correct" if v else "diac" for q, v in zip("abcd", r0[0])},
+                           {q: "correct" if v else "diac" for q, v in zip("abcd", r0[1])}, {}, list("abcd"),
+                           [0, 1, 2, 3], rng(4, 50))
+        check("CC-555 arm_stats gives plain Python types", _not_plain(s) is None and s["em"] == 0.75)
+        body = {"b": np.bool_(True), "i": np.int64(7), "f": np.float32(0.5), "g": np.float64(0.1)}
+        jobs.write_json(t / "np.json", body)
+        back = json.loads((t / "np.json").read_text(encoding="utf-8"))
+        check("CC-555 write_json writes numpy scalars as their exact values",
+              back == {"b": True, "i": 7, "f": 0.5, "g": 0.1} and type(back["b"]) is bool and type(back["i"]) is int)
+        def raises(fn):
+            try:
+                fn()
+            except TypeError:
+                return True
+            return False
+        check("CC-555 write_json still raises on an array and on any other object, and leaves no file",
+              raises(lambda: jobs.write_json(t / "a.json", {"x": np.zeros(2)}))
+              and raises(lambda: jobs.write_json(t / "o.json", {"x": {1}}))
+              and not any(t.glob("a.json*")) and not any(t.glob("o.json*")))
+
+
 @test
 def t_w8_units():
     """CC-546 W8: judge mutants J12 and J19."""
@@ -1552,6 +1610,8 @@ def t_e2e_reads():
             refused("e2e: the decision refuses before night 2 has finished", lambda: read.decide(ctx, tr))
             jobs.write_json(ctx.out / "night2_end.json", {"utc": "x"})
             d = read.decide(ctx, tr)
+            check("CC-555 decision.json body holds plain Python types only (no numpy scalar or array)",
+                  _not_plain(d) is None)
             check("e2e: TONE-FIX GO, mechanism not identified (V1 +50 points on all three; no eraser; KILL-F no)",
                   d["TONE-FIX"]["outcome"] == "GO, mechanism not identified" and d["v1"][plan.Q7]["net"] == 20
                   and d["pfreq"][plan.Q7]["net"] == -18 and d["h1"]["h1"]["net"] == -18

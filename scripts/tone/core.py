@@ -129,7 +129,7 @@ def arm_stats(l1a, c0: dict, cx: dict, sig_changed: dict, ids: list, img_idx: li
     n, right0 = len(ids), int(r0.sum())
     net = int(rx.sum()) - right0
     broken = sum(c0[q] == "correct" and cx[q] != "correct" for q in ids)
-    return {"n": n, "em0": right0 / n, "em": rx.sum() / n, "net": net, "delta_pts": 100 * pt, "lo_pts": 100 * lo,
+    return {"n": n, "em0": right0 / n, "em": float(rx.sum() / n), "net": net, "delta_pts": 100 * pt, "lo_pts": 100 * lo,
             "hi_pts": 100 * hi, "broken": broken, "right0": right0,
             "broken_rate": broken / right0 if right0 else None,
             "fixed": sum(c0[q] != "correct" and cx[q] == "correct" for q in ids),
@@ -253,9 +253,9 @@ def dhalf_read(l1a, g: dict, pop: list, ans_full: dict, ans_half: dict, img_idx:
     brb = [q for q in pop if cf[q] != "base" and ch[q] != "base"]
     df = sum(cf[q] == "diac" for q in brb)
     dh = sum(ch[q] == "diac" for q in brb)
-    out = {"n_pop": len(pop), "b_full": bf.sum() / len(pop), "b_half": bh.sum() / len(pop), "b_diff": d,
+    out = {"n_pop": len(pop), "b_full": float(bf.sum() / len(pop)), "b_half": float(bh.sum() / len(pop)), "b_diff": d,
            "b_diff_lo": lo, "b_diff_hi": hi, "n_base_right_both": len(brb), "diac_full": df, "diac_half": dh,
-           "RR_m": dh / df if df else None, "RR_b": bh.sum() / bf.sum() if bf.sum() else None}
+           "RR_m": dh / df if df else None, "RR_b": float(bh.sum() / bf.sum()) if bf.sum() else None}  # CC-555: plain types
     out["evaluable"] = bool(lo > 0) and df > 0
     out["why_not_evaluable"] = None if out["evaluable"] else ("b does not rise" if not lo > 0 else "m_full = 0")
     out["fires"] = out["evaluable"] and 4 * dh <= 5 * df

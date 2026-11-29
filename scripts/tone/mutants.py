@@ -191,6 +191,13 @@ MUTANTS = [
     ('M552e LOC speed after a failed smoke', 'jobs.py', 'if rec["smoke"]["J2"] == "ok":  # CC-552: LOC speed', 'if True:  # CC-552: LOC speed'),
     ('M552f G4 J5 projected without J1', 'jobs.py', '(b != plan.G4 or s.get("J1") is not None)', '(True)'),
     ('M552g J4 speed needs both backbones', 'jobs.py', '"J4": None if None in j4 else sum(j4) / 2', '"J4": sum(x or 0 for x in j4) / 2'),
+    # CC-555: plain Python types in every written record
+    ('M555a write_json without the numpy-scalar default', 'jobs.py', 'sort_keys=True, default=_numpy_scalar)', 'sort_keys=True)'),
+    ('M555b RR_b left a numpy float', 'core.py', '"RR_b": float(bh.sum() / bf.sum()) if', '"RR_b": bh.sum() / bf.sum() if'),
+    ('M555c em left a numpy float', 'core.py', '"em": float(rx.sum() / n),', '"em": rx.sum() / n,'),
+    ('M555d default masks a non-scalar', 'jobs.py', 'raise TypeError(f"Object of type {type(x).__name__} is not JSON serializable")', 'return str(x)'),
+    ('M555e default changes the value', 'jobs.py', '        return x.item()\n', '        return bool(x)\n'),
+    ('M555f b_full left a numpy float', 'core.py', '"b_full": float(bf.sum() / len(pop))', '"b_full": bf.sum() / len(pop)'),
 ]
 
 
