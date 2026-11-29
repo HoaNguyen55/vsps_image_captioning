@@ -1,0 +1,222 @@
+{
+ "anchors": {
+  "gold_vs_gold_correct": 4585,
+  "stripped_marks_diac_in_stratum": 2878,
+  "n_ids": 4585,
+  "n_stratum": 2878
+ },
+ "backbones": {
+  "qwen25vl_7b": {
+   "n": 4585,
+   "contained_em": 0.6220283533260633,
+   "mark_blind_em": 0.6641221374045801,
+   "ceiling_points_markblind_minus_em": 4.20937840785169,
+   "primary_share_stratum": {
+    "share": 0.15353371242891958,
+    "lo": 0.1328296821042835,
+    "hi": 0.17421503527775759,
+    "n_diac": 189,
+    "n_wrong": 1231
+   },
+   "null_share": {
+    "pairs": 2878,
+    "wrong": 2876,
+    "diac": 1,
+    "share": 0.0003477051460361613
+   },
+   "corrected_c": {
+    "share": 0.15318600728288342,
+    "lo": 0.13251752646577528,
+    "hi": 0.1739477263105394
+   },
+   "all_items_share": 0.11136757068667051,
+   "n_diac_all": 193,
+   "n_wrong_all": 1733,
+   "diac_subclass_stratum": {
+    "tone": 112,
+    "both": 48,
+    "vowel": 29
+   },
+   "convention_split": {
+    "registered_correct_but_raw_wrong": 2,
+    "by_kind": {
+     "PLACE": 2
+    },
+    "raw_view_em": 0.6215921483097055,
+    "diac_items_that_are_placement_only": 0,
+    "note": "PLACE/ORDER pairs are CORRECT under the registered rule, so none is inside the Q14 share"
+   },
+   "pred_not_nfc": 0,
+   "gold_multi_tone_items": 8,
+   "diac_with_multi_tone_gold": 4,
+   "d_stroke_only_base_errors": {
+    "all": 11,
+    "stratum": 9
+   },
+   "diac_on_unmarked_gold_all_items": 4,
+   "S0b_crosstab_l1a_x_taxonomy": {
+    "base|BASE1": 123,
+    "base|BASE2": 204,
+    "base|MOD": 1,
+    "base|TONE+MOD": 2,
+    "base|WORD-OTHER": 975,
+    "base|WORD-SUB": 233,
+    "base|WORD-SUPER": 2,
+    "correct|BASE1": 56,
+    "correct|BASE2": 13,
+    "correct|OK": 1687,
+    "correct|PLACE": 1,
+    "correct|WORD-OTHER": 619,
+    "correct|WORD-SUB": 5,
+    "correct|WORD-SUPER": 471,
+    "diac|BASE1": 6,
+    "diac|BASE2": 1,
+    "diac|MOD": 12,
+    "diac|TONE": 73,
+    "diac|TONE+MOD": 32,
+    "diac|WORD-OTHER": 37,
+    "diac|WORD-SUPER": 32
+   }
+  },
+  "qwen3vl_8b": {
+   "n": 4585,
+   "contained_em": 0.6704471101417666,
+   "mark_blind_em": 0.7166848418756816,
+   "ceiling_points_markblind_minus_em": 4.623773173391494,
+   "primary_share_stratum": {
+    "share": 0.19091751621872105,
+    "lo": 0.16526431243875642,
+    "hi": 0.21375154838514757,
+    "n_diac": 206,
+    "n_wrong": 1079
+   },
+   "null_share": {
+    "pairs": 2878,
+    "wrong": 2875,
+    "diac": 1,
+    "share": 0.00034782608695652176
+   },
+   "corrected_c": {
+    "share": 0.19056969013176453,
+    "lo": 0.16484205531564053,
+    "hi": 0.2132548043666284
+   },
+   "all_items_share": 0.14030443414956983,
+   "n_diac_all": 212,
+   "n_wrong_all": 1511,
+   "diac_subclass_stratum": {
+    "tone": 124,
+    "both": 47,
+    "vowel": 35
+   },
+   "convention_split": {
+    "registered_correct_but_raw_wrong": 3,
+    "by_kind": {
+     "PLACE": 3
+    },
+    "raw_view_em": 0.6697928026172301,
+    "diac_items_that_are_placement_only": 0,
+    "note": "PLACE/ORDER pairs are CORRECT under the registered rule, so none is inside the Q14 share"
+   },
+   "pred_not_nfc": 0,
+   "gold_multi_tone_items": 8,
+   "diac_with_multi_tone_gold": 4,
+   "d_stroke_only_base_errors": {
+    "all": 16,
+    "stratum": 13
+   },
+   "diac_on_unmarked_gold_all_items": 6,
+   "S0b_crosstab_l1a_x_taxonomy": {
+    "base|BASE1": 120,
+    "base|BASE2": 181,
+    "base|MOD": 4,
+    "base|TONE+MOD": 3,
+    "base|WORD-OTHER": 777,
+    "base|WORD-SUB": 211,
+    "base|WORD-SUPER": 3,
+    "correct|BASE1": 60,
+    "correct|BASE2": 15,
+    "correct|OK": 1877,
+    "correct|PLACE": 2,
+    "correct|WORD-OTHER": 625,
+    "correct|WORD-SUB": 3,
+    "correct|WORD-SUPER": 492,
+    "diac|BASE1": 5,
+    "diac|MOD": 18,
+    "diac|TONE": 80,
+    "diac|TONE+MOD": 34,
+    "diac|WORD-OTHER": 34,
+    "diac|WORD-SUPER": 41
+   }
+  },
+  "internvl3_8b": {
+   "n": 4585,
+   "contained_em": 0.579062159214831,
+   "mark_blind_em": 0.6514721919302072,
+   "ceiling_points_markblind_minus_em": 7.241003271537623,
+   "primary_share_stratum": {
+    "share": 0.21980337078651685,
+    "lo": 0.1966047703671466,
+    "hi": 0.24322588214046742,
+    "n_diac": 313,
+    "n_wrong": 1424
+   },
+   "null_share": {
+    "pairs": 2878,
+    "wrong": 2875,
+    "diac": 1,
+    "share": 0.00034782608695652176
+   },
+   "corrected_c": {
+    "share": 0.21945554469956033,
+    "lo": 0.19609429865373743,
+    "hi": 0.24295697905460611
+   },
+   "all_items_share": 0.17202072538860103,
+   "n_diac_all": 332,
+   "n_wrong_all": 1930,
+   "diac_subclass_stratum": {
+    "tone": 194,
+    "both": 98,
+    "vowel": 21
+   },
+   "convention_split": {
+    "registered_correct_but_raw_wrong": 0,
+    "by_kind": {},
+    "raw_view_em": 0.579062159214831,
+    "diac_items_that_are_placement_only": 0,
+    "note": "PLACE/ORDER pairs are CORRECT under the registered rule, so none is inside the Q14 share"
+   },
+   "pred_not_nfc": 0,
+   "gold_multi_tone_items": 8,
+   "diac_with_multi_tone_gold": 3,
+   "d_stroke_only_base_errors": {
+    "all": 49,
+    "stratum": 42
+   },
+   "diac_on_unmarked_gold_all_items": 19,
+   "S0b_crosstab_l1a_x_taxonomy": {
+    "base|BASE1": 153,
+    "base|BASE2": 218,
+    "base|MOD": 6,
+    "base|TONE+MOD": 21,
+    "base|WORD-OTHER": 993,
+    "base|WORD-SUB": 202,
+    "base|WORD-SUPER": 5,
+    "correct|BASE1": 33,
+    "correct|BASE2": 14,
+    "correct|OK": 1564,
+    "correct|WORD-OTHER": 552,
+    "correct|WORD-SUB": 5,
+    "correct|WORD-SUPER": 487,
+    "diac|BASE1": 6,
+    "diac|BASE2": 2,
+    "diac|MOD": 14,
+    "diac|TONE": 141,
+    "diac|TONE+MOD": 68,
+    "diac|WORD-OTHER": 46,
+    "diac|WORD-SUPER": 55
+   }
+  }
+ }
+}
