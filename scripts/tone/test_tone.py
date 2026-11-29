@@ -1614,6 +1614,13 @@ def t_e2e_reads():
             rd = json.loads((ctx.out / "RD1.json").read_text())
             check("e2e: a capped D-HALF job is not read: both backbones NOT_ASSESSABLE, KILL-F NEEDS_PI",
                   rd["kill_f"] == "NEEDS_PI" and all("not_assessable" in rd["backbones"][b] for b in (plan.Q7, plan.I8)))
+            ctx.third = plan.G4
+            d = read.decide(ctx, tr)
+            check("CC-552 decide with G4 third and no J1 (SMOKE_FAIL): G4's V1 NOT_ASSESSABLE, no G4 label, no raise",
+                  d["third_backbone"] == plan.G4 and d["v1"][plan.G4] == plan.NA and d["floor"][plan.G4] is None
+                  and not any("G4" in k for k in d["labels"]))
+            ctx.third = plan.Q3
+            (ctx.out / "decision.json").unlink()
             ctx.m = {**ctx.m, "spanlock_distinct": "text"}
             refused("e2e: a manifest changed outside mp after the first night is refused", lambda: read.decide(ctx, tr))
         finally:
@@ -1648,6 +1655,108 @@ def t_loc_convention():
     check("LOC convention: resized-frame box passes (IoU >= 0.9) on the 2800 x 1400 canvas",
           seen["size"] == (2800, 1400) and ok["iou"] >= 0.9)
     check("LOC convention: 0-1000 or original-pixel boxes fail (IoU < 0.5)", (n1000["iou"] or 0) < 0.5 and (orig["iou"] or 0) < 0.5)
+
+
+@test
+def t_cc552_j0():
+    """CC-552: in job_j0 a failed smoke never leads to a speed run, an F0 re-decode or LOC's checks, an OOM in a J0
+    speed run after a passed smoke marks that job type, and j0_plan projects no J1 / J5 for a backbone that cannot
+    run (fake backbones: every Q7 / I8 call fails; G4's first call passes and its second is out of memory)."""
+    import types
+
+    import torch
+    from PIL import Image
+
+    calls = {}
+
+    def make_gen(D, proc, net, n_new, folder, extra=None):
+        def gen(sl, prompts, hooks=None, make_lp=None):
+            k = calls[proc.model] = calls.get(proc.model, 0) + 1
+            if proc.model == plan.G4 and k == 1:
+                return [["a"] for _ in sl]
+            if proc.model == plan.G4 and k == 2:
+                raise torch.cuda.OutOfMemoryError("fake")
+            raise ValueError("fake: this backbone cannot decode")
+        gen.proc = types.SimpleNamespace(extra=extra or {}, _p=types.SimpleNamespace(
+            image_processor=types.SimpleNamespace(resample=int(geom.pil_resample("bicubic")))))
+        return gen
+
+    def never(what):
+        def f(*a, **k):
+            raise AssertionError(f"{what} ran after a failed smoke")
+        return f
+
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp)
+        (t / "images").mkdir()
+        Image.new("RGB", (30, 40)).save(t / "images" / "big.png")
+        m = filled_manifest()
+        ids = ["1", "2"]
+
+        class Ctx:
+            out, stage, third, D, l1a, l1b, sizes = t / "out", t, plan.G4, None, L1A, L1B, {"big.png": (40, 30)}
+
+            def __init__(self):
+                self.m, self.ids, self.file_of = m, ids, {q: "big.png" for q in ids}
+
+            def item(self, q):
+                return q, "images/big.png", "h"
+
+            def items(self, qs):
+                return [self.item(q) for q in qs]
+
+            def question(self, q):
+                return "x"
+
+            def pil_size(self, q):
+                return self.sizes[self.file_of[q]]
+
+            def model(self, b):
+                return {}, types.SimpleNamespace(model=b, tokenizer=None), types.SimpleNamespace(
+                    generation_config=types.SimpleNamespace(eos_token_id=1))
+
+            def stored(self, b):
+                return {q: "a" for q in ids}
+
+            def eligible(self, b):
+                return list(ids)
+
+        ctx = Ctx()
+        q7 = {"factor": geom.QWEN_FACTOR, "min_pixels": geom.QWEN_MINP, "max_pixels": geom.QWEN_MAXP, "patch": 14}
+        names = ("make_gen", "processor_checks", "processor_rule", "grid_check", "bocr_call", "bocr_tasks",
+                 "loc_convention_check", "decode", "loc_prompt")
+        keep = {k: getattr(jobs, k) for k in names}
+        keep_mask = mask.token_bytes, mask.check_round_trip, mask.vocab_trie
+        try:
+            jobs.make_gen, jobs.processor_checks, jobs.grid_check = make_gen, lambda c: {}, lambda *a: None
+            jobs.processor_rule = lambda gen, b: dict(q7) if b == plan.Q7 else {}
+            jobs.bocr_tasks, jobs.bocr_call = lambda *a: ({}, {}), never("B-OCR (fake failure)")
+            jobs.loc_convention_check, jobs.decode = never("LOC's convention check"), never("the F0 re-decode")
+            jobs.loc_prompt = lambda c: "{q}"
+            mask.token_bytes = mask.check_round_trip = mask.vocab_trie = lambda *a: None
+            jobs.job_j0(ctx)
+        finally:
+            for k, v in keep.items():
+                setattr(jobs, k, v)
+            mask.token_bytes, mask.check_round_trip, mask.vocab_trie = keep_mask
+        rec = json.loads((ctx.out / "J0" / "j0.json").read_text(encoding="utf-8"))
+        check("CC-552 J0 ends after failed smokes on every Q7 / I8 job type and G4's J5 (no raise), with no speed "
+              "for any job type whose smoke failed", rec["speed_s"] == {}
+              and all(rec["smoke"][k].startswith("FAIL") for k in (f"J4_{plan.Q7}", f"J5_{plan.I8}", "J2", "J6",
+                                                                     f"J5_{plan.G4}", "J3")))
+        check("CC-552 an OOM in G4's J1 speed run after its passed smoke marks J1 (SMOKE_FAIL at run, NOT_ASSESSABLE)",
+              rec["smoke"]["J1"] == "OOM in J0 speed" and calls[plan.G4] == 3)
+        check("CC-552 no F0 re-decode after a failed J4' smoke: det pass False, marked not run, on Q7 and I8",
+              all(rec["det"][b] == {"n": 0, "differ": None, "pass": False, "not_run": "J4p smoke failed"}
+                  for b in (plan.Q7, plan.I8)) and "loc_convention" not in rec and rec["n_boxes50"] == 0)
+        jobs.write_json(ctx.out / "J0" / "j0.json", {**rec, "det": {b: {"pass": True} for b in (plan.Q7, plan.I8)},
+                                                    "speed_s": {f"J4_{plan.Q7}": 0.5, "J3": 0.1, f"F0_{plan.Q7}": 0.5,
+                                                                f"J5_{plan.Q7}": 0.6, f"J5_{plan.G4}": 0.6}})
+        p = jobs.j0_plan(ctx, 0.4)
+        check("CC-552 j0_plan: G4 without a J1 speed projects no J1 and no J5 items; a missing J2 / J4 speed projects "
+              "0 h", p["drop"]["counts"]["J5"] == len(ids) and p["drop"]["projection"]["jobs"]["J1"] == 0
+              and p["drop"]["projection"]["jobs"]["J2"] == 0 and p["drop"]["projection"]["jobs"]["J4"] == 0
+              and "J1" in p["jobs"] and p["j5_backbones"] == [plan.Q7, plan.G4])
 
 
 def main() -> None:

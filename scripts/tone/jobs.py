@@ -661,10 +661,19 @@ def job_j0(ctx: Ctx) -> None:
         free_cuda()  # CC-546 W9: after the failed call's frames are released, before the next smoke
 
     def speed(name, gen, ids, batch, prompt, hooks=None):
+        if rec["smoke"].get(name) != "ok":  # CC-552: a failed smoke stops its job type (section 7): no speed, no raise
+            return
         t0 = time.time()
-        for s in plan.slices(ctx.items(ids[:SPEED_N]), batch):
-            gen(s, [prompt.format(q=ctx.question(q)) for q, _f, _h in s],
-                hooks=[hooks(q) for q, _f, _h in s] if hooks else None)
+        try:
+            for s in plan.slices(ctx.items(ids[:SPEED_N]), batch):
+                gen(s, [prompt.format(q=ctx.question(q)) for q, _f, _h in s],
+                    hooks=[hooks(q) for q, _f, _h in s] if hooks else None)
+        except BaseException as e:  # noqa: BLE001  CC-552: OOM after a passed smoke = that job type NOT_ASSESSABLE
+            if not is_oom(e):
+                raise
+            rec["smoke"][name] = "OOM in J0 speed"
+            free_cuda()
+            return
         rec["speed_s"][name] = (time.time() - t0) / max(1, min(SPEED_N, len(ids)))
 
     try:  # B-OCR (J3) smoke on the largest image and its whole-image crop, then speed on 50 images and crops
@@ -710,9 +719,10 @@ def job_j0(ctx: Ctx) -> None:
             smoke("J7p", gen, 1, P, hook=phase_hook(7, 7, pm))
             lg = make_gen(ctx.D, proc, net, int(ctx.m["loc"]["max_new_tokens"]), ctx.stage)
             smoke("J2", lg, 1, loc_prompt(ctx))
-            rec["loc_convention"] = loc_convention_check(ctx, lg)
-            if rec["loc_convention"]["iou"] is None or rec["loc_convention"]["iou"] < 0.5:
-                rec["smoke"]["J2"] = f"FAIL LOC convention check {rec['loc_convention']}"
+            if rec["smoke"]["J2"] == "ok":  # CC-552: LOC's convention check only after a passed smoke
+                rec["loc_convention"] = loc_convention_check(ctx, lg)
+                if rec["loc_convention"]["iou"] is None or rec["loc_convention"]["iou"] < 0.5:
+                    rec["smoke"]["J2"] = f"FAIL LOC convention check {rec['loc_convention']}"
             tb = mask.token_bytes(proc.tokenizer)
             a = ctx.stored(plan.Q7)
             mask.check_round_trip(proc.tokenizer, tb, [a[q] for q in ctx.ids[:200]])
@@ -723,20 +733,21 @@ def job_j0(ctx: Ctx) -> None:
             smoke("J8", gen, 1, P, hook=crop_hook(whole, rule, cr),
                   make_lp=lambda sl: (lambda p: mask.LAMask([mask.segments(ctx.l1a, ctx.l1b, a[a_long])], tb, trie,
                                                             eos, p)))
-            t0 = time.time()
-            raw = {}
-            for s in plan.slices(ctx.items(ctx.ids[:SPEED_N]), 1):
-                raw.update({q: r[0] for (q, _f, _h), r in zip(s, lg(s, [loc_prompt(ctx).format(q=ctx.question(q))
-                                                                        for q, _f, _h in s]))})
-            rec["speed_s"]["J2"] = (time.time() - t0) / SPEED_N
-            L = ctx.m["loc"]
-            got = {q: geom.loc_box(t, L["coord_convention"], L["multi_box_rule"], ctx.pil_size(q),
-                                   geom.smart_resize(*ctx.pil_size(q))) for q, t in raw.items()}
-            rec["loc_parse"] = {"n": len(got), "parsed": sum(v is not None for v in got.values())}
-            if LOC_GATE[1] * rec["loc_parse"]["parsed"] < LOC_GATE[0] * len(got):
-                write_json(ctx.out / "J0" / "j0.json", rec)
-                raise SystemExit(RC_LOC)
-            boxes50 = {q: b for q, b in got.items() if b is not None}
+            if rec["smoke"]["J2"] == "ok":  # CC-552: LOC speed and parse gate only when J2 can run (else J2 stops)
+                t0 = time.time()
+                raw = {}
+                for s in plan.slices(ctx.items(ctx.ids[:SPEED_N]), 1):
+                    raw.update({q: r[0] for (q, _f, _h), r in zip(s, lg(s, [loc_prompt(ctx).format(q=ctx.question(q))
+                                                                            for q, _f, _h in s]))})
+                rec["speed_s"]["J2"] = (time.time() - t0) / SPEED_N
+                L = ctx.m["loc"]
+                got = {q: geom.loc_box(t, L["coord_convention"], L["multi_box_rule"], ctx.pil_size(q),
+                                       geom.smart_resize(*ctx.pil_size(q))) for q, t in raw.items()}
+                rec["loc_parse"] = {"n": len(got), "parsed": sum(v is not None for v in got.values())}
+                if LOC_GATE[1] * rec["loc_parse"]["parsed"] < LOC_GATE[0] * len(got):
+                    write_json(ctx.out / "J0" / "j0.json", rec)
+                    raise SystemExit(RC_LOC)
+                boxes50 = {q: b for q, b in got.items() if b is not None}
         if model == plan.I8:
             hg = make_gen(ctx.D, proc, net, MAX_NEW, ctx.stage, H1_EXTRA)
             grid_check(hg, model, img_big)
@@ -751,14 +762,19 @@ def job_j0(ctx: Ctx) -> None:
         if model in (plan.Q7, plan.I8):
             b = plan.F0_BATCH[model]
             speed(f"J4_{model}", gen, ctx.ids, b, P, hooks=lambda q, model=model: dhalf_hook(model, dr))
-            t0 = time.time()
-            det = decode(ctx, gen, model, spec, f"j0_det_{model}", ctx.items(ctx.ids[:plan.DET_N]), b, P,
-                         job=f"J0det_{model}")
-            rec["speed_s"][f"F0_{model}"] = (time.time() - t0) / plan.DET_N
-            # I8: the re-decode is at F0' settings (one tile) against the tiled L1-a file, so it is descriptive only
-            # and selects nothing (CC-551); it gives J4' I8's speed and smoke.
-            rec["det"][model] = plan.determinism(core.stored_preds(ctx.stage, model), det["predictions"],
-                                                 ctx.ids[:plan.DET_N])
+            if rec["smoke"].get(f"J4p_{model}") != "ok":  # CC-552: no F0-setting decode after a failed F0 smoke;
+                # 'pass' False sends Q7 to J4' and J7' (both then stop at their own failed smoke) and R-d1' reads
+                # this backbone as not assessable
+                rec["det"][model] = {"n": 0, "differ": None, "pass": False, "not_run": "J4p smoke failed"}
+            else:
+                t0 = time.time()
+                det = decode(ctx, gen, model, spec, f"j0_det_{model}", ctx.items(ctx.ids[:plan.DET_N]), b, P,
+                             job=f"J0det_{model}")
+                rec["speed_s"][f"F0_{model}"] = (time.time() - t0) / plan.DET_N
+                # I8: the re-decode is at F0' settings (one tile) against the tiled L1-a file, so it is descriptive
+                # only and selects nothing (CC-551); it gives J4' I8's speed and smoke.
+                rec["det"][model] = plan.determinism(core.stored_preds(ctx.stage, model), det["predictions"],
+                                                     ctx.ids[:plan.DET_N])
         gen = lg = hg = net = proc = None  # noqa: F841  drop local references so ctx.model can free this backbone
     rec["n_boxes50"] = len(boxes50)
     write_json(ctx.out / "J0" / "j0.json", rec)
@@ -771,16 +787,19 @@ def j0_plan(ctx: Ctx, j0_h: float) -> dict:
     jobs = plan.night1_jobs(rec["det"], ctx.third)
     s = rec["speed_s"]
     i8 = plan.stopped_status(ctx.out, J4P_I8) == "DONE"  # CC-551: I8's arms need its F0'
-    elig = {b: (len(ctx.ids) if b == plan.G4 else 0 if b == plan.I8 and not i8 else len(ctx.eligible(b)))
-            for b in (plan.Q7, plan.I8, ctx.third)}
+    # CC-552: a backbone with no J0 J5 speed (failed smoke), or G4 with no J1 speed (no first pass), projects no J5
+    runs_j5 = lambda b: f"J5_{b}" in s and (b != plan.G4 or s.get("J1") is not None)
+    elig = {b: (0 if not runs_j5(b) else len(ctx.ids) if b == plan.G4 else 0 if b == plan.I8 and not i8
+                else len(ctx.eligible(b))) for b in (plan.Q7, plan.I8, ctx.third)}
     h1 = h1_items(ctx) if i8 else []
     if ctx.m["draws"]["j6_half_k"] != "floor(n/2)":
         raise SystemExit(f"draws.j6_half_k {ctx.m['draws']['j6_half_k']!r} not implemented")
     half = [h1[i] for i in plan.draw(len(h1), len(h1) // 2, core.SEED_DRAW, ctx.m["draws"]["j6_half_method"])]
     j5s = [s[f"J5_{b}"] for b in elig if f"J5_{b}" in s]
-    speeds = {"J1": s.get("J1"), "J2": s["J2"], "J3": s.get("J3"), "J4": (s[f"J4_{plan.Q7}"] + s[f"J4_{plan.I8}"]) / 2,
+    j4 = [s.get(f"J4_{b}") for b in (plan.Q7, plan.I8)]  # CC-552: a failed smoke leaves no speed; J4 then stops
+    speeds = {"J1": s.get("J1"), "J2": s.get("J2"), "J3": s.get("J3"), "J4": None if None in j4 else sum(j4) / 2,
               "J5": sum(j5s) / len(j5s) if j5s else None, "J6": s.get("J6"),
-              f"J4p_{plan.Q7}": s[f"F0_{plan.Q7}"], J4P_I8: gpu_used(ctx.out, 1, J4P_I8) / len(ctx.ids)}
+              f"J4p_{plan.Q7}": s.get(f"F0_{plan.Q7}"), J4P_I8: gpu_used(ctx.out, 1, J4P_I8) / len(ctx.ids)}
     counts = {"J1": len(ctx.ids), "J2": len(ctx.ids), "J3": len(ctx.ids), "J4": 2 * len(ctx.ids),
               "J5": sum(elig.values()), "J6": len(h1), **{f"J4p_{b}": len(ctx.ids) for b in (plan.Q7, plan.I8)}}
     d = plan.drop_order(speeds, counts, j0_h, jobs, len(half), elig[ctx.third])

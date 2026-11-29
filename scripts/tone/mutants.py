@@ -184,6 +184,13 @@ MUTANTS = [
     ('M551j J6 without its F0\' prerequisite', 'jobs.py', '"J6": J4P_I8}', '}'),
     ('M551k population from the tiled file', 'read.py', 'a = ctx.stored(model)  # I8: F0\'', 'a = core.stored_preds(ctx.stage, model)'),
     ('M551l J5 keeps I8 without F0\'', 'jobs.py', '[plan.Q7] + ([plan.I8] if i8 else [])', '[plan.Q7, plan.I8]'),
+    ('M552a J0 speed after a failed smoke', 'jobs.py', 'if rec["smoke"].get(name) != "ok":', 'if rec["smoke"].get(name) is None:'),
+    ('M552b J0 speed OOM re-raised', 'jobs.py', 'rec["smoke"][name] = "OOM in J0 speed"', 'raise'),
+    ('M552c F0 re-decode after a failed J4p smoke', 'jobs.py', 'if rec["smoke"].get(f"J4p_{model}") != "ok":', 'if False:'),
+    ('M552d LOC check after a failed smoke', 'jobs.py', 'if rec["smoke"]["J2"] == "ok":  # CC-552: LOC\'s convention', 'if True:  # CC-552: LOC\'s convention'),
+    ('M552e LOC speed after a failed smoke', 'jobs.py', 'if rec["smoke"]["J2"] == "ok":  # CC-552: LOC speed', 'if True:  # CC-552: LOC speed'),
+    ('M552f G4 J5 projected without J1', 'jobs.py', '(b != plan.G4 or s.get("J1") is not None)', '(True)'),
+    ('M552g J4 speed needs both backbones', 'jobs.py', '"J4": None if None in j4 else sum(j4) / 2', '"J4": sum(x or 0 for x in j4) / 2'),
 ]
 
 
