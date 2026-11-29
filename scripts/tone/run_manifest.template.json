@@ -1,0 +1,129 @@
+{
+ "schema": "vsps.tone_run_manifest.v1",
+ "prereg": {
+  "file": "manuscript/prereg/2026-11-29_tone_pilot/PILOT_PREREG_TONE.md",
+  "sha256": "284c6449202090f34ea3edfbdcdb132b4ce69a5d2c78f9b86b436ec260a873c5",
+  "ruling": "CC-542"
+ },
+ "machine": {
+  "M_TONE": "<slot: the machine named by the investigator's newest decision (a rented 24 GB card of the rental spec, or the investigator's PC after O31's G3)>",
+  "gpu_name": "<slot: torch.cuda.get_device_name(0) on M_TONE>",
+  "not_an_o31_gpu": "<slot: the record that O31's G2 and G3 do not use this GPU (W5)>"
+ },
+ "registries": {
+  "b_n1": {
+   "path": "manuscript/prereg/2026-10-19_b_n1_vi_leaderboard.json",
+   "sha256": "9ff02dc259258de1add426abd02131f2122e3476a81f9a076066ed6d74906134",
+   "staged_beside_inputs": "<slot: path of the staged copy and its sha256 check (B06)>"
+  },
+  "l1b": {
+   "path": "prereg_l1b/l1b_registry.json",
+   "sha256": "cd210a7ca0f85b10c6f9ee95f8b737284f5029ef5f05c84d1ee760d18e7b96e3"
+  }
+ },
+ "snapshots": {
+  "qwen25vl_7b": "<slot: snapshot folder on M_TONE>",
+  "internvl3_8b": "<slot: snapshot folder on M_TONE>",
+  "qwen3vl_8b": "<slot: snapshot folder on M_TONE (third backbone unless G4 is cleared)>"
+ },
+ "image_ops": {
+  "crop_resample": "<slot: candidate 'bicubic' (TONE-FIX METHOD_STATEMENT.md, shared step 2; not in the binding text)>",
+  "dhalf_resample": "<slot: no candidate in any staged text>",
+  "phase_pad_mode": "<slot: candidate 'edge' (PHASE-VOTE PILOT_PREREG_DRAFT.md section 4, edge replicate)>",
+  "unusable_crop": "<slot: candidate 'keep a, counted' (a crop the processor refuses, read like 'no box' of TONE-FIX METHOD_STATEMENT.md)>"
+ },
+ "loc": {
+  "prompt_text": "<slot: the LOC grounding prompt, question only, one {q}>",
+  "prompt_sha256": "<slot: sha256 of prompt_text (UTF-8)>",
+  "coord_convention": "<slot: 'abs_resized' or 'norm1000'>",
+  "multi_box_rule": "<slot: 'first' or 'none' when the output holds two or more boxes>",
+  "max_new_tokens": "<slot: candidate 48 (section 3 'Decoding, every pass')>"
+ },
+ "spanlock_distinct": "<slot: 'sig' (forms told apart by l1a signature, the registered EM equality) or 'text'>",
+ "ledger_dev": {
+  "L-542e": "<slot: ledger line id, entered before J0 (W4)>"
+ },
+ "ledger_train": {
+  "L-542d": "<slot: ledger line id, entered before J0 (W4)>"
+ },
+ "train_answers": {
+  "path": "<slot: staged ViTextVQA_train.json>",
+  "sha256": "915f569fc9848b424c75cb16133b82730aa0ec47947a46d5a311675484e638b5"
+ },
+ "g4": {
+  "G3_gemma": "",
+  "hashes": {
+   "model-00001-of-00002.safetensors": null,
+   "model-00002-of-00002.safetensors": null,
+   "tokenizer.json": null,
+   "tokenizer.model": null
+  },
+  "snapshot": "<slot: snapshot folder, only once G3_gemma and the four hashes are filled>"
+ },
+ "bocr_smoke": {
+  "candidates": [
+   {
+    "name": "paddleocr_vi",
+    "python": "<slot: python of this candidate's own venv>",
+    "path": "<slot: CLI adapter file>",
+    "sha256": "<slot>"
+   },
+   {
+    "name": "vietocr",
+    "python": "<slot: python of this candidate's own venv>",
+    "path": "<slot: CLI adapter file>",
+    "sha256": "<slot>"
+   },
+   {
+    "name": "vintext_abcnet_d",
+    "python": "<slot: only if VinText is cleared>",
+    "path": "<slot>",
+    "sha256": "<slot>"
+   }
+  ],
+  "smoke_font": "<slot: a font file with full Vietnamese coverage, sha256 recorded>",
+  "smoke_text": "<slot: the synthetic Vietnamese line>"
+ },
+ "bocr": {
+  "choice": "<slot: the first candidate of records/bocr_smoke.json that installs, has a research-use licence read at its pin and reads the line (B05)>",
+  "adapter": {
+   "python": "<slot: python of the chosen candidate's own venv (never the decode venv)>",
+   "path": "<slot: CLI adapter file>",
+   "sha256": "<slot>"
+  },
+  "pin": {
+   "package": "<slot>",
+   "version": "<slot>",
+   "weights_sha256": "<slot>",
+   "weights_path": "<slot: local weights folder fetched in the setup step; the adapter loads only this, no download at run time>",
+   "venv_freeze_sha256": "<slot: sha256 of this candidate venv's pip freeze (B05 'the pinned environment')>",
+   "licence": "<slot>"
+  },
+  "crop_scale": "<slot: candidate 's = 1' (the padded crop, the same for every backbone)>",
+  "height_multi_match": "<slot: 'none' or 'first' when several word boxes match K(a)>"
+ },
+ "draws": {
+  "r00_method": "<slot: candidate 'default_rng(seed).choice(n, k, replace=False), sorted'>",
+  "j6_half_method": "<slot: candidate 'default_rng(seed).choice(n, k, replace=False), sorted'>",
+  "j6_half_k": "<slot: candidate 'floor(n/2)'>",
+  "r00_batch1_items": "<slot: candidate 'r00_method over Q7's eligible items, k = 1000' (J7' only)>"
+ },
+ "pv": {
+  "f7_pass": "<slot: candidate 'P77' (PHASE-VOTE draft: F7 = 1[P00 != P77])>",
+  "border_resized_px": "<slot: candidate 28 (PHASE-VOTE draft, right and bottom edges)>",
+  "no_box_in_f7": "<slot: candidate 'excluded'>",
+  "u_rule": "<slot: candidate 'u = r_h(Q7) * h_BOCR / 14' (PHASE-VOTE draft u = k h / 14, B-OCR height)>"
+ },
+ "mp": {
+  "probe": {
+   "l2": "<slot>",
+   "iters": "<slot>",
+   "lr": "<slot>"
+  },
+  "targets": "<slot>",
+  "reading_prompt": "<slot: the model's own box-reading prompt>",
+  "terciles_over": "<slot: types or tokens>",
+  "feature_call": "<slot: the merger-token call verified at J0>"
+ },
+ "vintext_cleared": false
+}

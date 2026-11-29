@@ -1,0 +1,105 @@
+MUTANTS.txt - own mutants on every new computation (tone/mutants.py): each edits a copy of the package; the copy's
+test_tone.py must fail. Laptop run; repeated on M_TONE by host_selftest.sh.
+
+run 2026-11-29T12:40:58Z
+killed M00 margin CI lo ignored
+killed M01 margin net strict >
+killed M02 margin broken strict <
+killed M03 margin CI lo >= 0
+killed M04 floor strict >
+killed M05 eligible all syllables
+killed M06 lock ignores non-unique forms
+killed M07 lock skips the skeleton test
+killed M08 lock last occurrence
+killed M09 (d1') strict <
+killed M10 evaluable on lo >= 0
+killed M11 base-right in full only
+killed M12 KILL-F on 1 evaluable
+killed M13 KILL-F on any
+killed M14 DF4 without the skeleton test
+killed M15 vote ties to the last
+killed M16 V-lock off
+killed M17 border bottom edge ignored
+killed M18 P-FREQ tie not kept
+killed M19 P-FREQ whole answer skipped
+killed M20 A(S) unsmoothed
+killed M21 R_A inverted
+killed M22 band minimum 299
+killed M23 M-1 hold at +3
+killed M24 M-1 K1 at +5
+killed M25 M-1 inverted U dropped
+killed M26 T-F4 strict >
+killed M27 dose bins exclusive below
+killed M28 ceiling ignores eligibility
+killed M29 broken counts F0-wrong items
+killed M30 M-2 selectivity dropped
+killed G01 padding 20%
+killed G02 min box 55 px
+killed G03 s max 5
+killed G04 information cut 0.8
+killed G05 half target off by one
+killed G06 information factor ignores native size
+killed G07 LOC axes swapped
+killed G08 two boxes under rule none kept
+killed G09 zero-area box kept
+killed G10 scale on width
+killed G11 scale starts above 1
+killed G12 phase factor inverted
+killed G13 phase padded on the wrong side
+killed G14 processor refusal not mirrored
+killed G15 degenerate crop kept
+killed P01 KILL-1 ignores NOT_ASSESSABLE
+killed P02 H1 eraser strict >
+killed P03 P-FREQ eraser on 1
+killed P04 PIVOT on lo < 0
+killed P05 KILL-F NEEDS_PI allows GO
+killed P06 I8 labelled Qwen backbone
+killed P07 K4 >=
+killed P08 K1 strict >
+killed P09 K3 at +0.2
+killed P10 DF4 ratio 2x
+killed P11 ratio CI <= 0.8
+killed P12 R_A cut 1.2
+killed P13 draw unsorted
+killed P14 R00 may draw the short slice
+killed P15 determinism tolerates 1
+killed P16 drop order skips the J6 cut
+killed P17 J4p on the passing backbone
+killed P18 slots not detected
+killed P19 G4 with any one hash
+killed P20 J3 cap 0.45
+killed P21 MP K1 ignored
+killed P22 eraser NOT_ASSESSABLE allows GO
+killed K01 a member never completes
+killed K02 no token allowed
+killed K03 EOS always allowed
+killed K04 variants dropped from L(a)
+killed K05 special tokens kept
+killed X01 cells floor end
+killed X02 pooling order
+killed X03 folds not grouped
+killed X04 control across classes
+killed X05 tau at 90%
+killed X06 override ignores tau
+killed X07 split not proportional
+killed J01 hook not applied
+killed J02 J4 batch unregistered
+killed J03 batch check off
+killed J04 height multi-match ignored
+killed J05 H1 factor >=
+killed J06 hooks inherited
+killed J07 H1 kwargs dropped
+killed J09 cap ignores the night clock
+killed J10 timeout without CAP_STOP
+killed J11 network allowed in jobs
+killed J12 B-OCR adapter sha unchecked
+killed J13 B-OCR unanswered tasks accepted
+killed J14 one clock for both nights
+killed J08 snapshot not checked
+killed R01 population ignores the information factor
+killed R02 R-d1' pairs the wrong full pass
+killed R03 capped arms read
+killed R04 ineligible items re-read
+killed R05 RD1 written twice
+mutants: 99 of 99 killed; survived []; bad sites []
+exit 0

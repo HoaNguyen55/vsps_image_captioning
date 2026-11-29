@@ -1,0 +1,97 @@
+OPEN.txt - values the binding text (PILOT_PREREG_TONE.md 284c6449 + ruling CC-542) leaves open, and readings.
+
+A. SLOTS: the code refuses (run manifest check, C15) until each is filled. A candidate found only in a line draft
+   (TONE-FIX METHOD_STATEMENT.md, PHASE-VOTE / MARK-PROBE PILOT_PREREG_DRAFT.md) is cited, not chosen.
+O-01 machine.M_TONE, machine.gpu_name, machine.not_an_o31_gpu: the investigator's newest decision (W3, W5; Q-M).
+O-02 loc.prompt_text, loc.prompt_sha256: registered slot (W3). Must hold exactly one {q}; question only.
+O-03 loc.coord_convention ('abs_resized' | 'norm1000'): not stated. My unverified recollection is that
+     Qwen2.5-VL grounding emits absolute pixels of its resized input; J0's 80% parse gate is the only check.
+O-04 loc.multi_box_rule ('first' | 'none'): "one box per question" does not say what two boxes give.
+O-05 loc.max_new_tokens: section 3 gives 48 for "every pass"; whether LOC is such a pass is not stated
+     (candidate 48).
+O-06 image_ops.crop_resample: the upscale filter of V1 / V4 crops (candidate 'bicubic', METHOD_STATEMENT.md step 2).
+O-07 image_ops.dhalf_resample: the filter that makes D-HALF's half-target image. No candidate in any text.
+O-08 image_ops.phase_pad_mode ('edge' | 'constant_0' | 'reflect'): candidate 'edge' (PHASE-VOTE draft section 4).
+O-09 image_ops.unusable_crop: found while coding. transformers' Qwen2-VL smart_resize refuses a side below 28 px
+     (and an aspect ratio above 200); a crop the processor refuses even at s = 4 cannot be decoded. Candidate
+     'keep a, counted' (as "no box" in METHOD_STATEMENT.md). geom.smart_resize mirrors the refusal, and J0 compares
+     it with the pinned 4.57.6 function on every header size and half target (laptop 4.51.3: equal on 3,038 sizes).
+O-10 B-OCR (bocr_smoke, bocr.choice, bocr.adapter, bocr.pin): registered slot (B05). The fixed order, the smoke and
+     the call are coded: each candidate runs from ITS OWN venv as a CLI adapter (python -I -B adapter TASKS OUT;
+     contract in jobs.bocr_call), so the decode venv keeps its exact freeze (685ffe2a) and no OCR package can move
+     numpy or pillow under the decoders. Package versions, the adapter files, weights hashes and licences are NOT
+     written: I did not write OCR APIs or versions from memory.
+O-11 bocr.crop_scale: "the recogniser on the same crop": the crop is per question but V1's scale s is per backbone.
+     Candidate 's = 1' (the padded crop); only that value is implemented.
+O-12 bocr.height_multi_match ('none' | 'first'): several word boxes whose skeleton equals K(a). Feeds the
+     descriptive height and PV's DF4 bands (a GO condition).
+O-13 spanlock_distinct ('sig' | 'text'): "exactly one distinct normalised form": told apart by l1a signature
+     (hoà = hòa, the registered EM equality) or by token text.
+O-14 draws.r00_method, draws.j6_half_method, draws.j6_half_k: the numpy call of "drawn with seed 20261129" and
+     "a seeded half" is not stated. Candidate 'default_rng(seed).choice(n, k, replace=False), sorted' and
+     'floor(n/2)'; with it R00's first slices are 14, 15, 22, 34, 35, 38 of the 1,146 full batch-4 slices (the short
+     last slice is never drawn).
+O-15 draws.r00_batch1_items: J7' "R00 on 1,000": which 1,000. Candidate: the same call over Q7's eligible items.
+O-16 pv.f7_pass: "the 7-px shift" (three passes are shifted by 7 px). Candidate 'P77' (PV draft: F7 = 1[P00 != P77]).
+O-17 pv.border_resized_px: "away from the border". Candidate 28 resized px from the right and bottom edges (PV draft).
+O-18 pv.no_box_in_f7: items with no LOC box in the border test. Candidate 'excluded'.
+O-19 pv.u_rule: u of DF4(u < 1) / DF4(u >= 2). Candidate 'u = r_h(Q7) * h_BOCR / 14' (PV draft u = k h / 14).
+O-20 mp.*: probe hyperparameters (l2, iters, lr), targets (tone, nucleus mark, joint), the model's own box-reading
+     prompt, the basis of the A(S) terciles (types or tokens), the merger-token call. MARK-PROBE is NOT RUN while
+     VinText is blocked. The CPU pieces (C11, C19) are written and tested; the J9 GPU body is NOT written and J9
+     refuses (it needs VinText staged under L-542a/b, these slots, and a host check of the merger call).
+O-21 registries.b_n1.staged_beside_inputs; ledger_dev.L-542e; ledger_train.L-542d; train_answers.path (W4).
+O-22 g4.G3_gemma, g4.hashes (four null), g4.snapshot: G4 is the third backbone only when all are filled (Q-G);
+     otherwise Q3.
+
+B. READINGS: the code implements these; a judge may overrule any of them.
+R-01 Decision precedence (TONE-FIX): KILL-F first; then KILL-1; then KILL-2 (an eraser that fires kills even if the
+     other is NOT_ASSESSABLE); then NEEDS-PI for any NOT_ASSESSABLE backbone or eraser or KILL-F with < 2
+     evaluable; then PIVOT-OCR before GO (its conditions are a subset of GO's, so GO first would make it
+     unreachable); B-OCR counts as an eraser for NEEDS-PI (section 4 calls it one). PIVOT-OCR and B-OCR are read on
+     the assessed backbones.
+R-02 A job record CAP_STOP / OOM_STOP / SMOKE_FAIL / FAULT makes every arm of that job NOT_ASSESSABLE, including a
+     backbone file of the same job that finished before the stop (literal "a capped job's arm"). J5's third
+     backbone moved to night 2 is read from that night's record.
+R-03 R-d1' eligibility comes from the stored first answer also where F0' replaces F0 (the registered population
+     counts 3,272 / 3,248 were made that way).
+R-04 m_full = 0 on a backbone: RR_m undefined, that backbone NOT_EVALUABLE.
+R-05 Flips (DF4, AF4, F7, F28) and the R00 floor compare answers by l1a signatures (NFC, lower case, punctuation
+     dropped, tone position-free); J0's determinism check is byte-equal (as registered).
+R-06 PV or MP not assessable (not run, cap, out of memory) -> HOLD.
+R-07 Crop rectangle: floor of left / top, ceil of right / bottom (it contains the padded box).
+R-08 The 56-px crop target is used literally for every backbone, also Q3 (16-px patches) and G4.
+R-09 V4: final = the constrained output (in L(a) by construction), on Q7's crop items (eligible, box, usable crop).
+R-10 J0: LOC speed and the 80% gate on the first 50 dev items; crop speeds on those items' boxes; J4' speed from
+     J0's 600-item determinism decode; J1's speed on G4's first 50 items.
+R-11 H1 items: eligible I8 items with header height > 448; the one 0 x 0 header image is left out of H1 and of 6.2's
+     population (as pop62.py).
+R-12 A FAULT (any error other than cap, out of memory, smoke) stops the night; a J0 that does not finish stops the
+     run (fail-closed). Neither is in the text.
+R-13 P-FREQ counts every answer of every train annotation; "whole answer first": a whole-answer match decides (a tie
+     keeps a); only with no whole-answer match does the per-syllable count decide (a tie keeps that syllable).
+R-14 R-d1' runs on M_TONE between J4 and J5, so the dev gold (data/ViTextVQA_dev.json, in the staged set) is on M_TONE.
+R-15 H1's processor settings (crop_to_patches=True, max_patches=12) pass through the chat-template call; J0 checks on
+     the loaded processor that the 3468 x 4624 image gives 13 tiles under H1 and 1 tile for F0. The kwarg names are
+     my recollection of transformers' GotOcr2 processor; J0's check is the safety, not the names.
+R-16 The V4 token mask works on byte-level BPE token bytes; J0 checks that the pinned tokenizer's token bytes
+     round-trip 200 stored answers before V4 runs.
+R-18 K1 of PHASE-VOTE with F7 = 0 (no 7-px flip at all on the border-free eligible items): 0 >= 0.8 x 0, so K1 fires
+     ("phase effect not detected over all items"). Literal integer reading of F28 >= 0.8 x F7.
+R-19 The H1 eraser compares on H1's items: 5 x max(net H1, net H1-lock) >= 4 x net V1 on those items. When V1's net
+     there is <= 0 (also when I8 is not among the backbones that met the margin) the eraser fires as soon as H1's
+     net reaches that value. Literal reading; it is consulted only when V1 meets the margin on >= 2 backbones.
+R-20 Processor size rules: Q7's rule must equal L1-a's budget (factor 28, 262,144 to 1,048,576 pixels) or the run
+     stops; Q3's (and G4's) rule is read from the loaded processor and verified on 14 probe sizes in J0, refusals
+     included; a mismatch makes that backbone's V1 arm SMOKE_FAIL (NOT_ASSESSABLE), the other backbones run.
+R-21 One GPU-h clock per night (gpu_seconds_n1.tsv, gpu_seconds_n2.tsv): night 2 is not charged night 1's hours.
+R-17 MARK-PROBE M-1 (C19): "below +2 in u >= 4" needs the u >= 4 band read (>= 300 instances); if it is not read,
+     M-1 does not hold (HOLD). C19's R_A takes (A(S), mark error) rows per eligible syllable; how those rows are cut
+     from first answers and gold is part of O-20 (MP is not run).
+
+C. NOT VERIFIED HERE (laptop: no transformers 4.57.6, no GPU, no model): the Qwen grid and InternVL tile counts of the
+   pinned processors, H1's kwargs, the merger call, the tokenizer byte alphabet, real decode speeds and memory. J0
+   checks each on M_TONE before any output of the job it concerns; the self-tests use fakes only.
+
+D. DISCLOSURE: at 2026-11-29T11:25:21Z I ran one filesystem-wide `find / -xdev -name decode_hf_vlm.py` (file names only;
+   ext4 root only, the Windows-share mount not crossed) before recalling that the brief forbids filesystem-wide searches; not repeated.

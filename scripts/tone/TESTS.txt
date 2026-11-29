@@ -1,0 +1,220 @@
+TESTS.txt - tone pilot synthetic self-tests (tone/test_tone.py) and the anchor check (tone/anchors.py) on the staged files.
+Laptop run (no GPU, no model; the network is closed in-process and the pinned model loader is replaced by a raising fake).
+The same suite runs on M_TONE through host_selftest.sh (W2). Host-only checks: OPEN.txt section C.
+
+env: python 3.12.3 numpy 2.5.4 pillow 13.0.0 torch 2.15.0+cpu transformers 4.51.3
+run 2026-11-29T12:40:49Z
+PASS C01 known delta: 10 fixes of 200 = +5.0 points
+PASS C01 a constant difference gives a zero-width interval
+PASS C01 all questions of an image resample together (cluster sums)
+PASS C01 margin boundaries: net 46 of 4,585 (+1.003) passes, 45 fails
+PASS C01 margin: broken exactly 0.5% passes, 0.55% fails, CI lo = 0 fails
+PASS C01 margin: exactly +1.0 point (46 of 4,600) passes
+PASS C01 floor: 20% exactly passes, below fails
+PASS C02 digits are ineligible
+PASS C02 a marked word is eligible
+PASS C02 one syllable with variants is enough (digits beside it)
+PASS C02 a stop-final syllable gets only sac / nang
+PASS C02 d-stroke is never changed
+PASS C02 legal sets per syllable with spans, digits empty
+PASS C03 unique span inside a longer re-read
+PASS C03 two distinct forms keep a
+PASS C03 missing span keeps a
+PASS C03 sig rule: hoà / hòa are one form; text rule: two forms
+PASS C03 d -> d-stroke is refused (skeleton differs)
+PASS C03 an unregistered distinct rule is refused
+PASS C03 2,000 random draws keep K(final) = K(a)
+PASS C04 absolute resized coordinates map to original pixels
+PASS C04 0-1000 normalised coordinates map to original pixels
+PASS C04 malformed output gives no box
+PASS C04 two boxes: rule first takes the first, rule none gives no box
+PASS C04 boxes are clipped and ordered; a zero-area box is no box
+PASS C04 an unregistered convention is refused
+PASS C05 padding 25% of height, 10% of width
+PASS C05 a box at the image edges is clipped
+PASS C05 a degenerate box gives no crop
+PASS C05 scale for box 8 in crop 12x40: 1 <= s <= 4, >= 56 px or s = 4, smallest
+PASS C05 scale for box 30 in crop 45x300: 1 <= s <= 4, >= 56 px or s = 4, smallest
+PASS C05 scale for box 5 in crop 8x120: 1 <= s <= 4, >= 56 px or s = 4, smallest
+PASS C05 scale for box 200 in crop 300x900: 1 <= s <= 4, >= 56 px or s = 4, smallest
+PASS C05 I8 (one 448 tile): s = 1 when the box is >= 56 px of the tile
+PASS C05 a crop the processor refuses even at s = 4 is unusable (Qwen side below 28)
+PASS C05 exact smallest s: box 14 in a 20 x 30 crop needs H' = 80 (56 px), s = 4
+PASS C05 s capped at 4
+PASS C06 pass-through proxies give the pinned make_generate's exact calls
+PASS C06 an image hook replaces the image before the processor sees it
+PASS C06 hooks are cleared after each call
+PASS C06 H1's processor kwargs reach the processor call
+PASS C06 a batch other than the registered one is refused
+PASS C06 fixed slices of the registered batch, schema, sha sidecar, environment record
+PASS C06 resume after a kill: finished slices not re-decoded, no duplicate ids
+PASS C06 registered batch per job
+PASS C07 the dot-below a is 3 UTF-8 bytes e1 ba a1
+PASS C07 the mask allows exactly the strings of L(a) (two syllables)
+PASS C07 ends only on complete members
+PASS C07 after a complete member only EOS is allowed
+PASS C07 at the start only tokens that begin a member are allowed (b, 'b\xe1')
+PASS C07 token bytes from the byte-level alphabet; special and added tokens left out
+PASS C07 a tokenizer whose bytes do not round-trip is refused
+PASS C07 byte-level alphabet covers 256 bytes one-to-one
+PASS C08 the test image is downscaled by the processor
+PASS C08 size unchanged
+PASS C08 a one-pixel dot moves by 7 +/- 1 resized pixels on both axes
+PASS C08 realised shift logged within 1 px of 7
+PASS C08 phase (0, 0) is the identity
+PASS C08 an unregistered pad mode is refused
+PASS C09 diacritic flip: same skeleton, not all equal
+PASS C09 base flip is AF4 not DF4; F7 = P00 vs P77; F28; F0
+PASS C09 all equal: no flags
+PASS C09 plurality wins
+PASS C09 ties go to P00
+PASS C09 a winner with another skeleton is refused (V-lock keeps P00)
+PASS C09 border exclusion (right and bottom edges)
+PASS C10 RR_m = 80/50 = 1.6 > 1.25 does not fire
+PASS C10 RR_m exactly 1.25 fires (50 / 40)
+PASS C10 RR_m = 51 / 40 > 1.25 does not fire
+PASS C10 b not rising gives NOT EVALUABLE
+PASS C10 m_full = 0 is NOT EVALUABLE
+PASS C10 KILL-F on 2 of 2 evaluable; one not firing -> no kill; < 2 evaluable -> NEEDS_PI
+PASS C10 items with information factor above 0.6 are left out
+PASS C11 box -> merger cells on a 56 x 84 px grid (2 x 3 cells)
+PASS C11 mean and max pooling of planted values
+PASS C11 separable features reach >= 99% (image-grouped CV)
+PASS C11 shuffled labels reach chance +/- 3
+PASS C11 folds keep every image in one fold
+PASS C11 the permutation keeps each skeleton's label multiset
+PASS C11 tau: smallest threshold with >= 95% correct changes
+PASS C11 override: above tau changes marks only; below tau unchanged; a skeleton change refused
+PASS C11 proportional split by character counts
+PASS C11 VinText line parser (commas in text, ### skipped)
+PASS C12 counts
+PASS C12 whole answer first
+PASS C12 per-syllable fallback when no whole answer matches
+PASS C12 a tie keeps a
+PASS C12 the whole-answer match beats the per-syllable counts
+PASS C12 a per-syllable tie keeps that syllable
+PASS C12 an ineligible answer is kept
+PASS C13 a mock recogniser output goes through the lock
+PASS C13 the adapter runs in its own python and answers every task
+PASS C13 an adapter whose sha256 differs is refused
+PASS C13 an adapter that leaves a task unanswered is refused
+PASS C13 height from the matched box only
+PASS C13 no matched box gives no height
+PASS C13 several matches: rule none gives no height, rule first the first
+PASS C14 GO with a Qwen backbone at >= +1.0 is 'GO, mechanism not identified'
+PASS C14 GO (plain) when only I8 and G4 meet the margin
+PASS C14 KILL-F alone
+PASS C14 KILL-F binds even if V1 meets its margin everywhere
+PASS C14 KILL-F with fewer than 2 evaluable -> NEEDS-PI, never GO
+PASS C14 KILL-1: margin on 1 of 3
+PASS C14 KILL-1 boundary: net 46 meets, 45 does not
+PASS C14 a floor failure removes a backbone from the decision
+PASS C14 NOT_ASSESSABLE counts neither way: 1 meets + 1 NA -> not KILL-1, NEEDS-PI
+PASS C14 the third backbone missing (no first pass) is NOT_ASSESSABLE
+PASS C14 0 meet + 1 NA -> KILL-1
+PASS C14 KILL-2 by H1: 5 x max(H1, H1-lock) >= 4 x V1 on H1's items
+PASS C14 KILL-2 by P-FREQ on 2 of the meeting backbones
+PASS C14 an eraser NOT_ASSESSABLE makes GO NEEDS-PI
+PASS C14 an eraser that fires kills even if the other is NOT_ASSESSABLE
+PASS C14 PIVOT-OCR: CI of dV1 - dB-OCR includes 0 on 2 of 3
+PASS C14 B-OCR NOT_ASSESSABLE makes GO NEEDS-PI
+PASS C14 V4 enters only if it meets the margin on Q7
+PASS C14 a label key in the inputs changes no outcome
+PASS C14 PV GO (indicative)
+PASS C14 PV K4: floor 6/1000 > 0.5% kills; 5/1000 does not
+PASS C14 PV K1 wording and boundary (F28 = 0.8 x F7 kills)
+PASS C14 PV K3: V-lock < +0.3 kills (13 of 4,585), 14 does not
+PASS C14 PV KILL-F and HOLD
+PASS C14 MP not run while VinText is blocked
+PASS C14 MP GO / K1 / K2 / K3 / HOLD
+PASS C15 the template is refused while any slot is unfilled
+PASS C15 a filled manifest passes
+PASS C15 the template names the machine, B-OCR and the LOC prompt as slots
+PASS C15 J9 refused while VinText is not cleared
+PASS C15 G4 only with G3_gemma and its four hashes
+PASS C15 snapshot files verified against the registry hashes
+PASS C15 a changed snapshot file is refused
+PASS C15 the snapshot check runs before any load and refuses
+PASS C15 load never reached after a failed snapshot check
+PASS C15 packages that differ from the registry venv are refused
+PASS C16 0 differences pass
+PASS C16 1 difference fails
+PASS C16 missing re-decoded items are refused
+PASS C16 a projection under 12.0 h drops nothing
+PASS C16 a projection above 12.0 h cuts J6 to the seeded half first
+PASS C16 then J5's third backbone moves to night 2
+PASS C16 J4' only on a backbone whose J0 check failed; J1 only with G4
+PASS C16 caps verbatim from section 7
+PASS C17 a downscaled image gives 0.5
+PASS C17 a native image gives 0.5
+PASS C17 an upscaled small image gives more than 0.5
+PASS C17 I8: 224 / 448, small sides diluted
+PASS C17 half target = smart_resize / 2 rounded (2000x3000)
+PASS C17 half target = smart_resize / 2 rounded (300x400)
+PASS C17 half target = smart_resize / 2 rounded (1080x1920)
+PASS C17 half target = smart_resize / 2 rounded (4624x3468)
+PASS C17 I8 half target 224 x 224
+PASS C17 the reference rule passes the source check
+PASS C17 a source mismatch refuses
+PASS C17 equal to this environment's transformers smart_resize on synthetic sizes
+PASS C18 batches equal L1-a's slices id for id (decode_hf_vlm.slices)
+PASS C18 250 slices drawn with seed 20261129 reproduce, 1,000 items, full slices only
+PASS C18 drawn slices are L1-a slices
+PASS C18 R00 draws over the 1,146 full slices only
+PASS C18 the draw is the registered call: first slices 14, 15, 22, 34, 35, 38 of 1,146 full slices
+PASS C18 an unregistered draw method is refused
+PASS C19 A(S) with add-one smoothing
+PASS C19 planted priors give a known R_A (0.4 / 0.1 = 4)
+PASS C19 a band below 300 instances is not read
+PASS C19 M-1: K1 when every read band is below +2
+PASS C19 M-1 holds: >= +5 with CI lo > 0 in one band, < +2 in u >= 4
+PASS C19 M-1: a +4 band (CI lo > 0) is neither K1 (< +2 everywhere) nor a hold (>= +5)
+PASS C19 M-1 needs u >= 4 below +2 (inverted U): +3 there is no hold
+PASS C19 M-2
+PASS C19 bands from h_R / 14
+PASS C20 T-F4: fix rate at factor >= 1 at 0.8 x the rate below 1 contradicts A
+PASS C20 T-F5 labels
+PASS C20 T-F7: V4 breaking fewer than V1 contradicts it
+PASS C20 G4 downscaled-only ceiling = eligible diac on downscaled / n
+PASS C20 dose bins are inclusive below (14 goes to 14-28)
+PASS C20 dose rows per h' bin
+PASS reads: a complete arm file is read
+PASS reads: an arm whose sha sidecar differs is NOT_ASSESSABLE
+PASS reads: a missing arm is NOT_ASSESSABLE
+PASS reads: job record status
+PASS reads: each read is written once
+PASS night: a finished job is DONE, run offline through tone/run.py, under its cap
+PASS night: a DONE job is not run again
+PASS night: a timeout is CAP_STOP with a STOP file
+PASS night: the cap is min(job cap, 12.0 GPU-h left)
+PASS night: no time left -> CAP_STOP before the job
+PASS night: night 2 has its own 12.0 GPU-h clock (night 1's hours are not charged)
+PASS night: exit 5 is OOM_STOP
+PASS night: exit 6 is SMOKE_FAIL
+PASS night: any other exit is FAULT
+PASS e2e: j0_plan writes the night-1 jobs, J7 mode and the J6 items
+PASS e2e: H1 items = eligible I8 items with H > 448 (H = 448 left out; ineligible left out)
+PASS e2e: R-d1' on 6.2's population (small image and ineligible items out), RR_m 26/18 -> NO_KILL
+PASS e2e: R-d1' runs once
+PASS e2e: TONE-FIX GO, mechanism not identified (V1 +50 points on all three; no eraser; KILL-F no)
+PASS e2e: PV with every phase equal to P00 -> K1 kill, worded as registered
+PASS e2e: MARK-PROBE NOT RUN; labels present; crop counts
+PASS e2e: the decision is written once
+PASS e2e: a capped H1 job is not read -> eraser NOT_ASSESSABLE -> NEEDS-PI
+tone self-tests ok: 197 checks in 23 groups
+exit 0
+
+--- anchors (staged files; counts only)
+run 2026-11-29T12:43:40Z
+OK   eligible qwen25vl_7b: 3796 (registered 3796)
+OK   eligible qwen3vl_8b: 3792 (registered 3792)
+OK   eligible internvl3_8b: 3863 (registered 3863)
+OK   6.2 population qwen25vl_7b: 3272 (registered 3272)
+OK   6.2 population internvl3_8b: 3248 (registered 3248)
+OK   first-pass EM permille qwen25vl_7b: 622 (registered 622)
+OK   first-pass EM permille qwen3vl_8b: 670 (registered 670)
+OK   first-pass EM permille internvl3_8b: 579 (registered 579)
+OK   I8 questions with vertical factor >= 1: 1240 (registered 1240)
+OK   I8 questions native (H = 448): 9 (registered 9)
+OK   J5 items: 11451 (registered 11451)
+exit 0
