@@ -27,6 +27,8 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     if a.out.exists():
         raise SystemExit(f"REFUSED {a.out} exists")
+    if (a.store_dir / "A8" / "sft.jsonl").exists():  # CC-530 W6: E5 binds the trained bytes
+        raise SystemExit("REFUSED <store-dir>/A8/sft.jsonl exists")
     files = sorted(p for p in a.records.glob("*.json") if not p.name.startswith("_"))
     drop = set(a.exclude.read_text(encoding="utf-8").split()) if a.exclude else set()
     recs = [json.loads(p.read_text(encoding="utf-8")) for p in files]

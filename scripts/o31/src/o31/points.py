@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from pathlib import Path
 
 from . import verify
@@ -31,6 +32,20 @@ def check_p1(k0: dict) -> None:
         raise SystemExit("REFUSED not P1's k0.json: complete must be true and decision not null (a preview has no verdict)")
     if [p.get("op") for p in k0.get("points", [])] != [[a, r, list(f)] for a, r, f in verify.grid()]:
         raise SystemExit("REFUSED points are not the 30 grid points in ERRATUM_O31_1 E7 order")
+    if not all(_entry_ok(e) for e in [k0.get("s1")] + k0["points"]):  # CC-530 W1
+        raise SystemExit("REFUSED s1 or a grid point lacks a finite numeric R and P or a string sft_sha256")
+    d = k0["decision"]
+    for key in ("op_star", "op_mid"):
+        if d.get(key) is None and d.get("pass") is not True:
+            continue  # K0 FAIL with no feasible point: gate.choose names neither
+        if not _entry_ok(d.get(key)) or d.get(key) not in k0["points"]:
+            raise SystemExit(f"REFUSED decision {key} is not one of the 30 grid point entries")
+
+
+def _entry_ok(e) -> bool:
+    num = all(isinstance(e.get(k), (int, float)) and not isinstance(e.get(k), bool) and math.isfinite(e[k])
+              for k in ("R", "P")) if isinstance(e, dict) else False
+    return num and isinstance(e.get("sft_sha256"), str)
 
 
 def _entry(p: dict, idx: int | None) -> dict:

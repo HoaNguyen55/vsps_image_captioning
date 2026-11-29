@@ -23,6 +23,7 @@ def cmd_run(a) -> int:
     items = decode.read_items(a.items)
     if len(items) != vcoco.UIT_TEST_N:
         raise SystemExit(f"REFUSED G3v probes the {vcoco.UIT_TEST_N} UIT-ViIC test images of S0's G3 decode")
+    vcoco.check_items_file(a.items)  # CC-530 W5
     preds = vcoco.read_decode(a.preds, items)
     vcoco.check_images(items, a.images, vcoco.uit_test_shas())
     work, units = vcoco.pa_work(preds, items)
@@ -30,8 +31,7 @@ def cmd_run(a) -> int:
     rec = {"n_images": len(units), "n_propositions": sum(len(u["classes"]) for u in units),
            "preds_sha256": hashlib.sha256(a.preds.read_bytes()).hexdigest(),
            "items_sha256": hashlib.sha256(a.items.read_bytes()).hexdigest()}
-    (a.out / "pa_inputs.json").write_text(json.dumps(rec) + "\n")
-    (a.out / "pa_units.json").write_text(json.dumps(units) + "\n")  # image ids and class names only
+    vcoco.write_pa(a.out, rec, units)  # CC-530 W4: the second family process finds the same bytes
     fn, info = probe.load(a.family, a.snapshot)
     (a.out / f"model_{a.family}.json").write_text(json.dumps(info) + "\n")
     from PIL import Image

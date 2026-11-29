@@ -1,7 +1,8 @@
 """Mutation check: each mutant edits a COPY of the package (never the package itself); the copy's test_o31.py must
 fail on every one. Own mutants M01-M27, W3/W5, G01-G30 (g12b), S/G31-G37/O (g12c), X/Q/V (g12d),
 P/C/T/G41-G49/A/H (PKG1: C06, C23, C24, C22, C13, N9, the host_selftest call), SM (pkgS: CC-529 W3, the student
-smoke), and the 35 judge mutants of CC-504.
+smoke), DC/PW/AW/VW/MC56/Y/B (o31_g3code: D06, CC-530 W1/W4-W6, CD-9, the G3 clock, trainer and
+records, h5, smoke8, b1cmp), and the 35 judge mutants of CC-504.
 
     $PY -I -B mutants.py        exit 0 iff every mutant is killed and every mutation site exists exactly once
 """
@@ -317,6 +318,72 @@ MUTANTS += [  # pkgS: CC-529 W3, the student smoke of g12.py
      "        b1r = b1\n"),
     ("SM07 same-image batch not of copies", "g12.py", "gen([ims[0]] * 5)", "gen(ims)"),
     ("SM08 stop id from the first token", "g12.py", "None if t[2] else t[0][-1]", "None if t[2] else t[0][0]"),
+]
+
+LAUNCHERS += ("g3.py", "b1cmp.py")  # o31_g3code launchers
+MUTANTS += [  # o31_g3code: CC-519 W5 (D06), CC-530 W1/W4/W5/W6, CD-9 (C56), the G3 clock and trainer (E5, E8, K4),
+    # the G3 decode records (CD-7, CC-529 N5), H5, smoke8 (CC-534 N4), b1cmp (CC-532 W3)
+    ("DC1 pad not a stop token (D06)", "decode.py", "    if gc.pad_token_id is not None:\n        stop.add(gc.pad_token_id)\n", ""),
+    ("PW1 check_p1 accepts a non-finite R or P", "points.py", "and math.isfinite(e[k])", "and True"),
+    ("PW2 check_p1 accepts a bool R or P", "points.py", " and not isinstance(e.get(k), bool)", ""),
+    ("PW3 check_p1 accepts a non-string sha", "points.py", 'return num and isinstance(e.get("sft_sha256"), str)', "return num"),
+    ("PW4 decision entry need not be a grid point", "points.py", ' or d.get(key) not in k0["points"]:', ":"),
+    ("PW5 op_star may be missing under K0 PASS", "points.py", 'if d.get(key) is None and d.get("pass") is not True:',
+     "if d.get(key) is None:"),
+    ("AW6 a8store overwrites A8/sft.jsonl", "a8store.py", 'if (a.store_dir / "A8" / "sft.jsonl").exists():', "if False:"),
+    ("VW4 second family overwrites pa files", "vcoco.py", 'if path.read_text(encoding="utf-8") != text:', "if False:"),
+    ("VW5 items file not the pinned list", "vcoco.py",
+     'if hashlib.sha256(Path(path).read_bytes()).hexdigest() != REUSED["data/lb/sets/uitviic_test.tsv"]:', "if False:"),
+    ("VW5b g3v.py skips the items check", "g3v.py", "    vcoco.check_items_file(a.items)  # CC-530 W5\n", ""),
+    ("MC56a a record at t0 counts", "modules.py", "if when is None or when >= t0", "if when is None or when > t0"),
+    ("MC56b a record without its stamp counts", "modules.py", "    except (KeyError, TypeError, ValueError):\n        return None",
+     "    except (KeyError, TypeError, ValueError):\n        return 0.0"),
+    ("MC56c M7-M9 default drop", "modules.py", '"M7": "keep",\n            "M8": "keep", "M9": "keep"}',
+     '"M7": "drop",\n            "M8": "drop", "M9": "drop"}'),
+    ("MC56d an agent's E7-15 answer counts", "modules.py", 'if k == E715 and w["by"] != "investigator":', "if False:"),
+    ("MC56e the earlier record wins", "modules.py", "when > got[k][1]", "when < got[k][1]"),
+    ("MC56f an answer without a reference counts", "modules.py", ' or not w.get("ref"):', ":"),
+    ("Y01 G3 cap 21 h", "g3.py", 'JOB, CAP_H, SEED = "G3", 20.0, 42', 'JOB, CAP_H, SEED = "G3", 21.0, 42'),
+    ("Y02 STOP.json not checked", "g3.py", "    probe._stopped(root)\n    t0 = clock_t0(root)\n", "    t0 = clock_t0(root)\n"),
+    ("Y03 a step starts after the cap", "g3.py", "    if left <= 0:\n", "    if False:\n"),
+    ("Y04 no stop during a step", "g3.py", "    timer.start()\n", ""),
+    ("Y05 K0 FAIL accepted", "g3.py", 'if d.get("pass") is not True:', "if False:"),
+    ("Y06 store sha not checked (E5)", "g3.py", 'if not f.is_file() or sha(f) != e["sft_sha256"]:', "if not f.is_file():"),
+    ("Y07 S2 trained at OP_mid", "g3.py", '"S2": "op_star", "A-1": "op_mid"', '"S2": "op_mid", "A-1": "op_star"'),
+    ("Y08 N_steps from S2's rows", "g3.py", 'rows = sum(1 for x in (out["S1"]["dir"]', 'rows = sum(1 for x in (out["S2"]["dir"]'),
+    ("Y09 global_step != N_steps accepted (E8)", "g3.py", '    if gs != cfg["steps"]:\n', "    if False:\n"),
+    ("Y10 k0.json sha not checked", "g3.py", "if hashlib.sha256(raw).hexdigest() != k0_sha:", "if False:"),
+    ("Y11 a used output folder accepted", "g3.py", "if Path(out).exists() and any(Path(out).iterdir()):", "if False:"),
+    ("Y12 G3 SFT at seed 43", "g3.py", '{"arm": a.arm, "seed": SEED, "data": str(st[a.arm]["dir"])',
+     '{"arm": a.arm, "seed": 43, "data": str(st[a.arm]["dir"])'),
+    ("Y13 parity record per image not per decode", "g3.py", '"s_per_image": (t2 - t1) / n_dec', '"s_per_image": (t2 - t1) / n'),
+    ("Y14 decode outside the clock", "g3.py", 'rc = guarded(a.root, f"{cmd} {system}", lambda: g12.main([cmd, *rest]))',
+     "rc = g12.main([cmd, *rest])"),
+    ("Y15 smoke8 at batch 5", "g3.py", "H5_ROWS, SMOKE_BATCH = 16, 8", "H5_ROWS, SMOKE_BATCH = 16, 5"),
+    ("Y16 smoke8 below the token cap", "g3.py", "    if s > 1:", "    if False:"),
+    ("Y17 h5 takes the first rows", "g3.py", 'key=lambda i: (-len(json.loads(lines[i])["response"]), i)', "key=lambda i: i"),
+    ("Y18 clock rewritten", "g3.py", "os.O_WRONLY | os.O_CREAT | os.O_EXCL", "os.O_WRONLY | os.O_CREAT | os.O_TRUNC"),
+    ("Y19 another job's clock accepted", "g3.py", 'if rec.get("job") != JOB or rec.get("cap_h") != CAP_H:', "if False:"),
+    ("Y20 S1 row count unchecked", "g3.py", 'if rows != k0["s1"].get("rows"):', "if False:"),
+    ("Y21 smoke8 accepts an empty caption", "g3.py", "ok = len(rows) == SMOKE_BATCH and all(r[1] for r in rows)",
+     "ok = len(rows) == SMOKE_BATCH"),
+    ("B01 first_diff ignores a length difference", "b1cmp.py", "if x != y), min(len(a), len(b)))", "if x != y), None)"),
+    ("B02 HF_HUB_OFFLINE not required", "b1cmp.py", 'if os.environ.get("HF_HUB_OFFLINE") != "1":', "if False:"),
+    ("B03 smoke custody skipped", "b1cmp.py", "    probe.explored(a.names, a.images)\n", ""),
+    ("B04 a mismatch exits 0", "b1cmp.py", "return 0 if ok else 2", "return 0"),
+    ("B05 process A ids not captured", "b1cmp.py", "got.append([int(t) for t in ids[0].tolist()])", "got.append([])"),
+    ("B06 process B on the evaluate prompt key", "b1cmp.py", 'decode.make_generate(model, proc, decode.PROMPTS["vi"])',
+     'decode.make_generate(model, proc, decode.PROMPTS["en"])'),
+    ("B07 process B batch of five", "b1cmp.py", "    for n in a.names:\n        (row,) = gen(",
+     "    for n in a.names:\n        (row, *_x) = gen(5 * "),
+    ("Y22 a G3 decode off the tier-1 lists", "g3.py", 'if cmd == "decode" and sha(items) not in TIER1:', "if False:"),
+    ("Y23 any adapter accepted", "g3.py",
+     'if sha(Path(adapter) / "adapter_model.safetensors") != rec.get("adapter_sha256"):', "if False:"),
+    ("Y24 an adapter without a complete training accepted", "g3.py",
+     'if rec.get("rc") != 0 or rec.get("global_step_equals_n_steps") is not True:', 'if rec.get("rc") != 0:'),
+    ("Y25 a G4 arm decoded inside G3", "g3.py", 'DECODE_ARMS = {"decode": ("S0", "S1", "S2", "A-1")',
+     'DECODE_ARMS = {"decode": ("S0", "S1", "S2", "A-1", "A-2")'),
+    ("Y26 A-1 in the Q13 parity", "g3.py", '"parity-decode": decode.SYSTEMS}', '"parity-decode": decode.ARMS}'),
 ]
 
 

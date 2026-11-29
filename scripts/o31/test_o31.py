@@ -2395,6 +2395,661 @@ def test_cc530_g3v_cap_reaches_the_pass_and_input_refusals():
     _raises(lambda: t4.sigma2_seed([1.0, 2.0], [1.0, 2.0, 3.0]), "three tier-2")
 
 
+# ------------------------------------------------------------------ G3 package (o31_g3code): items owed before G3's t0
+os.environ.setdefault("HF_HUB_OFFLINE", "1")  # no test, and no mutant of one, may fetch a model
+
+
+def _rc(fn):
+    try:
+        return fn()
+    except SystemExit as e:
+        return str(e)
+
+
+def _launcher(name):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(f"{name}_under_test", HERE / f"{name}.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def test_cc519_w5_pad_id_stops_a_caption():
+    """CC-519 W5 (judge mutant D06): the decoder's stop set holds the generation config's pad id beside its eos ids."""
+    import torch
+
+    class GC:
+        eos_token_id, pad_token_id = 7, 9
+
+    class Net:
+        generation_config, device = GC(), "cpu"
+
+        def generate(self, input_ids, **k):
+            return torch.cat([input_ids, torch.tensor([[5, 9, 3, 3]] * input_ids.shape[0])], 1)
+
+    class Enc(dict):
+        def __init__(self, n):
+            super().__init__(input_ids=torch.zeros((n, 2), dtype=torch.long))
+            self.input_ids = self["input_ids"]
+
+        def to(self, dev):
+            return self
+
+    class Tok:
+        padding_side = "right"
+
+    class Proc:
+        tokenizer = Tok()
+
+        def apply_chat_template(self, m, **k):
+            return "t"
+
+        def __call__(self, text, images, **k):
+            return Enc(len(images))
+
+        def batch_decode(self, ids, **k):
+            return ["w" * len(ids[0])]
+    out = decode.make_generate(Net(), Proc(), decode.PROMPTS["vi"])(["im", "im"])
+    assert out == [([5, 9], "ww", False)] * 2, out
+
+
+def test_cc530_w1_check_p1_refusals():
+    """CC-530 W1: s1, every grid point, op_star and op_mid need a finite numeric R and P and a string sft_sha256; a
+    decision entry must be one of the 30 points; the refusals carry no value."""
+    k = _k0f(_base_R())
+    points.check_p1(k)
+    fail = _k0f([30.0] * 30, P=[30.0] * 30)  # K0 FAIL with no feasible point: no op_star, no op_mid
+    assert fail["decision"]["op_star"] is None
+    points.check_p1(fail)
+    cases = [(lambda x: x["s1"].update(R=None), "finite numeric"), (lambda x: x["points"][3].update(P=float("nan")),
+             "finite numeric"), (lambda x: x["points"][4].update(sft_sha256=5), "string sft_sha256"),
+             (lambda x: x["s1"].update(R=True), "finite numeric"),
+             (lambda x: x["decision"]["op_star"].update(R=x["decision"]["op_star"]["R"] + 1), "op_star is not one"),
+             (lambda x: x["decision"].update(op_mid=dict(x["s1"])), "op_mid is not one"),
+             (lambda x: x["decision"].update(op_star=None), "op_star is not one")]
+    for mut, needle in cases:
+        k2 = json.loads(json.dumps(k))
+        mut(k2)
+        _raises(lambda: points.check_p1(k2), needle)
+    k2 = json.loads(json.dumps(k))
+    k2["decision"]["op_mid"]["P"] += 0.5
+    _raises(lambda: points.extra_points(k2), "op_mid is not one")  # was pts.index's ValueError
+
+
+def test_cc530_w6_a8store_refuses_an_existing_store():
+    env = {**os.environ, "O31_SRC": os.environ.get("O31_SRC", str(HERE / "src"))}
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / "rec").mkdir()
+        for r in _a8_records():
+            (Path(d) / "rec" / f"{r['image_id']}.json").write_text(json.dumps(r, ensure_ascii=False), encoding="utf-8")
+        cmd = [sys.executable, "-I", "-B", str(HERE / "a8store.py"), "--records", f"{d}/rec", "--store-dir", f"{d}/st",
+               "--out", f"{d}/a8.json"]
+        assert subprocess.run(cmd, capture_output=True, text=True, env=env).returncode == 0
+        before = (Path(d) / "st/A8/sft.jsonl").read_bytes()
+        Path(f"{d}/a8.json").unlink()
+        r = subprocess.run(cmd, capture_output=True, text=True, env=env)
+        assert r.returncode != 0 and "A8/sft.jsonl exists" in r.stderr and not Path(f"{d}/a8.json").exists()
+        assert (Path(d) / "st/A8/sft.jsonl").read_bytes() == before
+        assert subprocess.run(cmd[:-1] + [f"{d}/a8b.json"], capture_output=True, text=True, env=env).returncode != 0
+        (Path(d) / "st/A8/sft.jsonl").unlink()  # the a8.json check on its own (CC-530 judge mutant J36)
+        assert subprocess.run(cmd[:-1] + [f"{d}/a8c.json"], capture_output=True, text=True, env=env).returncode == 0
+        r = subprocess.run(cmd[:-1] + [f"{d}/a8c.json"], capture_output=True, text=True, env=env)
+        assert r.returncode != 0 and "a8c.json exists" in r.stderr, r.stderr[-300:]
+
+
+def test_cc530_w4_w5_g3v_inputs():
+    """CC-530 W4: the second family process finds the same pa_inputs/pa_units bytes or refuses; W5: --items is the
+    pinned data/lb/sets/uitviic_test.tsv, checked before any file is written."""
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        vcoco.write_pa(d, {"n": 1}, [{"image_id": "a", "classes": ["dog"]}])
+        first = (d / "pa_units.json").read_bytes()
+        vcoco.write_pa(d, {"n": 1}, [{"image_id": "a", "classes": ["dog"]}])
+        _raises(lambda: vcoco.write_pa(d, {"n": 1}, [{"image_id": "a", "classes": ["cat"]}]), "pa_units.json exists")
+        _raises(lambda: vcoco.write_pa(d, {"n": 2}, []), "pa_inputs.json exists")
+        assert (d / "pa_units.json").read_bytes() == first
+        pinned = REPO / "data/lb/sets/uitviic_test.tsv"
+        vcoco.check_items_file(pinned)
+        (d / "copy.tsv").write_bytes(pinned.read_bytes() + b"\n")
+        _raises(lambda: vcoco.check_items_file(d / "copy.tsv"), "not the pinned")
+        tsv = d / "items.tsv"
+        tsv.write_text("".join(f"id{k}\tim{k}.png\t{'0' * 64}\n" for k in range(vcoco.UIT_TEST_N)))
+        env = {**os.environ, "O31_SRC": os.environ.get("O31_SRC", str(HERE / "src"))}
+        r = subprocess.run([sys.executable, "-I", "-B", str(HERE / "g3v.py"), "run", "--family", "vintern", "--preds",
+                            str(d / "none.json"), "--items", str(tsv), "--images", str(d), "--snapshot", str(d), "--out",
+                            str(d / "g")], capture_output=True, text=True, env=env)
+        assert r.returncode != 0 and "not the pinned" in r.stderr and not (d / "g").exists()
+
+
+def test_cd9_modules_record_check():
+    """ERRATUM_O31_7 CD-9 (C56): form, the strict t0 deadline, who gave it, the later record, E7-15 investigator-only,
+    defaults M3-M5 and M7-M9 kept, M1, M2 and M6 dropped."""
+    from datetime import datetime, timezone
+    from o31 import modules
+
+    t0 = datetime(2026, 11, 30, 6, 0, 0, tzinfo=timezone.utc).timestamp()
+
+    def rec(utc, dec, by="agent", ref="LOG-1"):
+        return {"decisions": dec, "recorded_utc": utc, "given_by": {k: {"by": by, "ref": ref} for k in dec}}
+    d = modules.decisions([], t0)
+    assert {m: v["decision"] for m, v in d.items()} == {"M1": "drop", "M2": "drop", "M3": "keep", "M4": "keep",
+                                                       "M5": "keep", "M6": "drop", "M7": "keep", "M8": "keep",
+                                                       "M9": "keep", "E7-15": "void"}
+    assert modules.decisions([rec("2026-11-30T05:59:59Z", {"M7": "drop"})], t0)["M7"] == {"decision": "drop",
+                                                                                          "cause": "record"}
+    for late in ("2026-11-30T06:00:00Z", "2026-11-30T06:00:01Z", "2026-11-30 05:00:00", None):
+        assert modules.decisions([rec(late, {"M7": "drop"})], t0)["M7"]["cause"] == "default", late
+    nostamp = rec("x", {"M7": "drop"})
+    del nostamp["recorded_utc"]
+    nowho = rec("2026-11-29T01:00:00Z", {"M7": "drop"})
+    del nowho["given_by"]["M7"]
+    noref = rec("2026-11-29T01:00:00Z", {"M7": "drop"}, ref="")
+    for r in (nostamp, nowho, noref, rec("2026-11-29T01:00:00Z", {"M7": "maybe"})):
+        assert modules.decisions([r], t0)["M7"]["cause"] == "default"
+    a, b = rec("2026-11-29T01:00:00Z", {"M8": "keep"}), rec("2026-11-29T02:00:00Z", {"M8": "drop"})
+    assert modules.decisions([a, b], t0)["M8"]["decision"] == modules.decisions([b, a], t0)["M8"]["decision"] == "drop"
+    assert modules.decisions([rec("2026-11-29T01:00:00Z", {"E7-15": "yes"})], t0)["E7-15"]["decision"] == "void"
+    yes = rec("2026-11-29T01:00:00Z", {"E7-15": "yes"}, by="investigator", ref="PI message")
+    assert modules.decisions([yes], t0)["E7-15"]["decision"] == "yes"
+    no = rec("2026-11-29T03:00:00Z", {"E7-15": "no"}, by="investigator", ref="PI message 2")
+    assert modules.decisions([yes, no], t0)["E7-15"]["decision"] == "void"
+    with tempfile.TemporaryDirectory() as dd:
+        lj = Path(dd) / "launch.json"
+        lj.write_text(json.dumps({"t0": t0, "job": "G3", "cap_h": 20.0}))
+        assert modules.require_kept("M3", [], lj)["decision"] == "keep"
+        _raises(lambda: modules.require_kept("M1", [], lj), "dropped")
+        _raises(lambda: modules.require_kept("M7", [rec("2026-11-29T01:00:00Z", {"M7": "drop"})], lj), "dropped")
+        lj.write_text(json.dumps({"t0": t0, "job": "G3v"}))
+        _raises(lambda: modules.require_kept("M3", [], lj), "not G3")
+
+
+def _g3_clock(root, age_h=0.0):
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "launch.json").write_text(json.dumps({"t0": time.time() - age_h * 3600, "job": "G3", "cap_h": 20.0}))
+
+
+def test_g3_clock_once_and_cap():
+    g3 = _launcher("g3")
+    assert (g3.JOB, g3.CAP_H, g3.SEED) == ("G3", 20.0, 42)
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d) / "G3"
+        _raises(lambda: g3.guarded(root, "x", lambda: 7), "does not exist")
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert g3.main(["clock", "--root", str(root)]) == 0
+        rec = json.loads((root / "launch.json").read_text())
+        assert rec["job"] == "G3" and rec["cap_h"] == 20.0 and abs(rec["t0"] - time.time()) < 60
+        _raises(lambda: g3.main(["clock", "--root", str(root)]), "written once")
+        assert json.loads((root / "launch.json").read_text()) == rec
+        assert g3.guarded(root, "x", lambda: 7) == 7
+        (root / "launch.json").chmod(0o644)
+        _g3_clock(root, 19.5)
+        assert g3.guarded(root, "x", lambda: 7) == 7
+        _g3_clock(root, 20.01)
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert g3.guarded(root, "x", lambda: 7) == 4
+        assert "CAP_STOP before x" in (root / "STOP.json").read_text()
+        _g3_clock(root, 1.0)
+        _raises(lambda: g3.guarded(root, "x", lambda: 7), "no resume")
+        (root / "STOP.json").unlink()
+        (root / "launch.json").write_text(json.dumps({"t0": time.time(), "job": "G3v", "cap_h": 1.0}))
+        _raises(lambda: g3.guarded(root, "x", lambda: 7), "not G3's clock")
+        code = (f"import importlib.util, json, time; from pathlib import Path; "
+                f"s = importlib.util.spec_from_file_location('g3', {str(HERE / 'g3.py')!r}); "
+                f"m = importlib.util.module_from_spec(s); s.loader.exec_module(m); root = Path({str(root)!r}); "
+                f"(root / 'launch.json').write_text(json.dumps({{'t0': time.time() - 20 * 3600 + 1.5, 'job': 'G3', "
+                f"'cap_h': 20.0}})); m.guarded(root, 'sleeper', lambda: time.sleep(20))")  # 1.5 s left in the child
+        env = {**os.environ, "O31_SRC": os.environ.get("O31_SRC", str(HERE / "src"))}
+        t1 = time.time()
+        r = subprocess.run([sys.executable, "-I", "-B", "-c", code], capture_output=True, text=True, env=env, timeout=60)
+        assert r.returncode == 4 and time.time() - t1 < 15, (r.returncode, r.stderr[-500:])
+        assert "CAP_STOP during sleeper" in (root / "STOP.json").read_text()
+
+
+def _g3_stores(d, rows_s1=24, k0_pass=True):
+    """An invented P1-form k0.json whose s1, op_star and op_mid entries name real invented stores (E5)."""
+    d = Path(d)
+    k = _k0f(_base_R()) if k0_pass else _k0f([40.0] * 15 + [41.0] * 15)
+    dec = k["decision"]
+    i_star, i_mid = k["points"].index(dec["op_star"]), k["points"].index(dec["op_mid"])
+    assert i_star != i_mid
+    for e, n, tag in ((k["s1"], rows_s1, "s1"), (k["points"][i_star], 30, "star"), (k["points"][i_mid], 28, "mid")):
+        f = d / "st" / e["store"] / "sft.jsonl"
+        f.parent.mkdir(parents=True)
+        f.write_text("".join(json.dumps({"image_id": str(j), "file_name": f"{j}.jpg", "prompt": "invented prompt",
+                                         "response": f"invented {tag} " + "x" * (j * 7 % 23)}) + "\n"
+                             for j in range(n)), encoding="utf-8")
+        e["sft_sha256"] = hashlib.sha256(f.read_bytes()).hexdigest()
+    k["s1"]["rows"] = rows_s1
+    dec["op_star"], dec["op_mid"] = k["points"][i_star], k["points"][i_mid]
+    kp = d / "k0.json"
+    kp.write_text(json.dumps(k))
+    return kp, hashlib.sha256(kp.read_bytes()).hexdigest(), k
+
+
+def _fake_launch(seen, step_delta=0):
+    def launch(cfg):
+        seen.append(dict(cfg))
+        out = Path(cfg["out"])
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "adapter_model.safetensors").write_bytes(b"invented adapter")
+        (out / "metrics.jsonl").write_text(json.dumps({"loss": 1.0, "step": 1}) + "\n" +
+                                           json.dumps({"train_runtime": 1.0, "step": cfg["steps"] + step_delta}) + "\n")
+        return 0
+    return launch
+
+
+def test_g3_train_e5_e8_record_and_refusals():
+    g3 = _launcher("g3")
+    orig = train.launch
+    seen = []
+    try:
+        train.launch = _fake_launch(seen)  # set first: nothing below may start a real training
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            kp, ksha, k = _g3_stores(d)
+            root = d / "G3"
+            base = ["train", "--root", str(root), "--k0", str(kp), "--k0-sha", ksha, "--store-dir", str(d / "st")]
+            _raises(lambda: g3.main(base + ["--arm", "S2", "--out", str(d / "a2")]), "does not exist")
+            _g3_clock(root)
+            for arm, key in (("S2", "op_star"), ("A-1", "op_mid"), ("S1", None)):
+                assert _rc(lambda: g3.main(base + ["--arm", arm, "--out", str(d / f"ad_{arm}")])) == 0
+                e = k["s1"] if key is None else k["decision"][key]
+                cfg = seen[-1]
+                assert cfg["data"] == str(d / "st" / e["store"]) and cfg["seed"] == 42 and cfg["arm"] == arm
+                assert cfg["steps"] == 6 and cfg["rows_s1"] == 24  # 2 x floor(24 / 8), S1's rows for every arm
+                rec = json.loads((root / f"train_{arm}.json").read_text())
+                assert rec["store_sha256"] == e["sft_sha256"] and rec["k0_sha256"] == ksha and rec["seed"] == 42
+                assert rec["n_steps"] == rec["global_step"] == 6 and rec["global_step_equals_n_steps"]
+                assert rec["adapter_sha256"] == hashlib.sha256(b"invented adapter").hexdigest()
+                assert "invented" not in json.dumps(rec)
+            _raises(lambda: g3.main(base + ["--arm", "S2", "--out", str(d / "x")]), "train_S2.json exists")
+            (root / "train_S2.json").unlink()
+            _raises(lambda: g3.main(base + ["--arm", "S2", "--out", str(d / "ad_S2")]), "not empty")
+            _raises(lambda: g3.main(base[:6] + ["0" * 64] + base[7:] + ["--arm", "S2", "--out", str(d / "y")]),
+                    "sha of the P1 record")
+            train.launch = _fake_launch(seen, step_delta=-1)
+            with contextlib.redirect_stdout(io.StringIO()):
+                assert g3.main(base + ["--arm", "S2", "--out", str(d / "z")]) == 3
+            assert not json.loads((root / "train_S2.json").read_text())["global_step_equals_n_steps"]
+            s1 = d / "st" / k["s1"]["store"] / "sft.jsonl"
+            s1.write_text(s1.read_text() + "{}\n")
+            (root / "train_S2.json").unlink()
+            _raises(lambda: g3.main(base + ["--arm", "S2", "--out", str(d / "w")]), "S1 store is not")
+        with tempfile.TemporaryDirectory() as d:
+            kp, ksha, k = _g3_stores(d, k0_pass=False)
+            _g3_clock(Path(d) / "G3")
+            _raises(lambda: g3.main(["train", "--root", f"{d}/G3", "--k0", str(kp), "--k0-sha", ksha, "--store-dir",
+                                     f"{d}/st", "--arm", "S1", "--out", f"{d}/o"]), "K0 FAIL")
+        with tempfile.TemporaryDirectory() as d:
+            kp, _s, k = _g3_stores(d)
+            k["s1"]["rows"] = 23
+            kp.write_text(json.dumps(k))
+            _g3_clock(Path(d) / "G3")
+            _raises(lambda: g3.main(["train", "--root", f"{d}/G3", "--k0", str(kp), "--k0-sha",
+                                     hashlib.sha256(kp.read_bytes()).hexdigest(), "--store-dir", f"{d}/st", "--arm",
+                                     "S1", "--out", f"{d}/o"]), "row count")
+    finally:
+        train.launch = orig
+    assert len(seen) == 4
+
+
+def test_g3_h5_longest_rows_dry_check():
+    g3 = _launcher("g3")
+    orig, seen = train.launch, []
+    try:
+        train.launch = _fake_launch(seen)
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            kp, ksha, k = _g3_stores(d)
+            argv = ["h5", "--k0", str(kp), "--k0-sha", ksha, "--store-dir", str(d / "st"), "--arm", "S2", "--out",
+                    str(d / "h5")]
+            assert g3.main(argv) == 0
+            src = [json.loads(x) for x in (d / "st" / k["decision"]["op_star"]["store"] / "sft.jsonl").read_text()
+                   .splitlines()]
+            got = [json.loads(x) for x in (d / "h5/data/sft.jsonl").read_text().splitlines()]
+            want = sorted(sorted(range(30), key=lambda i: (-len(src[i]["response"]), i))[:16])
+            assert got == [src[i] for i in want] and len(got) == 16
+            assert min(len(r["response"]) for r in got) >= max(len(src[i]["response"]) for i in range(30)
+                                                                 if i not in want)
+            rec = json.loads((d / "h5/h5.json").read_text())
+            assert rec["n_steps"] == rec["global_step"] == 4 and rec["rows"] == 16 and seen[-1]["steps"] == 4
+            assert seen[-1]["data"] == str(d / "h5/data") and rec["seed"] == 42
+            _raises(lambda: g3.main(argv), "h5.json exists")
+    finally:
+        train.launch = orig
+
+
+def _g3_decode_fixture(d, n):
+    items = []
+    for k in range(n):
+        f = d / "img" / f"{k}.png"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        items.append((str(k), f.name, _png(f, k)))
+    tsv = d / "items.tsv"
+    tsv.write_text("".join("\t".join(it) + "\n" for it in items))
+    return tsv
+
+
+def test_g3_decode_records_under_the_clock():
+    """CD-7 and CC-529 N5: g12.py decode / parity-decode run unchanged after the cap check; the record holds start and
+    end stamps and seconds per decoded image; refused after a STOP and for a second run."""
+    g3 = _launcher("g3")
+    saved = decode.load_student, decode.make_generate
+    calls = []
+    try:
+        decode.load_student = lambda snap, adapter: (None, None, {"base_revision": "r", "adapter_sha256": None,
+                                                                   "base_dtype": "bfloat16"})
+        decode.make_generate = lambda m, p, prompt: (lambda ims: calls.append(len(ims)) or
+                                                     [([7, 3], "invented caption", False) for _ in ims])
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            tsv, root = _g3_decode_fixture(d, 6), d / "G3"
+            _g3_clock(root)
+            q13 = root / "Q13" / "parity.json"
+            argv = ["decode", "--root", str(root), "--", "--system", "S0", "--snapshot", str(d), "--items", str(tsv),
+                    "--images", str(d / "img"), "--parity-record", str(q13), "--lang", "vi", "--batch", "1", "--out",
+                    str(d / "S0_ktvic")]
+            assert g3.TIER1 == {REUSED["data/lb/sets/ktvic_test.tsv"], REUSED["data/lb/sets/uitviic_test.tsv"]}
+            _raises(lambda: g3.main(argv), "pinned KTVIC test 558 or UIT-ViIC test 231")
+            g3.TIER1 = g3.TIER1 | {hashlib.sha256(tsv.read_bytes()).hexdigest()}  # the invented list stands in
+            _raises(lambda: g3.main(argv), "G3's own Q13 record")  # no ROOT/Q13/parity.json yet
+            q13.parent.mkdir()
+            q13.write_text(json.dumps({"batch": 1, "mismatches": {"S0": "image set"}}))
+            _raises(lambda: g3.main(argv[:-3] + ["8"] + argv[-2:]), "G3's own Q13 record")  # not the record's batch
+            (d / "elsewhere.json").write_text(q13.read_text())
+            _raises(lambda: g3.main([str(d / "elsewhere.json") if x == str(q13) else x for x in argv]),
+                    "G3's own Q13 record")
+            _raises(lambda: g3.main(argv[:5] + ["A-2"] + argv[6:]), "not a G3 system")
+            (d / "ad").mkdir()
+            (d / "ad" / "adapter_model.safetensors").write_bytes(b"invented adapter")
+            s1 = argv[:5] + ["S1", "--adapter", str(d / "ad")] + argv[6:-1] + [str(d / "S1_ktvic")]
+            _raises(lambda: g3.main(s1), "no complete G3 training record for S1")
+            (root / "train_S1.json").write_text(json.dumps({"rc": 0, "global_step_equals_n_steps": True,
+                                                            "adapter_sha256": "0" * 64}))
+            _raises(lambda: g3.main(s1), "not the one G3 trained")
+            (root / "train_S1.json").write_text(json.dumps({"rc": 0, "global_step_equals_n_steps": False,
+                                                            "adapter_sha256": hashlib.sha256(b"invented adapter")
+                                                            .hexdigest()}))
+            _raises(lambda: g3.main(s1), "no complete G3 training record")
+            (root / "train_S1.json").write_text(json.dumps({"rc": 0, "global_step_equals_n_steps": True,
+                                                            "adapter_sha256": hashlib.sha256(b"invented adapter")
+                                                            .hexdigest()}))
+            with contextlib.redirect_stdout(io.StringIO()):
+                assert g3.main(s1) == 0
+            assert json.loads((d / "S1_ktvic.g3.json").read_text())["system"] == "S1"
+            calls.clear()
+            with contextlib.redirect_stdout(io.StringIO()):
+                assert g3.main(argv) == 0
+            rec = json.loads((d / "S0_ktvic.g3.json").read_text())
+            assert rec["n_images"] == rec["n_decodes"] == 6 and rec["rc"] == 0
+            assert rec["start_utc"] <= rec["end_utc"] and abs(rec["s_per_image"] * 6 - rec["wall_s"]) < 1e-9
+            assert rec["launch_t0"] == json.loads((root / "launch.json").read_text())["t0"]
+            assert (d / "S0_ktvic.preds.json").exists() and "invented" not in json.dumps(rec)
+            _raises(lambda: g3.main(argv), "g3.json exists")
+            tsv50 = _g3_decode_fixture(d / "p", 50)
+            pargv = ["parity-decode", "--root", str(root), "--", "--system", "S1", "--snapshot", str(d), "--adapter",
+                     str(d / "ad"), "--items", str(tsv50), "--images", str(d / "p/img"), "--out", str(root / "Q13")]
+            _raises(lambda: g3.main(pargv[:5] + ["A-1"] + pargv[6:]), "not a G3 system")
+            _raises(lambda: g3.main(pargv), "pinned 50-image list")
+            g3.PARITY50 = hashlib.sha256(tsv50.read_bytes()).hexdigest()  # the invented list stands in
+            _raises(lambda: g3.main(pargv[:-1] + [str(d / "Q13")]), "pinned 50-image list")
+            with contextlib.redirect_stdout(io.StringIO()):
+                assert g3.main(pargv) == 0
+            rec = json.loads((root / "Q13" / "S1.g3.json").read_text())
+            assert rec["n_images"] == 50 and rec["n_decodes"] == 100
+            assert abs(rec["s_per_image"] * 100 - rec["wall_s"]) < 1e-9
+            (root / "STOP.json").write_text("{}")
+            n = len(calls)
+            argv[-1] = str(d / "S0_uit")
+            _raises(lambda: g3.main(argv), "no resume")
+            assert len(calls) == n and not (d / "S0_uit.g3.json").exists()
+    finally:
+        decode.load_student, decode.make_generate = saved
+
+
+def test_g3_smoke8_full_batch_at_the_token_cap():
+    """CC-534 N4: one batch of 8 copies of the largest smoke image, resized in memory to the 512-visual-token cap."""
+    g3 = _launcher("g3")
+    saved = probe.explored, decode.load_student, decode.make_generate
+    seen = []
+    try:
+        probe.explored = lambda *a, **k: None
+        decode.load_student = lambda snap, adapter: (None, None, {"base_revision": "r", "adapter_sha256": adapter,
+                                                                   "base_dtype": "bfloat16"})
+        for mode, rc in (("ok", 0), ("empty", 2)):
+            decode.make_generate = lambda m, p, prompt: (lambda ims: seen.append(ims) or
+                                                         [([5, 3], "" if mode == "empty" and j == 3 else "cap", False)
+                                                          for j in range(len(ims))])
+            with tempfile.TemporaryDirectory() as d:
+                d = Path(d)
+                names = [f"x{k}.png" for k in range(5)]
+                from PIL import Image
+                for k, n in enumerate(names):
+                    Image.new("RGB", (20 + 9 * k, 15 + 4 * k), (k, 2, 3)).save(d / n)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    assert g3.main(["smoke8", "--snapshot", str(d), "--images", str(d), "--names", *names, "--out",
+                                    str(d / "o")]) == rc
+                ims = seen[-1]
+                assert len(ims) == 8 and all(im is ims[0] for im in ims)
+                px = ims[0].width * ims[0].height
+                assert decode.SETTINGS["max_pixels"] <= px <= decode.SETTINGS["max_pixels"] * 1.01
+                assert abs(ims[0].width / ims[0].height - 56 / 31) < 0.01  # the largest image, aspect kept
+                rec = json.loads((d / "o" / "smoke8.json").read_text())
+                assert rec["batch"] == 8 and rec["ok"] == (rc == 0) and len(rec["n_tokens"]) == 8
+                assert '"cap"' not in json.dumps(rec)
+                _raises(lambda: g3.main(["smoke8", "--snapshot", str(d), "--images", str(d), "--names", *names,
+                                         "--out", str(d / "o")]), "smoke8.json exists")
+    finally:
+        probe.explored, decode.load_student, decode.make_generate = saved
+
+
+def _b1_args(d, names):
+    import argparse
+    return argparse.Namespace(snapshot=d, images=d, names=names, out=d / "o")
+
+
+def test_b1cmp_processes_and_compare():
+    """CC-532 ruling 4 (d): process A runs the pinned evaluate.generate unchanged with stand-ins for file_names and
+    KTVIC, its ids taken from batch_decode; process B is decode.make_generate at batch 1; the record holds equality,
+    positions, counts and shas only."""
+    import torch
+    b1 = _launcher("b1cmp")
+    repo()
+    import evaluate as ev
+    saved = (probe.explored, decode.load_student, decode.make_generate, ev.KTVIC, ev.file_names, ev.load_model,
+             os.environ.get("HF_HUB_OFFLINE"))
+    seq = {f"x{k}.png": [11 + k, 12, 3] for k in range(5)}
+    try:
+        probe.explored = lambda *a, **k: None
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            names = sorted(seq)
+            for k, n in enumerate(names):
+                _png(d / n, k)
+            opened = []
+
+            class Enc(dict):
+                def __init__(self, im):
+                    super().__init__(input_ids=torch.zeros((1, 4), dtype=torch.long))
+                    self.input_ids, self.im = self["input_ids"], im
+
+                def to(self, dev):
+                    return self
+
+            class Proc:
+                def apply_chat_template(self, m, **k):
+                    return "t"
+
+                def __call__(self, text, images, **k):
+                    opened.append(images[0])
+                    return Enc(images[0])
+
+                def batch_decode(self, ids, **k):
+                    return ["invented caption"]
+
+            class Net:
+                device = "cpu"
+
+                def generate(self, input_ids, **k):
+                    assert k == {"max_new_tokens": 160, "do_sample": False}, k
+                    n = names[len(opened) - 1]
+                    return torch.cat([input_ids, torch.tensor([seq[n]])], 1)
+            ev.load_model = lambda args: (Net(), Proc())  # set first: nothing below may load a real model
+            os.environ.pop("HF_HUB_OFFLINE", None)
+            _raises(lambda: b1.run_evaluate(_b1_args(d, names), ev=ev), "HF_HUB_OFFLINE")
+            os.environ["HF_HUB_OFFLINE"] = "1"
+            assert not (d / "o" / "a.ids.json").exists() and not opened
+            with contextlib.redirect_stdout(io.StringIO()):
+                assert b1.run_evaluate(_b1_args(d, names), ev=ev) == 0
+            a = json.loads((d / "o" / "a.ids.json").read_text())
+            assert a["ids"] == seq and all(a["nonempty"].values()) and len(opened) == 5
+            assert (d / "o" / "ktvic" / "images").resolve() == d.resolve()
+            _raises(lambda: b1.run_evaluate(_b1_args(d, names), ev=ev), "exists")
+            decode.load_student = lambda snap, adapter: seen.append(adapter) or (None, None, {})
+            seen, sizes = [], []
+            decode.make_generate = lambda m, p, prompt: seen.append(prompt) or (
+                lambda ims: sizes.append(len(ims)) or [(seq[names[len(sizes) - 1]], "invented caption", False)])
+            assert b1.run_decode(_b1_args(d, names)) == 0
+            assert seen == [None, decode.PROMPTS["vi"]] and sizes == [1] * 5
+            with contextlib.redirect_stdout(io.StringIO()):
+                assert b1.compare(d / "o") == 0
+            rec = json.loads((d / "o" / "b1cmp.json").read_text())
+            assert rec["all_equal"] and rec["n"] == 5 and "invented" not in json.dumps(rec)
+            assert rec["per_image"]["x0.png"]["sha256_evaluate"] == b1.ids_sha([11, 12, 3])
+            b = json.loads((d / "o" / "b.ids.json").read_text())
+            b["ids"]["x2.png"] = [13, 12, 4]
+            b["ids"]["x4.png"] = [15, 12]
+            (d / "o" / "b.ids.json").write_text(json.dumps(b))
+            with contextlib.redirect_stdout(io.StringIO()):
+                assert b1.compare(d / "o") == 2
+            per = json.loads((d / "o" / "b1cmp.json").read_text())["per_image"]
+            assert per["x2.png"]["first_diff"] == 2 and per["x4.png"]["first_diff"] == 2 and not per["x4.png"]["ids_equal"]
+            assert per["x4.png"]["n_tokens_decode"] == 2 and per["x0.png"]["first_diff"] is None
+            del b["ids"]["x1.png"]
+            (d / "o" / "b.ids.json").write_text(json.dumps(b))
+            _raises(lambda: b1.compare(d / "o"), "different images")
+        probe.explored = saved[0]
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            names = [f"x{k}.png" for k in range(5)]
+            for k, n in enumerate(names):
+                _png(d / n, k)
+            _raises(lambda: b1.run_decode(_b1_args(d, names)), "smoke images")
+    finally:
+        (probe.explored, decode.load_student, decode.make_generate, ev.KTVIC, ev.file_names, ev.load_model) = saved[:6]
+        if saved[6] is None:
+            os.environ.pop("HF_HUB_OFFLINE", None)
+        else:
+            os.environ["HF_HUB_OFFLINE"] = saved[6]
+
+
+def test_cc532_same_image_reference_is_b1_row0():
+    """CC-532 N1: same_image_b5_equal compares the five copies with image 0's batch-1 ids, not with each other and not
+    with batch-5 row 0; both cases exit 0 (recorded only)."""
+    g, orig = globals(), _fake_student_gen
+
+    def fake(case):
+        base = orig("ok")
+
+        def gen(images):
+            out = base(images)
+            if len(images) == 5 and all(im is images[0] for im in images):  # the batch of five copies
+                return [([11, 66, 9], c, h) for _i, c, h in out] if case == "copies" else out
+            if len(images) == 5 and case == "row0":
+                out[0] = ([10, 55, 9],) + out[0][1:]
+            return out
+        return gen
+    try:
+        g["_fake_student_gen"] = fake
+        rc, rec, _line = _smoke_student("copies")
+        assert rc == 0 and rec["same_image_b5_equal"] is False and rec["token_equal_b5"], rec
+        rc, rec, _line = _smoke_student("row0")
+        assert rc == 0 and rec["same_image_b5_equal"] is True and rec["token_equal_b5"] is False, rec
+        assert rec["b5_first_diff"] == [1, None, None, None, None] and rec["b5_n_diff"] == 1, rec
+    finally:
+        g["_fake_student_gen"] = orig
+
+
+def test_cc535_g3_record_gaps():
+    """CC-535 (judge mutants J02, J03, J05, J08, J09, J12, J16, J17, J24) and ERRATUM_O31_8 E8-2: each arm's own
+    training record; the end stamp; a failed trainer's rc; the clock's cap; equal-length id lists that differ; the
+    pinned lists; process A's settings; smoke8's custody."""
+    g3, b1 = _launcher("g3"), _launcher("b1cmp")
+    rows = (REPO / "data/lb/sets/ktvic_test.tsv").read_bytes().splitlines(keepends=True)
+    assert len(rows) == 558 and hashlib.sha256(b"".join(rows[:50])).hexdigest() == g3.PARITY50
+    assert (b1.MAX_NEW, b1.MAX_VISION) == (decode.SETTINGS["max_new_tokens"], decode.SETTINGS["max_pixels"] // decode.P)
+    saved = decode.load_student, decode.make_generate
+    try:
+        decode.load_student = decode.make_generate = None  # nothing below may load or run a model
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            root = d / "G3"
+            _g3_clock(root)
+            for arm, blob in (("S1", b"invented adapter one"), ("S2", b"invented adapter two")):
+                (d / arm).mkdir()
+                (d / arm / "adapter_model.safetensors").write_bytes(blob)
+                (root / f"train_{arm}.json").write_text(json.dumps({"rc": 0, "global_step_equals_n_steps": True,
+                                                                    "adapter_sha256": hashlib.sha256(blob).hexdigest()}))
+            g3.trained_adapter(root, "S2", d / "S2")
+            _raises(lambda: g3.trained_adapter(root, "S2", d / "S1"), "not the one G3 trained for S2")
+            q13 = root / "Q13" / "parity.json"
+            q13.parent.mkdir()
+            q13.write_text(json.dumps({"batch": 1, "mismatches": {"S0": "image set"}}))
+            tsv = _g3_decode_fixture(d / "k", 3)
+            g3.TIER1 = g3.TIER1 | {hashlib.sha256(tsv.read_bytes()).hexdigest()}
+            argv = ["decode", "--root", str(root), "--", "--system", "A-1", "--adapter", str(d / "S2"), "--snapshot",
+                    str(d), "--items", str(tsv), "--images", str(d / "k/img"), "--parity-record", str(q13), "--lang",
+                    "vi", "--batch", "1", "--out", str(d / "A1_ktvic")]
+            _raises(lambda: g3.main(argv), "no complete G3 training record for A-1")
+            t231 = d / "t231.tsv"
+            t231.write_text("".join(f"{k}\tf{k}.png\t{k:064d}\n" for k in range(231)))
+            _raises(lambda: g3.main(argv[:5] + ["S0"] + argv[8:11] + [str(t231)] + argv[12:]),
+                    "pinned KTVIC test 558 or UIT-ViIC test 231")
+            assert g3.main(["end", "--root", str(root)]) == 0
+            end = json.loads((root / "end.json").read_text())
+            assert end["stopped"] is False and end["t0"] == json.loads((root / "launch.json").read_text())["t0"]
+            assert 0 <= end["wall_h"] < 0.1
+            _raises(lambda: g3.main(["end", "--root", str(root)]), "end.json exists")
+            r2 = d / "G3b"
+            _g3_clock(r2)
+            (r2 / "STOP.json").write_text("{}")
+            assert g3.main(["end", "--root", str(r2)]) == 0
+            assert json.loads((r2 / "end.json").read_text())["stopped"] is True
+            (r2 / "launch.json").write_text(json.dumps({"t0": time.time(), "job": "G3", "cap_h": 21.0}))
+            _raises(lambda: g3.clock_t0(r2), "not G3's clock")
+            o = d / "b1"
+            o.mkdir()
+            for t, ids in (("a", [5, 6, 7]), ("b", [5, 9, 7])):
+                (o / f"{t}.ids.json").write_text(json.dumps({"ids": {"x0.png": ids}, "nonempty": {"x0.png": True}}))
+            with contextlib.redirect_stdout(io.StringIO()):
+                assert b1.compare(o) == 2
+            per = json.loads((o / "b1cmp.json").read_text())["per_image"]["x0.png"]
+            assert per["ids_equal"] is False and per["first_diff"] == 1
+            names = [f"x{k}.png" for k in range(5)]
+            for k, n in enumerate(names):
+                _png(d / n, k)
+            _raises(lambda: g3.main(["smoke8", "--snapshot", str(d), "--images", str(d), "--names", *names, "--out",
+                                     str(d / "s8")]), "smoke images")
+    finally:
+        decode.load_student, decode.make_generate = saved
+    orig = train.launch
+    try:
+        def failing(cfg):
+            _fake_launch([])(cfg)
+            return 1
+        train.launch = failing
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            kp, ksha, _k = _g3_stores(d)
+            _g3_clock(d / "G3")
+            with contextlib.redirect_stdout(io.StringIO()):
+                assert g3.main(["train", "--root", str(d / "G3"), "--k0", str(kp), "--k0-sha", ksha, "--store-dir",
+                                str(d / "st"), "--arm", "S1", "--out", str(d / "o")]) == 1
+            assert json.loads((d / "G3" / "train_S1.json").read_text())["rc"] == 1
+    finally:
+        train.launch = orig
+
+
 def test_zz_import_closure_pinned():
     """W2: runs last; every repo file loaded by the suite (incl. run_k0 through the real builder and person_uncap)
     is in REUSED, so repo() sha-checks it."""

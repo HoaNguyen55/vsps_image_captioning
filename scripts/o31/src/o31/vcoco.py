@@ -15,7 +15,7 @@ import json
 import time
 from pathlib import Path
 
-from . import extract, probe, repo
+from . import REUSED, extract, probe, repo
 from .verify import qkey
 
 JOB = "G3v"
@@ -70,6 +70,24 @@ def uit_test_shas() -> set:
     root = repo()
     ex = json.loads((root / "manuscript/prereg/2026-10-21_dev_pools/exclusion.json").read_text(encoding="utf-8"))
     return set(ex["image_sha256"]["uitviic_test"])
+
+
+def check_items_file(path: Path) -> None:
+    """CC-530 W5 (O8): G3's S0 decode list is the pinned data/lb/sets/uitviic_test.tsv, byte for byte."""
+    if hashlib.sha256(Path(path).read_bytes()).hexdigest() != REUSED["data/lb/sets/uitviic_test.tsv"]:
+        raise SystemExit("REFUSED --items is not the pinned data/lb/sets/uitviic_test.tsv")
+
+
+def write_pa(root: Path, rec: dict, units: list) -> None:
+    """CC-530 W4: pa_inputs.json and pa_units.json (image ids and class names only) are written by the first family
+    process; the second must find the same bytes."""
+    for name, obj in (("pa_inputs.json", rec), ("pa_units.json", units)):
+        path, text = Path(root) / name, json.dumps(obj) + "\n"
+        if path.exists():
+            if path.read_text(encoding="utf-8") != text:
+                raise SystemExit(f"REFUSED {name} exists with other bytes")
+            continue
+        path.write_text(text, encoding="utf-8")
 
 
 def clock(root: Path) -> float:
