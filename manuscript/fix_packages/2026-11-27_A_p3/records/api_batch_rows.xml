@@ -1,0 +1,153 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/MRgmvBhVHsc2cdbX0wsWjufKwEk</id>
+  <title>arXiv Query: search_query=&amp;id_list=2611.04099,2611.23179,2611.25814,2609.01888,2504.15707,2406.12663,2404.00145&amp;start=0&amp;max_results=10</title>
+  <updated>2026-11-26T20:41:43Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=&amp;start=0&amp;max_results=10&amp;id_list=2611.04099,2611.23179,2611.25814,2609.01888,2504.15707,2406.12663,2404.00145" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>10</opensearch:itemsPerPage>
+  <opensearch:totalResults>7</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2611.23179v1</id>
+    <title>Say Less, Hallucinate Less? Diagnosing and Restoring Object Coverage in Preference-Optimized Vision-Language Models</title>
+    <updated>2026-11-17T18:24:58Z</updated>
+    <link href="https://arxiv.org/abs/2611.23179v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2611.23179v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Preference optimization (PO) is the standard way to reduce object hallucination in large vision-language models. We find that four public PO checkpoints of LLaVA-1.5-7B also lower object coverage. They name fewer object categories, and their lower hallucination rates bring no significant gain in set-level object F1 on CHAIR. We therefore ask how much of the PO gain the base model can reproduce by stopping earlier. A positive end-of-sequence (EOS) logit bias lets the base model reach the recall of each PO model, and this early stopping alone reproduces 58 to 86 percent of the CHAIRi gain of three checkpoints on two disjoint COCO sets. Writing longer does not bring the lost categories back. Under greedy decoding, a negative EOS bias recovers only 2 to 9 percent of the lost CHAIR recall of these checkpoints, and 94 to 96 percent of the added object mentions repeat categories already named. On CHAIR, the base caption of the same image still names about half of the missed object categories. We therefore propose base-guided object-category restoration, which appends high-confidence base-only categories to the PO caption without training. With thresholds fixed on a development set, it brings three checkpoints within one point of the base recall on a held-out COCO set with a lower distinct-object hallucination rate than the base model. Against the recall-matched base stopping curve, its gain holds for RLAIF-V near the base recall and for RLAIF-V and CHAIR-DPO at an intermediate recall. We will release the code of the recall-controlled evaluation.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-11-17T18:24:58Z</published>
+    <arxiv:comment>18 pages, 6 figures, 19 tables. Main text and appendices</arxiv:comment>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Hansang Lee</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2406.12663v1</id>
+    <title>Do More Details Always Introduce More Hallucinations in LVLM-based Image Captioning?</title>
+    <updated>2024-06-18T14:33:56Z</updated>
+    <link href="https://arxiv.org/abs/2406.12663v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2406.12663v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Large Vision-Language Models (LVLMs) excel in integrating visual and linguistic contexts to produce detailed content, facilitating applications such as image captioning. However, using LVLMs to generate descriptions often faces the challenge of object hallucination (OH), where the output text misrepresents actual objects in the input image. While previous studies attribute the occurrence of OH to the inclusion of more details, our study finds technical flaws in existing metrics, leading to unreliable evaluations of models and conclusions about OH. This has sparked a debate on the question: Do more details always introduce more hallucinations in LVLM-based image captioning?
+  In this paper, we address this debate by proposing a novel decoding strategy, Differentiated Beam Decoding (DBD), along with a reliable new set of evaluation metrics: CLIP-Precision, CLIP-Recall, and CLIP-F1. DBD decodes the wealth of information hidden in visual input into distinct language representations called unit facts in parallel. This decoding is achieved via a well-designed differential score that guides the parallel search and candidate screening. The selected unit facts are then aggregated to generate the final caption. Our proposed metrics evaluate the comprehensiveness and accuracy of image captions by comparing the embedding groups of ground-truth image regions and generated text partitions. Extensive experiments on the Visual Genome dataset validate the effectiveness of our approach, demonstrating that it produces detailed descriptions while maintaining low hallucination levels.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2024-06-18T14:33:56Z</published>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Mingqian Feng</name>
+    </author>
+    <author>
+      <name>Yunlong Tang</name>
+    </author>
+    <author>
+      <name>Zeliang Zhang</name>
+    </author>
+    <author>
+      <name>Chenliang Xu</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2504.15707v1</id>
+    <title>RePOPE: Impact of Annotation Errors on the POPE Benchmark</title>
+    <updated>2025-04-22T08:47:59Z</updated>
+    <link href="https://arxiv.org/abs/2504.15707v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2504.15707v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Since data annotation is costly, benchmark datasets often incorporate labels from established image datasets. In this work, we assess the impact of label errors in MSCOCO on the frequently used object hallucination benchmark POPE. We re-annotate the benchmark images and identify an imbalance in annotation errors across different subsets. Evaluating multiple models on the revised labels, which we denote as RePOPE, we observe notable shifts in model rankings, highlighting the impact of label quality. Code and data are available at https://github.com/YanNeu/RePOPE .</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2025-04-22T08:47:59Z</published>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Yannic Neuhaus</name>
+    </author>
+    <author>
+      <name>Matthias Hein</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2404.00145v1</id>
+    <title>Verifying the Selected Completely at Random Assumption in Positive-Unlabeled Learning</title>
+    <updated>2024-03-29T20:36:58Z</updated>
+    <link href="https://arxiv.org/abs/2404.00145v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2404.00145v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>The goal of positive-unlabeled (PU) learning is to train a binary classifier on the basis of training data containing positive and unlabeled instances, where unlabeled observations can belong either to the positive class or to the negative class. Modeling PU data requires certain assumptions on the labeling mechanism that describes which positive observations are assigned a label. The simplest assumption, considered in early works, is SCAR (Selected Completely at Random Assumption), according to which the propensity score function, defined as the probability of assigning a label to a positive observation, is constant. On the other hand, a much more realistic assumption is SAR (Selected at Random), which states that the propensity function solely depends on the observed feature vector. SCAR-based algorithms are much simpler and computationally much faster compared to SAR-based algorithms, which usually require challenging estimation of the propensity score. In this work, we propose a relatively simple and computationally fast test that can be used to determine whether the observed data meet the SCAR assumption. Our test is based on generating artificial labels conforming to the SCAR case, which in turn allows to mimic the distribution of the test statistic under the null hypothesis of SCAR. We justify our method theoretically. In experiments, we demonstrate that the test successfully detects various deviations from SCAR scenario and at the same time it is possible to effectively control the type I error. The proposed test can be recommended as a pre-processing step to decide which final PU algorithm to choose in cases when nature of labeling mechanism is not known.</summary>
+    <category term="stat.ML" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2024-03-29T20:36:58Z</published>
+    <arxiv:primary_category term="stat.ML"/>
+    <author>
+      <name>Paweł Teisseyre</name>
+    </author>
+    <author>
+      <name>Konrad Furmańczyk</name>
+    </author>
+    <author>
+      <name>Jan Mielniczuk</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2611.25814v1</id>
+    <title>What Does Anti-Hallucination Training Buy? Saying Less, Cheap Pruning, and the Rest</title>
+    <updated>2026-11-19T09:34:18Z</updated>
+    <link href="https://arxiv.org/abs/2611.25814v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2611.25814v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Preference training is the standard recipe for reducing object hallucination in vision-language models, and each new method reports a lower CHAIR score. We ask what that reduction consists of. Every trained system is compared with its base model's caption truncated to the same object recall, which removes the part of the gain that comes from saying less; the remainder is compared with what a deliberately weak, frozen, eleven-feature post-hoc probe fitted on 500 annotated images can reproduce. All criteria were specified in the analysis code and frozen before the outputs they judge existed. For eight public methods on LLaVA-1.5-7B, the probe reproduces at least two thirds of what training removes beyond saying less for 7 of 8 methods on COCO, 8 of 8 on AMBER and 6 of 8 on Object HalBench, with RLAIF-V the consistent exception; a later public method released for both LLaVA-1.5 and Qwen2.5-VL (SENTINEL) meets the same bar on both. On our own DPO checkpoints the accounting holds on Qwen2.5-VL but fails on InternVL2.5 on COCO (2 of 4 training designs). At matched recall, the base model plus the probe beats truncation for 8 of 9 LLaVA-1.5 systems on COCO and 9 of 9 on AMBER, on the two newer backbones, and when realized as actual sentence deletion. The same measure prices training signals: DPO on the model's own samples labelled by the probe or by an object-level CLIP score recovers 0.70 and 0.87 of the beyond-brevity gain of ground-truth-labelled DPO on Qwen2.5-VL (the probe 0.73 on InternVL2.5), both beat length-matched random labels, and CLIP labels buy more than probe labels on COCO. Human judgements show that the sentences the probe deletes are wrong more often than those truncation would delete; a human check of the CHAIR evaluator's precision falls below our pre-set bar, which we report as a limitation.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-11-19T09:34:18Z</published>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Lingkai Bu</name>
+    </author>
+    <author>
+      <name>Qian Gao</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2609.01888v1</id>
+    <title>Does Playing it Safe Count as Faithfulness? Reassessing LVLM Hallucination Mitigation Methods</title>
+    <updated>2026-09-01T21:34:31Z</updated>
+    <link href="https://arxiv.org/abs/2609.01888v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2609.01888v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Recent inference-time hallucination mitigation methods for large vision-language models (LVLMs) report strong gains on hallucination benchmarks. However, it remains unclear whether lower hallucination scores reflect improved multimodal grounding or more conservative generation. We evaluate six mitigation methods across three LVLMs and four benchmarks, including hallucination-focused evaluation and the diverse capability benchmark MMStar. Our analysis reveals two consistent patterns. First, hallucination reduction is often coupled with reduced informativeness: methods that lower hallucination rates also reduce object recall, visual coverage, or response detailedness. Second, improvements on hallucination benchmarks do not reliably transfer to broader multimodal capabilities, with methods showing inconsistent or degraded performance on fine-grained perception and reasoning tasks. Our findings suggest that current evaluation protocols may overestimate progress by rewarding conservative generation. We argue that hallucination mitigation should be evaluated as a faithfulness--informativeness--capability trade-off rather than through hallucination scores alone.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-09-01T21:34:31Z</published>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Mehrdad Fazli</name>
+    </author>
+    <author>
+      <name>Sina Mansouri</name>
+    </author>
+    <author>
+      <name>Mohit Marvania</name>
+    </author>
+    <author>
+      <name>Ziwei Zhu</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2611.04099v2</id>
+    <title>When Model Rankings Move Without Model Change: A Registered Audit of Evaluation Contracts in Neural Prediction Pipelines</title>
+    <updated>2026-11-23T00:37:17Z</updated>
+    <link href="https://arxiv.org/abs/2611.04099v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2611.04099v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Evaluation reports cite sliced differences, most prominently the intra-inter gap in document-level relation extraction (DocRE), as capability evidence. Such gap readings are joint properties of models and evaluation contracts: scoring function, gold version, threshold, output format, and prompt language. With predictions frozen, switching only the gold reverses a method ordering (+0.0363, CI excluding zero; retrained stand-ins), leaving it tie-level. The flip survives Holm correction (exploratory tier); ten of thirteen flips share one contrast (fixed vs decoded threshold). Rename-only revisions cannot move a reading (Delta = 0); re-annotation moves it +0.862 UD points. We formalize this as an evaluation leverage account centered on a rank-flip condition. Constructively, the audited evaluation reading (AER; post-freeze) aggregates a comparison over declared contracts, declares ties when they disagree, prescribes seeds, and filters unverifiable settings. On WMT19 it is indistinguishable from the best single contract at the exploratory, convention-stable margin epsilon = 0.10 (chosen post-freeze); its tie declarations cover every contract-induced flip (14/14), at a priced false-tie cost (66.1%/88.0% of declared ties; single contracts: 58.7-71% de-en, 86-91% zh-en). Coverage drops to 73% held out and 3/13 on the denser DocRE registry (declare-tie-if-any-flip: 89%): the guarantee is grid-specific. Evidence spans DocRE, HacRED, a UD probe, released gold revisions, and a replication. Failed preregistered predictions are retained as boundaries. A 5% violation gate bounds survivor-selection bias. We release EvalLever, a registered audit workflow (147 amendments, tiered status). On a three-judge WMT19 grid its ensemble suppresses part of the sign instability (13-15 to 9; one preregistered criterion fails).</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-11-03T00:17:48Z</published>
+    <arxiv:comment>29 pages, 7 figures, 5 tables, supplementary material (19 pages). Evidence bundle: github.com/lutttw/evallever (DOI 10.5281/zenodo.24442304)</arxiv:comment>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Hao Lu</name>
+    </author>
+    <author>
+      <name>Weixing Zhu</name>
+    </author>
+    <author>
+      <name>Ruiyang Li</name>
+    </author>
+  </entry>
+</feed>

@@ -1,0 +1,65 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/nLvqGHm3fTpYbUvAFch3AAkrRpU</id>
+  <title>arXiv Query: search_query=&amp;id_list=2611.23179,2611.25814,2611.04099&amp;start=0&amp;max_results=5</title>
+  <updated>2026-11-25T20:02:01Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=&amp;start=0&amp;max_results=5&amp;id_list=2611.23179,2611.25814,2611.04099" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>5</opensearch:itemsPerPage>
+  <opensearch:totalResults>3</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2611.23179v1</id>
+    <title>Say Less, Hallucinate Less? Diagnosing and Restoring Object Coverage in Preference-Optimized Vision-Language Models</title>
+    <updated>2026-11-17T18:24:58Z</updated>
+    <link href="https://arxiv.org/abs/2611.23179v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2611.23179v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Preference optimization (PO) is the standard way to reduce object hallucination in large vision-language models. We find that four public PO checkpoints of LLaVA-1.5-7B also lower object coverage. They name fewer object categories, and their lower hallucination rates bring no significant gain in set-level object F1 on CHAIR. We therefore ask how much of the PO gain the base model can reproduce by stopping earlier. A positive end-of-sequence (EOS) logit bias lets the base model reach the recall of each PO model, and this early stopping alone reproduces 58 to 86 percent of the CHAIRi gain of three checkpoints on two disjoint COCO sets. Writing longer does not bring the lost categories back. Under greedy decoding, a negative EOS bias recovers only 2 to 9 percent of the lost CHAIR recall of these checkpoints, and 94 to 96 percent of the added object mentions repeat categories already named. On CHAIR, the base caption of the same image still names about half of the missed object categories. We therefore propose base-guided object-category restoration, which appends high-confidence base-only categories to the PO caption without training. With thresholds fixed on a development set, it brings three checkpoints within one point of the base recall on a held-out COCO set with a lower distinct-object hallucination rate than the base model. Against the recall-matched base stopping curve, its gain holds for RLAIF-V near the base recall and for RLAIF-V and CHAIR-DPO at an intermediate recall. We will release the code of the recall-controlled evaluation.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-11-17T18:24:58Z</published>
+    <arxiv:comment>18 pages, 6 figures, 19 tables. Main text and appendices</arxiv:comment>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Hansang Lee</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2611.25814v1</id>
+    <title>What Does Anti-Hallucination Training Buy? Saying Less, Cheap Pruning, and the Rest</title>
+    <updated>2026-11-19T09:34:18Z</updated>
+    <link href="https://arxiv.org/abs/2611.25814v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2611.25814v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Preference training is the standard recipe for reducing object hallucination in vision-language models, and each new method reports a lower CHAIR score. We ask what that reduction consists of. Every trained system is compared with its base model's caption truncated to the same object recall, which removes the part of the gain that comes from saying less; the remainder is compared with what a deliberately weak, frozen, eleven-feature post-hoc probe fitted on 500 annotated images can reproduce. All criteria were specified in the analysis code and frozen before the outputs they judge existed. For eight public methods on LLaVA-1.5-7B, the probe reproduces at least two thirds of what training removes beyond saying less for 7 of 8 methods on COCO, 8 of 8 on AMBER and 6 of 8 on Object HalBench, with RLAIF-V the consistent exception; a later public method released for both LLaVA-1.5 and Qwen2.5-VL (SENTINEL) meets the same bar on both. On our own DPO checkpoints the accounting holds on Qwen2.5-VL but fails on InternVL2.5 on COCO (2 of 4 training designs). At matched recall, the base model plus the probe beats truncation for 8 of 9 LLaVA-1.5 systems on COCO and 9 of 9 on AMBER, on the two newer backbones, and when realized as actual sentence deletion. The same measure prices training signals: DPO on the model's own samples labelled by the probe or by an object-level CLIP score recovers 0.70 and 0.87 of the beyond-brevity gain of ground-truth-labelled DPO on Qwen2.5-VL (the probe 0.73 on InternVL2.5), both beat length-matched random labels, and CLIP labels buy more than probe labels on COCO. Human judgements show that the sentences the probe deletes are wrong more often than those truncation would delete; a human check of the CHAIR evaluator's precision falls below our pre-set bar, which we report as a limitation.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-11-19T09:34:18Z</published>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Lingkai Bu</name>
+    </author>
+    <author>
+      <name>Qian Gao</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2611.04099v2</id>
+    <title>When Model Rankings Move Without Model Change: A Registered Audit of Evaluation Contracts in Neural Prediction Pipelines</title>
+    <updated>2026-11-23T00:37:17Z</updated>
+    <link href="https://arxiv.org/abs/2611.04099v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2611.04099v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Evaluation reports cite sliced differences, most prominently the intra-inter gap in document-level relation extraction (DocRE), as capability evidence. Such gap readings are joint properties of models and evaluation contracts: scoring function, gold version, threshold, output format, and prompt language. With predictions frozen, switching only the gold reverses a method ordering (+0.0363, CI excluding zero; retrained stand-ins), leaving it tie-level. The flip survives Holm correction (exploratory tier); ten of thirteen flips share one contrast (fixed vs decoded threshold). Rename-only revisions cannot move a reading (Delta = 0); re-annotation moves it +0.862 UD points. We formalize this as an evaluation leverage account centered on a rank-flip condition. Constructively, the audited evaluation reading (AER; post-freeze) aggregates a comparison over declared contracts, declares ties when they disagree, prescribes seeds, and filters unverifiable settings. On WMT19 it is indistinguishable from the best single contract at the exploratory, convention-stable margin epsilon = 0.10 (chosen post-freeze); its tie declarations cover every contract-induced flip (14/14), at a priced false-tie cost (66.1%/88.0% of declared ties; single contracts: 58.7-71% de-en, 86-91% zh-en). Coverage drops to 73% held out and 3/13 on the denser DocRE registry (declare-tie-if-any-flip: 89%): the guarantee is grid-specific. Evidence spans DocRE, HacRED, a UD probe, released gold revisions, and a replication. Failed preregistered predictions are retained as boundaries. A 5% violation gate bounds survivor-selection bias. We release EvalLever, a registered audit workflow (147 amendments, tiered status). On a three-judge WMT19 grid its ensemble suppresses part of the sign instability (13-15 to 9; one preregistered criterion fails).</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-11-03T00:17:48Z</published>
+    <arxiv:comment>29 pages, 7 figures, 5 tables, supplementary material (19 pages). Evidence bundle: github.com/lutttw/evallever (DOI 10.5281/zenodo.24442304)</arxiv:comment>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Hao Lu</name>
+    </author>
+    <author>
+      <name>Weixing Zhu</name>
+    </author>
+    <author>
+      <name>Ruiyang Li</name>
+    </author>
+  </entry>
+</feed>

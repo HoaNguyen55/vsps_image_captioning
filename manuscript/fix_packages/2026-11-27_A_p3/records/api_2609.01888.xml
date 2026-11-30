@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/0VuuZrEIoCQLyAvg8Ec/UykWNu0</id>
+  <title>arXiv Query: search_query=&amp;id_list=2609.01888&amp;start=0&amp;max_results=10</title>
+  <updated>2026-11-26T20:33:33Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=&amp;start=0&amp;max_results=10&amp;id_list=2609.01888" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>10</opensearch:itemsPerPage>
+  <opensearch:totalResults>1</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2609.01888v1</id>
+    <title>Does Playing it Safe Count as Faithfulness? Reassessing LVLM Hallucination Mitigation Methods</title>
+    <updated>2026-09-01T21:34:31Z</updated>
+    <link href="https://arxiv.org/abs/2609.01888v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2609.01888v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Recent inference-time hallucination mitigation methods for large vision-language models (LVLMs) report strong gains on hallucination benchmarks. However, it remains unclear whether lower hallucination scores reflect improved multimodal grounding or more conservative generation. We evaluate six mitigation methods across three LVLMs and four benchmarks, including hallucination-focused evaluation and the diverse capability benchmark MMStar. Our analysis reveals two consistent patterns. First, hallucination reduction is often coupled with reduced informativeness: methods that lower hallucination rates also reduce object recall, visual coverage, or response detailedness. Second, improvements on hallucination benchmarks do not reliably transfer to broader multimodal capabilities, with methods showing inconsistent or degraded performance on fine-grained perception and reasoning tasks. Our findings suggest that current evaluation protocols may overestimate progress by rewarding conservative generation. We argue that hallucination mitigation should be evaluated as a faithfulness--informativeness--capability trade-off rather than through hallucination scores alone.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-09-01T21:34:31Z</published>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Mehrdad Fazli</name>
+    </author>
+    <author>
+      <name>Sina Mansouri</name>
+    </author>
+    <author>
+      <name>Mohit Marvania</name>
+    </author>
+    <author>
+      <name>Ziwei Zhu</name>
+    </author>
+  </entry>
+</feed>
