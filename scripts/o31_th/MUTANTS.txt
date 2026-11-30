@@ -1,0 +1,65 @@
+TH T1-only mutants, ruling CC-561 expected tree, 2026-11-30T08:16:12Z, laptop, same interpreter, O31_TREE 952c9362 (the 4b82aae0 run gives the same 52 kills); killed = at least one FAIL (AssertionError) line; CRASH-ONLY counts as not killed
+killed     K01 strata edge 0.50 -> 0.55  ['test_03_strata_edges_straddle_and_tie']
+killed     K02 strata edge 0.80 -> 0.75  ['test_03_strata_edges_straddle_and_tie']
+killed     K03 straddle class to the higher-frequency stratum  ['test_03_strata_edges_straddle_and_tie']
+killed     K04 pool taken before person_uncap  ['test_t1_end_to_end_supported_values']
+killed     K05 records not resampled  ['test_08_undefined_replicates_rule']
+killed     K06 TH written as family T  ['test_09_holm_within_th']
+killed     K07 output written into the k0 record folder  ['test_t1_end_to_end_supported_values']
+killed     K08 output named as a registered record (k1.json)  ['test_t1_end_to_end_supported_values']
+killed     K09 floor 200 -> 199  ['test_floor_200_and_order_of_causes']
+killed     K10 floor 200 -> 201  ['test_08_undefined_replicates_rule']
+killed     R01 k0 sha not checked  ['test_refusals_write_nothing']
+killed     R02 rebuilt store sha not compared  ['test_01_reproduction_check_per_arm']
+killed     R03 sft.jsonl file sha not compared  ['test_01_reproduction_check_per_arm']
+killed     R04 OP* null read as the floor cause  ['test_op_star_null_is_not_assessable']
+killed     R05 OP* rule dropped in the status rule  ['test_floor_200_and_order_of_causes']
+killed     R06 undefined limit 10 % -> 20 %  ['test_08_undefined_replicates_rule']
+killed     R07 undefined limit inclusive  ['test_08_undefined_replicates_rule']
+killed     R08 driver ignores undefined replicates  ['test_driver_applies_the_undefined_rule']
+killed     R09 tie by class name, not lexicon order  ['test_03_strata_edges_straddle_and_tie']
+killed     R10 V = not_rejected stage  ['test_pools_after_uncap_and_supported_stage']
+killed     R11 psi = mean of per-record ratios  ['test_stage_ratio_is_ratio_of_sums']
+killed     R12 Holm over T1 alone  ['test_09_holm_within_th']
+killed     R13 NOT ASSESSABLE T1 enters with p = 0  ['test_09_holm_within_th']
+killed     R14 seed changed  ['test_boot_resamples_records_with_shared_draws']
+killed     R15 B changed  ['test_08_undefined_replicates_rule']
+killed     R16 SUPPORTED at lower bound = 0  ['test_truth_table_of_readings']
+killed     R17 REFUTED at upper bound = 0  ['test_truth_table_of_readings']
+killed     R18 read not refused  ['test_theta_and_read_refuse_with_fixed_line']
+killed     R19 output overwritable  ['test_writer_plain_types_nan_inf_once_0444']
+killed     R20 output mode 0644  ['test_writer_plain_types_nan_inf_once_0444']
+killed     R21 table shas not checked  ['test_refusals_write_nothing']
+killed     R22 record counts not checked  ['test_refusals_write_nothing']
+killed     R23 exclude sha not checked  ['test_refusals_write_nothing']
+killed     R24 S2 built on the recorded statuses  ['test_t1_end_to_end_supported_values']
+killed     R25 S2 built with B = 9  ['test_t1_end_to_end_supported_values']
+killed     R26 run_k0 FAULTs not refused  ['test_fault_like_run_k0_and_store_name']
+killed     R27 delta psi rare - freq  ['test_t1_end_to_end_supported_values']
+killed     R28 NaN written as NaN  ['test_writer_plain_types_nan_inf_once_0444']
+killed     R29 numpy scalar not converted  ['test_writer_plain_types_nan_inf_once_0444']
+killed     R30 store name not checked  ['test_fault_like_run_k0_and_store_name']
+killed     R31 existing --out accepted  ['test_refusals_write_nothing']
+killed     R32 tree SHA256SUMS pin dropped  ['test_loader_refuses_a_changed_tree']
+killed     R33 tree file shas not checked  ['test_loader_refuses_a_changed_tree']
+killed     R34 independent draws per arm  ['test_boot_resamples_records_with_shared_draws']
+killed     R35 S1 row carries a p-value  ['test_t1_end_to_end_supported_values']
+killed     R37 reading taken from the S1 interval  ['test_driver_reading_from_the_s2_interval']
+killed     R38 lower and upper bound swapped  ['test_driver_reading_from_the_s2_interval']
+killed     R39 gold intersection dropped from the stage columns  ['test_judge_gold_intersection_empty_records_and_inputs']
+killed     R40 T1 floor read at S1  ['test_judge_floor_is_read_at_s2_only']
+killed     R41 records digest over names only  ['test_judge_gold_intersection_empty_records_and_inputs']
+killed     R42 code closure not recorded  ['test_judge_gold_intersection_empty_records_and_inputs']
+killed     R36 S2 not the primary arm  ['test_t1_end_to_end_supported_values']
+52/52 killed; not killed []
+
+Note on R28 and R29: the registered requirement is that the writer cannot fail on NaN, infinities or numpy types; the writer test turns ANY exception of write_once into an AssertionError ("writer failed: ..."). These two mutants make the writer raise (ValueError from allow_nan=False; TypeError for a numpy scalar), so their kill is a crash relabelled as a wrong outcome by that requirement. The code ruling may count them as crash-only.
+
+Equivalent mutants (not run), with reasons:
+E1 gold G_i from the uncapped records instead of the raw records: person_uncap edits proposition text_vi, status, backoff, subject and entity fields only, never reference_captions (scripts/person_uncap.py main, read), so G_i is identical.
+E2 dropping the image_id alignment check between uncapped and raw records: store.uncap writes and reads the records by index (0000000.json ...) and returns them in input order, so the check cannot fire on any input store.uncap accepts.
+E3 dropping o31.no_forbidden(): no module of the call path imports the parked E2b code; the guard cannot fire on this package's imports.
+E4 dropping the o31.__file__ place check: o31 is inserted at sys.path[0] from O31_TREE before its first import in the driver process; the check fires only if another o31 was imported earlier in the same process, which no entry point here does.
+E5 dropping the zero-denominator check (den_ok True): S2 then has no defined replicate, th.boot's filter drops it and the driver stops with an exception (seen: ValueError from th.boot on an empty arm set) before --out is created (crash, fail closed; nothing written). Same reading class as the TH-0 undefined rule it stands for (ruling CC-561, O6).
+R39-R42 added by ruling CC-561 (gold intersection, floor arm, records digest, code closure).
+Not mutated: o31.metrics (index_chunks, ci, p_null, holm), store, verify, gate, recall_funnel, chair: committed run code, imported unchanged after sha checks, mutated by the tree's own mutants.py.

@@ -1,0 +1,103 @@
+OPEN items of the TH T1-only package (ERRATUM_O31_TH TH-0, TH-1, TH-4, TH-6; ruling CC-560 ruling 3 (a)-(e); CC-556).
+Each item gives the place in the text, the readings, and the reading taken. Where the text was ambiguous, the more restrictive reading was taken.
+
+O1  File layout (TH-6 "Files", "Self-tests in scripts/o31/test_o31.py").
+    Reading A: th.py goes in scripts/o31/src/o31/, the driver is scripts/o31/th.py, and the tests go into test_o31.py.
+    Reading B: a separate folder, as the coordinator assigned: scripts/o31_th/ holding th.py, th_driver.py, test_th.py, th_mutants.py and run_th_tests.sh.
+    Taken: B. The committed tree (SHA256SUMS 952c9362, PROTECTED_071c8dc.sha256) stays byte-unchanged and is only imported, after sha checks.
+    This deviates from TH-6's file list, on top of CC-560's narrowing, and is for the code ruling to name.
+    The TH-6 hygiene items (the tree's SHA256SUMS gaining the new files, the host self-test count) are left to the ruling that decides where this folder is committed.
+
+O2  Where the family result goes (TH-6: `read` writes th_family.json).
+    `read` refuses (CC-560 3 (c)), so the family TH block (T1 p, T2 and T3 at p = 1, Holm-adjusted p, alpha 0.05) is written inside th_t1.json under "family_TH".
+    No th_family.json is written. The alternative is a second file written by t1. A single file was taken because it gives fewer outputs and one sha.
+
+O3  Bootstrap conventions (TH-0 fixes only "percentile 95 %", B = 10,000 and default_rng(20261130)).
+    The tree's own functions are used, imported from the sha-checked tree and not copied:
+    - metrics.index_chunks: the (B, n) index matrix, drawn in chunks of 500 rows from one generator;
+    - metrics.ci: sorted[int(0.025 nb)] and sorted[int(0.975 nb) - 1] over the nb defined replicates;
+    - metrics.p_null: one-sided p = (1 + #{rep <= 0} + #undefined) / (1 + B);
+    - metrics.holm.
+    The other reading of the p-value is #{rep <= 0} / B (no +1). The tree's W3 form was taken; it is the more conservative of the two.
+
+O4  One index matrix for S1 and S2 (TH-1: "unit: the record, drawn with replacement from R").
+    Both arms are drawn with the same index matrix, because both are indexed by the same records of R in the same order.
+    The S1 row is descriptive (TH-1 Disclosure). It gets the interval and n_undefined but no p, and it never enters the reading or the family.
+
+O5  A reproduction refusal for one arm (TH-0: "A refusal makes every TH reading that uses that arm NOT ASSESSABLE").
+    T1's primary reading uses only S2, so this is not ambiguous.
+    - An S2 refusal makes T1 NOT ASSESSABLE (p = 1 in TH).
+    - An S1 refusal blanks only the descriptive S1 row (it carries no numbers) and prints the fixed S1 line.
+    In both cases the driver exits 3, so that "the matter goes to a ruling".
+    The more restrictive reading (any refusal makes all of T1 NOT ASSESSABLE) was not taken, because it would change a registered reading rule. The ruling that reads an exit 3 can still decide otherwise.
+
+O6  A zero point denominator in the frequent or rare stratum at S2 (for example, a first class holding more than half of the gold mass leaves the frequent stratum empty) while the floor holds.
+    The text is silent. Taken: NOT ASSESSABLE (cause "zero point denominator"), with p = 1.
+
+O7  "If undefined replicates exceed 10 % of B": NOT ASSESSABLE iff n_undefined > 1,000 of 10,000.
+    Exactly 1,000 stays assessable ("exceed"). The interval is computed over the defined replicates, and the undefined ones count on the null side of p (O3).
+
+O8  Record loading (TH-0: "the --records folder minus the --exclude list").
+    gate.main loads the records inline: sorted *.json without a leading "_", minus the file names in --exclude. It is not a function of the run code, so th_driver.load_records repeats those lines.
+    Identity is bound by three checks, in this order:
+    1. k0.json's inputs.n_records, inputs.n_excluded and inputs.exclude_sha256;
+    2. the --table sha lists, which must equal inputs.tables per family and in order (as P1's --table arguments);
+    3. the reproduction check: the rebuilt store sha must equal the k0 sha and the sha of the store file.
+    k0.json holds no hash of the records themselves; the reproduction check is the binding check.
+
+O9  Gold G_i is taken from the raw records (gate.store_funnel receives the raw records).
+    person_uncap edits only proposition text, status, backoff and entity fields, never reference_captions (its code was read). So gold from the uncapped records would be identical; see the equivalent mutant E1.
+
+O10 Pools P_ai and V_ai are taken per arm from the records after store.uncap (TH-0), through recall_funnel.stage_texts(rec, ""): the "all_props" and "supported" stages.
+    The caption argument only feeds the unused sft_caption stage.
+    stage_texts reads p["verification"]["status"] of every proposition. A record without one would crash the driver, and so fail closed with no output.
+
+O11 Records that store.rebuild skips (fewer than one SUPPORTED proposition) stay in R_a for T1: TH-1 sums over i in R_a, not over store rows.
+
+O12 The "mid" stratum. psi_mid and its sums are reported as descriptive. The statistic uses only the frequent and rare strata (TH-1).
+
+O13 Lexicon L is list(rescap.vi.lexicon.NOUN_CLASSIFIER): 113 keys in key order, which also sets the tie order.
+    Classes in chair._NOT_OBJECTS are never returned by objects_in, so n_c = 0 and they fall in no stratum. A mention outside L is refused (ValueError, fail closed).
+
+O14 Store paths are <store-dir>/<store>/sft.jsonl. The store names come from the identity fields that TH-1 names: s1.store and decision.op_star.store.
+    A name that is not a plain folder name (contains "/" or "\", or is "." or "..") is refused.
+
+O15 k0.json fields: only those TH-1 names are kept (th_driver.k0_fields): inputs, s1.sft_sha256, s1.store, decision.op_star.op, .sft_sha256 and .store.
+    decision and decision.op_star are tested only for being null. pass, reason, R, P, states, uncap and every other field are never read into the result or printed.
+
+O16 S2 records follow run_k0's step exactly: verify.apply_states(rec, {f: table_f.get(file_name, {})}, families of op, tau_acc, tau_rej), then store.uncap, then store.rebuild(scaled=True).
+    run_k0's two FAULTs (a missing Q+ score; a no-Q+ proposition not REJECTED) are refused here too.
+    The tables are merged with gate.merge_tables, as gate.main merges them.
+
+O17 Self-test 12 ("the n-gram scan over the outputs of the synthetic run").
+    The repository's scanner was not opened (it is on the shared drive, which is barred to this coder). The test scans instead: every 2-word and 3-word sequence of every synthetic reference, proposition and store prompt or response is checked against the output, with lexicon class names allowed.
+    The gatekeeper's scanner still runs at commit.
+
+O18 CC-560's mutant "TH written into family T or any registered record" is covered by three mutants:
+    - K06: the family is named T;
+    - K07: the output goes into the k0.json folder;
+    - K08: the output is named k1.json.
+    The driver itself requires --out to be a new folder and writes only th_t1.json and its sidecar there. The test checks that the records, the stores and k0.json are byte-unchanged.
+
+O19 Disclosure (CC-560 N2). th_t1.json carries the sentence that the K0 result curve was read before this code was written.
+    No fallback label is applied, because TH was committed before P1's k0.json existed (CC-560 3 (a)).
+    This coder did not open the K0 result note, k0.json, any store or record, or any host folder.
+
+O20 Exit codes: 0 = written; 3 = written with a reproduction refusal (to a ruling); 2 = refused with nothing written (a fixed REFUSED line), or the theta/read refusal line.
+    An exception other than these fails closed with no output.
+
+O21 Interpreter. On the laptop: the venv that the tree's run_tests.sh names (Python 3.12.3, numpy 2.5.4).
+    VSPS_REPO was an ext4 repo snapshot that passes o31.repo()'s REUSED sha checks. The shared-drive default of the tree was not used.
+    On the test computer: the study's O31 venv python, the same one host_selftest.sh used (RUN_NOTE_T1.md).
+
+O22 Tree pin. The driver pins SHA256SUMS sha 952c9362... (the CC-535 expected tree, named by the coordinator as the tree the study ran). The later G3-read tree that CC-556 and CC-560 cite has SHA256SUMS 4b82aae0...; the files this package imports (src/o31/__init__.py, gate.py, store.py, verify.py, metrics.py) and k0.py are byte-identical in the two trees (sha compared file by file), but the driver REFUSES the 4b82aae0 tree. If the test computer holds only that tree, the run is blocked until the code ruling names which pin (or both) the driver accepts; the more restrictive single pin was kept.
+
+DECISIONS OF RULING CC-561 (code read; these override the readings above where they differ)
+O1  Accepted: scripts/o31_th/ in the run repository. The o31 tree, its SHA256SUMS and PROTECTED_071c8dc stay byte-unchanged; this folder's own SHA256SUMS lists its files. Named deviation from TH-6's file list, in the commit message.
+O2  Accepted: the family block inside th_t1.json; no th_family.json (read cannot run). Named deviation in the commit message.
+O3  Accepted: the tree's registered metrics rules (index_chunks, ci, p_null with undefined on the null side, holm).
+O4, O5, O7-O16, O18-O21  Accepted as written. O5: an S1 refusal blanks only the S1 row; T1's reading uses S2 only.
+O6  Decided: a zero S2 denominator in the frequent or rare stratum makes every replicate undefined, so it is the TH-0 undefined-replicate rule, not a new cause; the status line now says so.
+O17 Accepted; the gatekeeper's n-gram scan still runs at commit.
+O22 Decided: the driver accepts the two committed trees (SHA256SUMS 952c9362 = the tree P1 ran, 4b82aae0 = the G3-read tree), checks every file each lists, and writes the tree's SUMS sha and the sha of every loaded module file (inputs.code_closure) into th_t1.json. Pinning only the imported files was not taken: it would admit an unreviewed tree. The run uses the P1 tree (RUN_NOTE_T1.md).
+Added: inputs.records_sha256sum_sha256 (the records are not covered by any k0 sha; the reproduction check binds the store bytes, not the references that give gold and strata); exit 1 for REFUSED/FAULT lines (the earlier note said 2).
