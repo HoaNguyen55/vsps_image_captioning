@@ -1,0 +1,1264 @@
+{
+ "schema": "vsps.a_cert_e3.result.v1",
+ "label": "development; new decodes on previously analysed images; new labels; single annotator until the second annotator's top-up overlap is labelled",
+ "verdict": null,
+ "disclosures": {
+  "annotator": "The PI, an author who knows the study. He saw every value while labelling. He cannot see which caption set or reference named a pair.",
+  "images_seen_in_part1": "The PI has seen these images in part 1.",
+  "leak": "The annotator knows that a top-up session asks about pairs named by new models, so that group is not blind. Which of the new models named a pair is still hidden. The 50 old repeats and the controls dilute the group, and they give a cross-session test-retest figure (run document §9.2).",
+  "images_and_captions": "The 600 images were analysed before. The S_E captions are new decodes on these images; the labels are new."
+ },
+ "kappa": "single annotator: the top-up target kappa (plan §4, 0.60, top-up overlap only; O7) waits for the second annotator; a row that uses base labels also carries the base part-1 kappa outcome when it exists (CC-355 N5)",
+ "added_models": {
+  "ae3_gemma3_4b_lb26_xm600-detailed": "added after the first batch (A-E3 addendum); second software environment (PyTorch 2.6.0)",
+  "ae3_gemma3_4b_lb26_xm600-short": "added after the first batch (A-E3 addendum); second software environment (PyTorch 2.6.0)"
+ },
+ "E1": {
+  "row_label": "development; new decodes on previously analysed images; new labels; single annotator until the second annotator's top-up overlap is labelled",
+  "ae3_aya_vision_8b_xm600-detailed": {
+   "P_c": 78.32674571805006,
+   "P_c_ci95": [
+    76.06888188631268,
+    80.26140575079872
+   ],
+   "P_c_lo": 73.66790582403965,
+   "P_c_hi": 79.61586121437422,
+   "counts_I600": {
+    "pm": 612,
+    "am": 61,
+    "hy": 577,
+    "hn": 268,
+    "rem": 96
+   },
+   "batch": "7a",
+   "disclosure": null
+  },
+  "ae3_aya_vision_8b_xm600-short": {
+   "P_c": 90.42288557213931,
+   "P_c_ci95": [
+    87.96449544744357,
+    92.53845468271611
+   ],
+   "P_c_lo": 86.54761904761905,
+   "P_c_hi": 90.83333333333333,
+   "counts_I600": {
+    "pm": 451,
+    "am": 27,
+    "hy": 276,
+    "hn": 50,
+    "rem": 36
+   },
+   "batch": "7a",
+   "disclosure": null
+  },
+  "ae3_gemma3_4b_lb26_xm600-detailed": {
+   "P_c": 80.34576888080073,
+   "P_c_ci95": [
+    77.79872217351432,
+    82.84847577565365
+   ],
+   "P_c_lo": 75.72898799313894,
+   "P_c_hi": 81.47512864493997,
+   "counts_I600": {
+    "pm": 492,
+    "am": 42,
+    "hy": 391,
+    "hn": 174,
+    "rem": 67
+   },
+   "batch": "7c",
+   "disclosure": "added after the first batch (A-E3 addendum); second software environment (PyTorch 2.6.0)"
+  },
+  "ae3_gemma3_4b_lb26_xm600-short": {
+   "P_c": 88.76651982378854,
+   "P_c_ci95": [
+    85.66356951871657,
+    92.06023863180744
+   ],
+   "P_c_lo": 85.74468085106383,
+   "P_c_hi": 89.14893617021276,
+   "counts_I600": {
+    "pm": 287,
+    "am": 15,
+    "hy": 116,
+    "hn": 36,
+    "rem": 16
+   },
+   "batch": "7c",
+   "disclosure": "added after the first batch (A-E3 addendum); second software environment (PyTorch 2.6.0)"
+  },
+  "ae3_llava16_mistral_7b_xm600-detailed": {
+   "P_c": 76.15262321144674,
+   "P_c_ci95": [
+    72.80733053482588,
+    79.15626856803327
+   ],
+   "P_c_lo": 74.61059190031153,
+   "P_c_hi": 76.6355140186916,
+   "counts_I600": {
+    "pm": 338,
+    "am": 37,
+    "hy": 141,
+    "hn": 113,
+    "rem": 13
+   },
+   "batch": "7a",
+   "disclosure": null
+  },
+  "ae3_llava16_mistral_7b_xm600-short": {
+   "P_c": 82.32758620689656,
+   "P_c_ci95": [
+    78.7062937062937,
+    85.87638112370576
+   ],
+   "P_c_lo": 81.4498933901919,
+   "P_c_hi": 82.51599147121536,
+   "counts_I600": {
+    "pm": 301,
+    "am": 20,
+    "hy": 81,
+    "hn": 62,
+    "rem": 5
+   },
+   "batch": "7a",
+   "disclosure": null
+  },
+  "ae3_smolvlm2_2b_xm600-detailed": {
+   "P_c": 64.8,
+   "P_c_ci95": [
+    55.68759889820079,
+    73.36072198275862
+   ],
+   "P_c_lo": 63.28125,
+   "P_c_hi": 65.625,
+   "counts_I600": {
+    "pm": 57,
+    "am": 5,
+    "hy": 24,
+    "hn": 39,
+    "rem": 3
+   },
+   "batch": "7a",
+   "disclosure": null
+  },
+  "ae3_smolvlm2_2b_xm600-short": {
+   "P_c": 75.5813953488372,
+   "P_c_ci95": [
+    65.93205996131528,
+    84.21108522882982
+   ],
+   "P_c_lo": 74.71264367816092,
+   "P_c_hi": 75.86206896551724,
+   "counts_I600": {
+    "pm": 40,
+    "am": 4,
+    "hy": 25,
+    "hn": 17,
+    "rem": 1
+   },
+   "batch": "7a",
+   "disclosure": null
+  }
+ },
+ "E2": {
+  "row_label": "development; new decodes on previously analysed images; new labels; single annotator until the second annotator's top-up overlap is labelled",
+  "within": {
+   "w0": {
+    "n_cert": 0,
+    "n_other": 4,
+    "n_excluded": 0,
+    "n_cert_unconfirmed": 0,
+    "V_c": null,
+    "V_n": 0.75
+   },
+   "Vc_minus_Vn_ci95": null,
+   "grid_secondary": {
+    "0.0": {
+     "n_cert": 0,
+     "n_other": 4,
+     "n_excluded": 0,
+     "n_cert_unconfirmed": 0,
+     "V_c": null,
+     "V_n": 0.75
+    },
+    "0.1": {
+     "n_cert": 0,
+     "n_other": 4,
+     "n_excluded": 0,
+     "n_cert_unconfirmed": 0,
+     "V_c": null,
+     "V_n": 0.75
+    },
+    "0.2": {
+     "n_cert": 0,
+     "n_other": 4,
+     "n_excluded": 0,
+     "n_cert_unconfirmed": 0,
+     "V_c": null,
+     "V_n": 0.75
+    },
+    "0.3": {
+     "n_cert": 1,
+     "n_other": 3,
+     "n_excluded": 0,
+     "n_cert_unconfirmed": 0,
+     "V_c": 1.0,
+     "V_n": 0.6666666666666666
+    },
+    "0.5": {
+     "n_cert": 2,
+     "n_other": 2,
+     "n_excluded": 0,
+     "n_cert_unconfirmed": 0,
+     "V_c": 1.0,
+     "V_n": 0.5
+    }
+   },
+   "pairs": [
+    {
+     "idx": 96,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 109,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 118,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 123,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": false
+    }
+   ]
+  },
+  "cross": {
+   "w0": {
+    "n_cert": 0,
+    "n_other": 120,
+    "n_excluded": 0,
+    "n_cert_unconfirmed": 0,
+    "V_c": null,
+    "V_n": 0.7833333333333333
+   },
+   "Vc_minus_Vn_ci95": null,
+   "grid_secondary": {
+    "0.0": {
+     "n_cert": 0,
+     "n_other": 120,
+     "n_excluded": 0,
+     "n_cert_unconfirmed": 0,
+     "V_c": null,
+     "V_n": 0.7833333333333333
+    },
+    "0.1": {
+     "n_cert": 0,
+     "n_other": 120,
+     "n_excluded": 0,
+     "n_cert_unconfirmed": 0,
+     "V_c": null,
+     "V_n": 0.7833333333333333
+    },
+    "0.2": {
+     "n_cert": 0,
+     "n_other": 120,
+     "n_excluded": 0,
+     "n_cert_unconfirmed": 0,
+     "V_c": null,
+     "V_n": 0.7833333333333333
+    },
+    "0.3": {
+     "n_cert": 22,
+     "n_other": 98,
+     "n_excluded": 0,
+     "n_cert_unconfirmed": 0,
+     "V_c": 1.0,
+     "V_n": 0.7346938775510204
+    },
+    "0.5": {
+     "n_cert": 63,
+     "n_other": 57,
+     "n_excluded": 0,
+     "n_cert_unconfirmed": 1,
+     "V_c": 0.9841269841269841,
+     "V_n": 0.5614035087719298
+    }
+   },
+   "pairs": [
+    {
+     "idx": 0,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": false
+    },
+    {
+     "idx": 1,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 2,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 3,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 4,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": false
+    },
+    {
+     "idx": 5,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 6,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 7,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": false
+    },
+    {
+     "idx": 8,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": false
+    },
+    {
+     "idx": 9,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 10,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 11,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 12,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": false
+    },
+    {
+     "idx": 13,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 14,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 15,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": false
+    },
+    {
+     "idx": 16,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": false
+    },
+    {
+     "idx": 17,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 18,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 19,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 20,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": false
+    },
+    {
+     "idx": 21,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 22,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 23,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": false
+    },
+    {
+     "idx": 24,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 25,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 26,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 27,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": false
+    },
+    {
+     "idx": 28,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 29,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 30,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 31,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 32,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 33,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 34,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 35,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": false
+    },
+    {
+     "idx": 36,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 37,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 38,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 39,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 40,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 41,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 42,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 43,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": false
+    },
+    {
+     "idx": 44,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 45,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 46,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 47,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 48,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 49,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": false
+    },
+    {
+     "idx": 50,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 51,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": false
+    },
+    {
+     "idx": 52,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 53,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 54,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 55,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 56,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 57,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 58,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 59,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 60,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 61,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 62,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 63,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 64,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 65,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 66,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 67,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": false
+    },
+    {
+     "idx": 68,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 69,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 70,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 71,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 72,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 73,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 74,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 75,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": false
+    },
+    {
+     "idx": 76,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 77,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 78,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 79,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 80,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 81,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 82,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": false
+    },
+    {
+     "idx": 83,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 84,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": false
+    },
+    {
+     "idx": 85,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": false
+    },
+    {
+     "idx": 86,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 87,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 88,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 89,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": false
+    },
+    {
+     "idx": 90,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 91,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": false
+    },
+    {
+     "idx": 92,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 93,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 94,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 95,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 97,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 98,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 99,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": false
+    },
+    {
+     "idx": 100,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 101,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 102,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": false
+    },
+    {
+     "idx": 103,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 104,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": false
+    },
+    {
+     "idx": 105,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 106,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 107,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 108,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 110,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": false
+    },
+    {
+     "idx": 111,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 112,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 113,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 114,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 115,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 116,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 117,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 119,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 120,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": false
+    },
+    {
+     "idx": 121,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    },
+    {
+     "idx": 122,
+     "verdict": "NOT CERTIFIED",
+     "confirmed": true
+    }
+   ]
+  },
+  "stream": {
+   "call": "a_m1.boot_weights(600, numpy.random.default_rng(20261111), 2000)",
+   "sha256_rows": "64fd62ed3e06eacbe76a681fd35652fb7e7983584a5845815b407f1db4d9c9b4"
+  }
+ },
+ "E3": {
+  "row_label": "development; new decodes on previously analysed images; new labels; single annotator until the second annotator's top-up overlap is labelled",
+  "systems": {
+   "ae3_aya_vision_8b_xm600-detailed": {
+    "x": 536,
+    "x_hi": 611,
+    "U": 900,
+    "f1": 357,
+    "floor_beta_w0": 866,
+    "covered": true,
+    "covered_by_w": {
+     "0.1": true,
+     "0.2": true,
+     "0.3": false,
+     "0.5": false
+    },
+    "w_hat": 0.2498250524842547,
+    "batch": "7a",
+    "disclosure": null
+   },
+   "ae3_aya_vision_8b_xm600-short": {
+    "x": 211,
+    "x_hi": 237,
+    "U": 287,
+    "f1": 232,
+    "floor_beta_w0": 590,
+    "covered": true,
+    "covered_by_w": {
+     "0.1": true,
+     "0.2": true,
+     "0.3": true,
+     "0.5": false
+    },
+    "w_hat": 0.3547400611620795,
+    "batch": "7a",
+    "disclosure": null
+   },
+   "ae3_gemma3_4b_lb26_xm600-detailed": {
+    "x": 342,
+    "x_hi": 391,
+    "U": 575,
+    "f1": 278,
+    "floor_beta_w0": 692,
+    "covered": true,
+    "covered_by_w": {
+     "0.1": true,
+     "0.2": true,
+     "0.3": true,
+     "0.5": false
+    },
+    "w_hat": 0.288981288981289,
+    "batch": "7c",
+    "disclosure": "added after the first batch (A-E3 addendum); second software environment (PyTorch 2.6.0)"
+   },
+   "ae3_gemma3_4b_lb26_xm600-short": {
+    "x": 86,
+    "x_hi": 96,
+    "U": 127,
+    "f1": 119,
+    "floor_beta_w0": 333,
+    "covered": true,
+    "covered_by_w": {
+     "0.1": true,
+     "0.2": true,
+     "0.3": true,
+     "0.5": false
+    },
+    "w_hat": 0.40893470790378006,
+    "batch": "7c",
+    "disclosure": "added after the first batch (A-E3 addendum); second software environment (PyTorch 2.6.0)"
+   },
+   "ae3_llava16_mistral_7b_xm600-detailed": {
+    "x": 165,
+    "x_hi": 174,
+    "U": 311,
+    "f1": 128,
+    "floor_beta_w0": 353,
+    "covered": true,
+    "covered_by_w": {
+     "0.1": true,
+     "0.2": true,
+     "0.3": true,
+     "0.5": false
+    },
+    "w_hat": 0.2794759825327511,
+    "batch": "7a",
+    "disclosure": null
+   },
+   "ae3_llava16_mistral_7b_xm600-short": {
+    "x": 123,
+    "x_hi": 127,
+    "U": 198,
+    "f1": 99,
+    "floor_beta_w0": 286,
+    "covered": true,
+    "covered_by_w": {
+     "0.1": true,
+     "0.2": true,
+     "0.3": true,
+     "0.5": false
+    },
+    "w_hat": 0.28695652173913044,
+    "batch": "7a",
+    "disclosure": null
+   },
+   "ae3_smolvlm2_2b_xm600-detailed": {
+    "x": 40,
+    "x_hi": 41,
+    "U": 83,
+    "f1": 25,
+    "floor_beta_w0": 103,
+    "covered": true,
+    "covered_by_w": {
+     "0.1": true,
+     "0.2": true,
+     "0.3": true,
+     "0.5": false
+    },
+    "w_hat": 0.23809523809523808,
+    "batch": "7a",
+    "disclosure": null
+   },
+   "ae3_smolvlm2_2b_xm600-short": {
+    "x": 36,
+    "x_hi": 37,
+    "U": 57,
+    "f1": 14,
+    "floor_beta_w0": 72,
+    "covered": true,
+    "covered_by_w": {
+     "0.1": true,
+     "0.2": true,
+     "0.3": true,
+     "0.5": false
+    },
+    "w_hat": 0.16279069767441862,
+    "batch": "7a",
+    "disclosure": null
+   }
+  },
+  "n_covered": 8,
+  "n_systems": 8,
+  "n_binding": 1
+ },
+ "E4": {
+  "row_label": "development; new decodes on previously analysed images; new labels; single annotator until the second annotator's top-up overlap is labelled",
+  "phi1": 293.0,
+  "phi2": 115.0,
+  "f0_hat": 186.62826086956522,
+  "X": 673.0,
+  "X_hi": 927.0,
+  "D": 486.3717391304348,
+  "D_hi": 740.3717391304348,
+  "D_ci95": [
+   388.6707115009747,
+   574.4923924180326
+  ],
+  "D_hi_ci95": [
+   630.5560018610421,
+   835.9294981060606
+  ],
+  "N_u_prime": 2281,
+  "evaluable": true,
+  "label": null,
+  "stream": {
+   "call": "a_m1.boot_weights(600, numpy.random.default_rng(20261111), 2000)",
+   "sha256_rows": "64fd62ed3e06eacbe76a681fd35652fb7e7983584a5845815b407f1db4d9c9b4"
+  },
+  "n_ref_named_completed_absent": 108
+ },
+ "E5": {
+  "row_label": "development; new decodes on previously analysed images; new labels; single annotator until the second annotator's top-up overlap is labelled",
+  "aya_vision_8b": {
+   "dF_c": {
+    "reg": 8.679297618177088,
+    "lo": 7.882193076636639,
+    "hi": 8.997917473972642
+   },
+   "dP_c": -12.096139854089245,
+   "d_lnM": 0.8151071731151518,
+   "points": {
+    "ae3_aya_vision_8b_xm600-detailed": {
+     "F": 61.00653897795091,
+     "P": 78.32674571805006,
+     "R": 49.95918367346939,
+     "lnM": 1.4812256812871778
+    },
+    "ae3_aya_vision_8b_xm600-short": {
+     "F": 52.32724135977382,
+     "P": 90.42288557213931,
+     "R": 36.816326530612244,
+     "lnM": 0.666118508172026
+    }
+   },
+   "batch": "7a",
+   "disclosure": null
+  },
+  "gemma3_4b_lb26": {
+   "dF_c": {
+    "reg": 16.482857467274236,
+    "lo": 15.687209870925571,
+    "hi": 16.69817896374584
+   },
+   "dP_c": -8.420750942987809,
+   "d_lnM": 1.1257586419126044,
+   "points": {
+    "ae3_gemma3_4b_lb26_xm600-detailed": {
+     "F": 53.555294896457866,
+     "P": 80.34576888080073,
+     "R": 40.16326530612245,
+     "lnM": 1.1934172903864193
+    },
+    "ae3_gemma3_4b_lb26_xm600-short": {
+     "F": 37.07243742918363,
+     "P": 88.76651982378854,
+     "R": 23.428571428571427,
+     "lnM": 0.06765864847381486
+    }
+   },
+   "batch": "7c",
+   "disclosure": "added after the first batch (A-E3 addendum); second software environment (PyTorch 2.6.0)"
+  },
+  "llava16_mistral_7b": {
+   "dF_c": {
+    "reg": 2.6599906458449922,
+    "lo": 2.5320613241393133,
+    "hi": 2.708114861808717
+   },
+   "dP_c": -6.1749629954498175,
+   "d_lnM": 0.4310419498978141,
+   "points": {
+    "ae3_llava16_mistral_7b_xm600-detailed": {
+     "F": 40.507044861185655,
+     "P": 76.15262321144674,
+     "R": 27.591836734693878,
+     "lnM": 0.6830968447064438
+    },
+    "ae3_llava16_mistral_7b_xm600-short": {
+     "F": 37.84705421534066,
+     "P": 82.32758620689656,
+     "R": 24.571428571428573,
+     "lnM": 0.25205489480862975
+    }
+   },
+   "batch": "7a",
+   "disclosure": null
+  },
+  "smolvlm2_2b": {
+   "dF_c": {
+    "reg": 2.422493914183643,
+    "lo": 2.4115686353408057,
+    "hi": 2.428853557644625
+   },
+   "dP_c": -10.781395348837208,
+   "d_lnM": 0.41542960336759627,
+   "points": {
+    "ae3_smolvlm2_2b_xm600-detailed": {
+     "F": 8.68265162200282,
+     "P": 64.8,
+     "R": 4.653061224489796,
+     "lnM": -0.5304615982828496
+    },
+    "ae3_smolvlm2_2b_xm600-short": {
+     "F": 6.260157707819178,
+     "P": 75.5813953488372,
+     "R": 3.2653061224489797,
+     "lnM": -0.9458912016504458
+    }
+   },
+   "batch": "7a",
+   "disclosure": null
+  }
+ },
+ "E6": {
+  "row_label": "development; new decodes on previously analysed images; new labels; single annotator until the second annotator's top-up overlap is labelled",
+  "old_repeat": {
+   "n": 50,
+   "n_YN_both": 41,
+   "agree": 40,
+   "agreement": 0.975609756097561,
+   "topup_U": 1,
+   "topup_A": 0,
+   "topup_unanswered": 0,
+   "base_U": 8,
+   "base_A": 0
+  },
+  "old_repeat_also_base_part3": 2,
+  "controls_by_role": {
+   "ctrl_present": {
+    "n": 43,
+    "agree": 38,
+    "agreement_of_all": 0.8837209302325582,
+    "agreement_among_YN": 0.8837209302325582,
+    "Y": 38,
+    "N": 5,
+    "U": 0,
+    "A": 0,
+    "unanswered": 0
+   },
+   "ctrl_absent": {
+    "n": 48,
+    "agree": 42,
+    "agreement_of_all": 0.875,
+    "agreement_among_YN": 0.875,
+    "Y": 6,
+    "N": 42,
+    "U": 0,
+    "A": 0,
+    "unanswered": 0
+   },
+   "foil_absent": {
+    "n": 31,
+    "agree": 30,
+    "agreement_of_all": 0.967741935483871,
+    "agreement_among_YN": 1.0,
+    "Y": 0,
+    "N": 30,
+    "U": 1,
+    "A": 0,
+    "unanswered": 0
+   }
+  },
+  "controls_absent_by_hint_coverage": {
+   "full": {
+    "n": 2,
+    "agree": 0,
+    "agreement_of_all": 0.0,
+    "agreement_among_YN": 0.0,
+    "Y": 2,
+    "N": 0,
+    "U": 0,
+    "A": 0,
+    "unanswered": 0
+   },
+   "partial": {
+    "n": 77,
+    "agree": 72,
+    "agreement_of_all": 0.935064935064935,
+    "agreement_among_YN": 0.9473684210526315,
+    "Y": 4,
+    "N": 72,
+    "U": 1,
+    "A": 0,
+    "unanswered": 0
+   }
+  },
+  "topup_part3_repeat": {
+   "n_answered": 46,
+   "agree": 44,
+   "agreement": 0.9565217391304348,
+   "answered": "46 of 46"
+  },
+  "note": "reported whatever its value; no gate (CC-355 W5)"
+ },
+ "provenance": {
+  "freeze_e3_sha256": "59308edb470f806ab6cae4b947095018868ded67d6f9f579451f8f87a3d2afeb",
+  "part1_result_sha256": "7492a16c692d3fd5ed28c4b8eaeab91766544ec5bd4ebe307a48537469d80957",
+  "labels_sha256": "ba362466ebd9c50918076dcf5865fbac9c5cd6482288f4251fa1f76e0f2718b4",
+  "key_sha256": "a2cef89475675b66867577d399d7050ccf2925abc7a0b04f9572718a85a1c73a",
+  "topup_labels_sha256": "c5f655a6d1c4651946560c34c301ddc1804b8ac572da9b5f8695de234b7adbe1",
+  "topup_key_sha256": "4ef0d880458112a78bc0c380c6195a91f5e581eb3781046d2dab655f2cf7389a",
+  "script_sha256": "aec32aa0935d7fbba245e3c84826d055a7711ea3195eaaea2ba12477a4025362",
+  "a_cert_sha256": "2e872588baf6109fad20111aecd25e2504fd0096f9033a95649027a2eed46cf4"
+ }
+}

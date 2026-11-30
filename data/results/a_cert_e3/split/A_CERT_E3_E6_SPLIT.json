@@ -1,0 +1,42 @@
+{
+ "schema": "vsps.a_cert_e3.e6_split.v1",
+ "registration": "REG-1119a-topup-e6-split",
+ "reason": "the investigator watched R2's screen from time to time on 2026-11-18, PI-1118ai/aj",
+ "verdict": null,
+ "note": "neither row is a gate; no other registered row changes (REG-1119a)",
+ "row_label": "development; new decodes on previously analysed images; new labels; single annotator until the second annotator's top-up overlap is labelled",
+ "E6_i": {
+  "label": "E6 over all old_repeat items, as registered (primary, unchanged)",
+  "n": 50,
+  "n_YN_both": 41,
+  "agree": 40,
+  "agreement": 0.975609756097561
+ },
+ "E6_ii": {
+  "label": "sensitivity row: E6 over the old_repeat items whose image is NOT listed in overlap_images.txt (sha256 4f971966); fixed before the top-up start line by REG-1119a-topup-e6-split (CC-457 ruling (2) T2); neither row is a gate",
+  "n": 40,
+  "n_YN_both": 33,
+  "agree": 32,
+  "agreement": 0.9696969696969697
+ },
+ "counts_iii": {
+  "old_repeat_on_listed_images": 10,
+  "same_map_pairs": 1,
+  "same_map_definition": "CC-480 J-1, fixed before the run (CC-457 J2 B5(b)): top-up target questions (role target) on a listed image for which a base question on the same image (R2 was shown every base question of the listed images) names another class with the same Open Images map (identical pos and neg MIDs, the same-map grouping of a_cert.human)"
+ },
+ "split_provenance": {
+  "split_script_sha256": "05b77b39097967e0a797cb771817c55c2a52c859e03551246b163d6a01bd5930",
+  "overlap_sha256": "4f9719667c8a9294dc8cadc9565a048b9b7008ee0c1ecb924317550ba5278273",
+  "a_cert_e3_result_sha256": "7223887849d3306a171aefafbf1167236e4eb04d5221fbc5035310abc6083fc0"
+ },
+ "provenance": {
+  "freeze_e3_sha256": "59308edb470f806ab6cae4b947095018868ded67d6f9f579451f8f87a3d2afeb",
+  "part1_result_sha256": "7492a16c692d3fd5ed28c4b8eaeab91766544ec5bd4ebe307a48537469d80957",
+  "labels_sha256": "ba362466ebd9c50918076dcf5865fbac9c5cd6482288f4251fa1f76e0f2718b4",
+  "key_sha256": "a2cef89475675b66867577d399d7050ccf2925abc7a0b04f9572718a85a1c73a",
+  "topup_labels_sha256": "c5f655a6d1c4651946560c34c301ddc1804b8ac572da9b5f8695de234b7adbe1",
+  "topup_key_sha256": "4ef0d880458112a78bc0c380c6195a91f5e581eb3781046d2dab655f2cf7389a",
+  "script_sha256": "aec32aa0935d7fbba245e3c84826d055a7711ea3195eaaea2ba12477a4025362",
+  "a_cert_sha256": "2e872588baf6109fad20111aecd25e2504fd0096f9033a95649027a2eed46cf4"
+ }
+}
