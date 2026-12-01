@@ -1,0 +1,291 @@
+CC-571 | TONE GO/NO-GO: "run this measurement once as registered" (~/vsps_out/tone_gonogo/, SHA256SUMS of the frozen package, 33 files, all OK)
+UTC 2026-12-01T00:47:55Z | one-judge read | tier REVERSIBLE (development measurement on synthetic rendered stimuli, ~2 GPU-h on the investigator's own RTX 3090, no dataset, no test set, no label), bar 85
+AI opinion, not the investigator's approval.
+
+DECISION: CONDITIONAL GO. Run once, as registered, AFTER blocks B01-B19 below are applied byte-exactly, SHA256SUMS is regenerated, and the package is committed (registration before run).
+CONFIDENCE: 86 (REVERSIBLE, bar 85). Without B01-B19: NO (fail-open CLOSE at floor/ceiling; a run after DONE re-runs silently).
+
+WHAT I CHECKED (all on the laptop, ext4, venv ~/.venvs/gonogo_cpu: Python 3.12.3, torch 2.5.1+cpu, transformers 4.57.6, accelerate 1.15.0, numpy 2.5.5; no ssh, no network, no GPU)
+- sha256sum -c SHA256SUMS: 33/33 OK.
+- ref/tf4576_modeling_qwen2_5_vl.py and ref/tf4576_image_processing_qwen2_vl.py are byte-equal (f5051523..., 7820a0fc...) to the installed transformers 4.57.6 copies. Cited lines confirmed by grep -n: PatchMerger class l.107, forward l.118 (ln_q then view(-1, 4*C) then MLP: per-row norm, consecutive quadruples); get_window_index l.365; vision forward l.406; window order l.429; merger l.460; argsort reverse l.461; processor transpose(0,3,6,4,7,2,1,5,8) l.292.
+- Reran `gonogo.py selftest`: "SELFTEST PASS: 19 checks, 9 of 9 mutants killed", tiny-model values identical to proof/selftest_cpu.txt (identity 0.0; control embeddings 1.64e-08; k=1 0.0391; cached=full 4.8e-06); merger-input proof identical (k=2 vs translate 0.0, last row 0.0; k=1 min over translates 2.765 vs natural max 3.385). decide.py --selftest: PASS, rule mutants 4/4.
+- Stimuli: unpacked tar, 3,888 PNGs. Ink lies in pixel rows 244-268 (patch rows 17-19) in every image; no ink in the top 28 px (k rows dropped) or bottom 28 px (rows repeated; driver checks the bottom only). Windows (8 patch rows) are 16-23 around the text: no window straddle on ink.
+- B09 checked on the full manifest: 3,888 rows, 0 mismatches between the id fields and family/tone/font/h.
+- Ink vs token boundaries (natural boundary px 252, k=1 boundary px 266): h=8 and h=10: natural splits ink across two token rows in 1,224/1,296, k=1 joins it in all of those (72 joined in both). h=12: 654 split->joined, 51 joined->split, 570 split in both, 21 joined in both.
+- decide.py branches, my own inputs (scratchpad sim/branches.py): NaN and Infinity scores (sidecar recomputed) -> INPUT_REFUSED; missing size -> INCOMPLETE_RUN / INPUT_REFUSED; condition k=1 missing -> INCOMPLETE_RUN; empty records -> INCOMPLETE_RUN; empty folder -> INPUT_REFUSED; control outside tolerance -> NOT_ASSESSABLE; state missing/RUNNING -> refused/INCOMPLETE; bool score -> INPUT_REFUSED; family relabelled -> INPUT_REFUSED; dry flag on full data -> DRY_RUN, nothing licensed; decision JSON round trip equal. FAIL-OPEN: floor world (A0 = 1/6, R = 0) -> DECIDED/CLOSE; ceiling world (A0 = 0.99) -> DECIDED/CLOSE; record with size relabelled, id unchanged -> DECIDED. CRASH: meta that is not an object -> AttributeError (no named state).
+- Operations, dry mode on CPU: smoke --dry PASS; run --dry killed at 25 s (SIGTERM) -> state RUNNING (entry guard reads INCOMPLETE); resume -> RUN DONE; third invocation after DONE -> "RUN DONE" again, state rewritten, no trace of the second start. Deleting out/run and re-running leaves no trace either.
+- Equivalence/operating characteristic: my simulation with the registered interval (decide.estimate imported unchanged), A0 = 0.6, family-level heterogeneity, 100 studies per cell, achieved effects printed (scratchpad sim/power2.py).
+- Host scan of all text files (tokenizer vocab, merges and fonts excluded as permitted): no host, account, address, port or home path; the only addresses are upstream font-licence authors. Tar members are owner 0/0, mtime epoch.
+- Earlier rulings touched: CC-542/546/548 (the earlier tone-mark pilot, KILL-F under prereg 284c6449). This measurement asks a different question (merger regrouping), reuses no pilot result and changes no earlier verdict; it does not contradict them. OPS-1128hl (round 5, 3 BLOCKING / 21 MAJOR) and OPS-1128hm (author stop, go/no-go proposed) are the basis.
+
+RULINGS
+1. The intervention. It is what it claims, with two named limits. The hook re-indexes the merger's input rows only: the encoder output, the token count (361), image_grid_thw and therefore the M-RoPE positions (computed from grid_thw and input_ids only), the text tokens and the scorer are identical in the three conditions; RMSNorm is per row, so re-indexing commutes with it. The two-row control is an exact placebo for grouping (the merger input at k=2 equals the natural one translated one token row, max |diff| 0.0, reproduced by me), and the dropped and repeated edge rows are white. It is NOT a placebo for two things that k=1 also changes: (i) k=1 moves content by half a token row against the M-RoPE grid (k=2 moves it by a whole row, which brackets but does not equal this); (ii) at k=1 every token's top slot holds an odd patch row whose feature the windowed encoder computed as the lower row of a unit, while k=2 keeps each patch in its slot. A GO therefore reads "grouping or slot assignment", not grouping alone. Neither limit blocks the run; both must be written in REG (B17).
+2. Estimand and rule. Every threshold is fixed (CTRL_TOL 0.02, MARGIN 0.05, 99% family percentile bootstrap, B 10,000, seed 20261206, paired index matrix). Multiplicity: three sizes x two sides at 99% -> false GO under |R| <= 0.05 at most ~0.015: adequate. Equivalence: "inside +-0.05 at all three sizes" does NOT read a true 0.05-0.10 effect as close: P(CLOSE) = 0.00 in every simulated cell with true |R| 0.05-0.10. The weakness is the other way: a true null reads CLOSE in 0.99 (flip rate 0.1, equal families), 0.94 (nominal family SD of R 0.05), 0.48 (nominal SD 0.10), 0.62 (flip 0.2) and 0.06 (flip 0.2, nominal SD 0.10); otherwise EXTEND. (Family SDs are nominal: at flip rate 0.1 a family's effect is truncated by the flip rate.) No n inside this design fixes that: the interval resamples 72 families, so more images per family barely help; only more families would. A true |R| = 0.075 reads GO in 0.34-0.97 (only cells whose achieved effect is 0.073-0.075 are quoted). GO licenses only "write v6" (LICENCE text confirmed). Floor/ceiling: there was NO rule, and the code is fail-open there (my floor and ceiling worlds read CLOSE). This is the defect class the author accepted in round 5 (ADV5-04, ST5-02, R-01) and it returned: BLOCKING, fixed by B01-B05, B15-B16 with the v5 band (within 0.05 of chance 1/6 or of 1).
+3. Fail-closed code. After B01-B19 on a scratch copy: decide --selftest PASS with the floor and ceiling worlds reading NOT_ASSESSABLE / FLOOR_OR_CEILING, terminal states 10 (2 new: meta not an object, size relabelled), rule mutants 4/4; gonogo selftest unchanged "19 checks, 9 of 9 mutants killed" (RUN_NOTE step A line still right); dry smoke PASS; interrupted run then resume -> RUN DONE with invocations [prior None, prior RUNNING]; a fourth start -> "RUN_REFUSED: the run is DONE". A crash-and-resume is now distinguishable from a second look on the host (invocations.json, surfaced in decision.json); the delete-and-rerun path is closed operationally by B19 (meta.json sha logged at start).
+4. Operations. Clean scan. Environment lock: torch/transformers/accelerate pinned and enforced, the full pip freeze hashed; the RUN_NOTE install order (torch from the cu121 index first) should make `pip install -r` treat torch==2.5.1+cu121 as already satisfied (reasoning, not tested on a CUDA host; the laptop venv's freeze matches the lock for every non-torch package I compared: tokenizers, safetensors, huggingface-hub, numpy, pillow, regex, Jinja2, sympy, networkx, psutil). Model: revision cc594898... pinned, every file checked against the Hub listing (LFS sha256 / git blob sha1), loaded local_files_only, slow processor asserted. Time from first principles (my check): prefill ~7.2 TFLOP per condition at 14-21 effective TFLOPS -> 0.34-0.51 s, plus six memory-bound continuations ~0.15 s -> ~0.5-0.7 s per image-condition, 11,664 -> ~1.7-2.2 h; full-sequence fallback 6.6-9.9 h, smoke aborts above 9 h. VRAM: 16.6 GB weights + ~23 MB cache + small activations (logits_to_keep keeps the 152k-vocab logits small) -> ~17.5 GB, abort 22.5 GB on a 24 GB card: sound. Outputs only under the package's out/; no administrator rights needed (venv + user folder). Abort conditions are listed and fail-closed.
+5. Worth. The measurement is the right next step and cheap (one PC evening), and it is the decisive input the author named. Honest values: CLOSE closes a line that five rounds did not converge, with one descriptive sentence (worth a footnote, and it saves weeks). GO is weaker than its name: it licenses writing v6, and it shows that the merger's grouping or slot assignment moves the six-way tone decision on synthetic text in one model. Because the six variants differ only in the tone mark, the readout is mark-specific in what it scores but not in cause: a generic sensitivity of the merger to regrouped input would also lower tone accuracy first, since marks are the finest detail. v6 must therefore add a non-tone comparator (a base-letter swap under the same regroup, synthetic, no label) before any tone-specific claim. EXTEND (likely under a heterogeneous null) costs one more evening on InternVL3-8B. A sharper alternative does not exist at this cost; the flip rates (B06-B07) are the free sharpening.
+
+TIER: REVERSIBLE, bar 85. Panel-equivalent confidence 86 (one judge; no spread).
+
+REQUIRED FIXES
+BLOCKING (all as exact OLD/NEW blocks below, applied as one-occurrence substring replacements; my applier asserted count == 1 for each):
+ W1 = B01-B05, B15, B16: floor/ceiling rule (fail-open CLOSE).
+ W2 = B14, B10, B11, B19: one look made visible (refuse after DONE; invocation list; full env equality on resume; meta sha logged at start; smoke part files unopened).
+ W3 = B08, B09, B13: entry guard (meta type; record fields vs id).
+ W4 = B02, B06, B07, B17: licence wording ("net accuracy"), flip rates, named limits of the intervention and the ink geometry.
+ W5 = B12, B18: selftest worlds for the band; the clustered operating characteristic in REG 4.5.
+Expected shas after applying B01-B19 to the frozen files: code/decide.py 1cf2c967c43e962235c5f0bccd9caad125be8495c00dfcb4e90b7b485b618879; code/gonogo.py 20127437078e8beee53f3268d223c79265260272b57153e172e67bdd95a21909; REG_GONOGO.md 96c9af8eab057926305204a0ab8d883082d0e5355a2e95fc5fda44a40481aad2; RUN_NOTE.md 89a4df4baaf291c39b7d185a8ca74109878f85ef378b0891e61b6edaf84cd225. Then regenerate SHA256SUMS and rerun both selftests and the dry smoke on the host before step B.
+
+NON-BLOCKING (logged, carried over)
+ N1 Add a descriptive R - C with its paired interval to decision.json (C's gate is a point estimate; a true |C| near 0.03 passes about one time in three).
+ N2 load_image checks white fill at the bottom only; add the top 28 px (true on all 3,888 images today; my scan).
+ N3 The HF offline variables are set after `import transformers` in load_model; harmless with local_files_only=True, but set them in the shell or before the import.
+ N4 decide.py does not check meta's code_sha256 against gonogo.py; decision.json now carries decide's own sha (B10); compare the two in the result read.
+ N5 For v6 (only if GO): a non-tone comparator (base-letter swap under the same regroup) and the slot-assignment limit (ruling 1 (ii)) must be addressed before any tone-specific sentence.
+
+COMMIT BEFORE THE RUN (registration before run; via the gatekeeper; the target folder is the coordinator's choice, e.g. alongside scripts/o31_th)
+ REG_GONOGO.md 96c9af8e..., RUN_NOTE.md 89a4df4b..., code/decide.py 1cf2c967..., code/gonogo.py 20127437..., code/requirements_lock.txt 0a5a3312..., the regenerated SHA256SUMS, stimuli/manifest_gonogo.tsv 9db1c42f..., stimuli/families_vi.tsv dfd530ec..., stimuli/build_stimuli.py e4d95abc..., stimuli/make_set.py ed536022..., stimuli/render_ladder.py aee5865b..., model_meta/model_files_Q7.tsv 19140b4c..., model_meta/hf_api_Q7.json c0c6673e..., proof/selftest_cpu.txt, proof/dry_smoke.json, proof/dry_smoke_stdout.txt, proof/dry_decision.json and proof/dry_run_stdout.txt (all regenerated after the blocks), this ruling CC-571.txt. Not committed (pinned by sha in SHA256SUMS): the stimulus tar 6e113250..., fonts, model_meta/small/* (public files of the pinned revision), ref/* (public transformers source).
+ Commit message: "TONE GO/NO-GO registration (development measurement, synthetic rendered stimuli, Qwen2.5-VL-7B at cc594898): REG_GONOGO.md 96c9af8e, code decide.py 1cf2c967 and gonogo.py 20127437, RUN_NOTE.md 89a4df4b, under ruling CC-571 (CONDITIONAL GO 86, blocks B01-B19 applied, byte match). Registered before the run; nothing has run on a GPU. No dataset, no test set, no label. Selftest 19 checks, 9 of 9 mutants; decide selftest with floor and ceiling worlds. N-gram scan and host scan results as run by the gatekeeper."
+
+WHAT THE RESULT READ MUST CHECK
+ R1 decision.json: decide_sha256 = sha of the committed decide.py; meta.code_sha256 = committed gonogo.py; meta.json sha = the one logged at start (B19); invocations: one start, or starts whose prior_state is RUNNING / S_CRASH / STOP_* only.
+ R2 smoke.json PASS by the same code sha; mode (cached/full) as the smoke chose; peak memory and projected hours inside the caps; part1/part2 sha returned and not opened before step D.
+ R3 Per size: A_natural, the band state, C and the control gate, R with interval, both flip rates. Read h = 12 with its flip rate (mixed ink direction).
+ R4 The outcome sentence is exactly the LICENCE text; GO is worded "grouping or slot assignment" and licenses only writing v6; nothing about real text, other models or sizes.
+ R5 Model files re-checked at run start (check_model_files); env equal to the smoke's.
+
+FOR THE PI
+ One risk to know, not a question: at h = 8 and 10, k = 1 joins ink that natural grouping splits. If Qwen2.5-VL-7B reads those sizes at 0.95 or more, the new band (B01) makes them FLOOR_OR_CEILING, and if h = 12 is too, the evening ends NOT_ASSESSABLE. That is the honest reading of a ceiling, not a defect.
+ (Q, recommended answer and default: "Run the tone go/no-go one evening on your PC after the fixes?" -> yes; default yes under PI-1115k and PI-1129b, since this ruling is above 70% and reversible.)
+
+BLOCKS (header, OLD, NEW, END; one pair per block)
+B01 code/decide.py [floor/ceiling band: a size at chance or at ceiling read NULL and the run CLOSED (judge's floor world A0 = 1/6 and ceiling world A0 = 0.99 both read DECIDED/CLOSE); band reused from v5 1.3(f)]
+---8<--- OLD
+CTRL_TOL, MARGIN = 0.02, 0.05
+---8<--- NEW
+CTRL_TOL, MARGIN = 0.02, 0.05
+CHANCE, BAND = 1.0 / 6.0, 0.05      # a size whose natural accuracy is within BAND of chance or of 1 never reads NULL
+---8<--- END
+B02 code/decide.py [CLOSE licence said "decision"; R is net accuracy]
+---8<--- OLD
+"Qwen2.5-VL-7B's merger input by one patch row changes its six-way tone decision by less than 0.05 "
+---8<--- NEW
+"Qwen2.5-VL-7B's merger input by one patch row changes its net six-way tone accuracy by less than 0.05 "
+---8<--- END
+B03 code/decide.py [NOT_ASSESSABLE licence must cover the new state]
+---8<--- OLD
+    "NOT_ASSESSABLE": "Nothing is licensed: the control (one whole token row) moved the decision by more than 0.02 at "
+                      "every size, so the regrouping instrument does not isolate grouping on this model.",
+---8<--- NEW
+    "NOT_ASSESSABLE": "Nothing is licensed: at every size either the control (one whole token row) moved the decision "
+                      "by more than 0.02, or the natural accuracy lay within 0.05 of chance (1/6) or of 1, so no "
+                      "size could show an effect in both directions.",
+---8<--- END
+B04 code/decide.py [size_state: the band, after GO (an effect that shows is still read)]
+---8<--- OLD
+    if lo > MARGIN or hi < -MARGIN:
+        return "GO_SIZE"
+    if lo >= -MARGIN and hi <= MARGIN:
+---8<--- NEW
+    if lo > MARGIN or hi < -MARGIN:
+        return "GO_SIZE"
+    if not (CHANCE + BAND < e["A_natural"] < 1.0 - BAND):
+        return "FLOOR_OR_CEILING"
+    if lo >= -MARGIN and hi <= MARGIN:
+---8<--- END
+B05 code/decide.py [overall: no assessable size -> NOT_ASSESSABLE]
+---8<--- OLD
+    if all(s == "CONTROL_FAIL" for s in states.values()):
+---8<--- NEW
+    if all(s in ("CONTROL_FAIL", "FLOOR_OR_CEILING") for s in states.values()):
+---8<--- END
+B06 code/decide.py [flip rates beside R and C: net accuracy can hide offsetting flips (h = 12 mixes split-to-joined and joined-to-split ink)]
+---8<--- OLD
+    out = {}
+    for si, h in enumerate(SIZES):
+---8<--- NEW
+    pred = {(r["id"], r["cond"]): r["pred"] for r in recs}
+    size_of = {r["id"]: r["h"] for r in recs}
+    flips = {h: {k: [pred[(i, k)] != pred[(i, 0)] for i in size_of if size_of[i] == h] for k in (1, 2)} for h in SIZES}
+    out = {}
+    for si, h in enumerate(SIZES):
+---8<--- END
+B07 code/decide.py [flip rates written]
+---8<--- OLD
+                  "n_images_per_condition": int(N[:, si, 0].sum())}
+---8<--- NEW
+                  "flip_rate_regrouped": float(np.mean(flips[h][1])), "flip_rate_control": float(np.mean(flips[h][2])),
+                  "n_images_per_condition": int(N[:, si, 0].sum())}
+---8<--- END
+B08 code/decide.py [entry guard: a non-object meta crashed (AttributeError) instead of a named state]
+---8<--- OLD
+    exp = meta.get("expected_ids")
+---8<--- NEW
+    if not isinstance(meta, dict):
+        return "INPUT_REFUSED (meta is not an object)"
+    exp = meta.get("expected_ids")
+---8<--- END
+B09 code/decide.py [entry guard: a record whose size was relabelled (id unchanged) was counted at the wrong size and DECIDED]
+---8<--- OLD
+        pred = max(range(6), key=lambda i: sc[i])
+        if r.get("pred") != pred
+---8<--- NEW
+        if not isinstance(r.get("id"), str) or \
+                r["id"].split("|")[1:5] != [r["family"], str(r["tone"]), str(r.get("font")), str(r["h"])]:
+            return "INPUT_REFUSED (record fields disagree with its id)"
+        pred = max(range(6), key=lambda i: sc[i])
+        if r.get("pred") != pred
+---8<--- END
+B10 code/decide.py [decision carries its own code sha and the run's invocation list (one look made visible)]
+---8<--- OLD
+    res = {"terminal_state": None, "outcome": None, "licence": None, "per_size": None}
+    try:
+        meta = _read(os.path.join(rdir, "meta.json"))
+        state = _read(os.path.join(rdir, "state.json"))
+---8<--- NEW
+    res = {"terminal_state": None, "outcome": None, "licence": None, "per_size": None,
+           "decide_sha256": hashlib.sha256(open(os.path.abspath(__file__), "rb").read()).hexdigest()}
+    try:
+        meta = _read(os.path.join(rdir, "meta.json"))
+        state = _read(os.path.join(rdir, "state.json"))
+        res["invocations"] = _read(os.path.join(rdir, "invocations.json"))
+---8<--- END
+B11 code/decide.py [selftest writer: invocation list]
+---8<--- OLD
+        write_json(os.path.join(d, "state.json"), {"state": state})
+---8<--- NEW
+        write_json(os.path.join(d, "state.json"), {"state": state})
+        write_json(os.path.join(d, "invocations.json"), [{"started": 0.0, "prior_state": None, "shards_present": 0}])
+---8<--- END
+B12 code/decide.py [selftest: floor and ceiling worlds must read NOT_ASSESSABLE]
+---8<--- OLD
+    assert all(v["state"] == "CONTROL_FAIL" for v in got["control fails"]["per_size"].values())
+---8<--- NEW
+    assert all(v["state"] == "CONTROL_FAIL" for v in got["control fails"]["per_size"].values())
+    for base, name in ((1.0 / 6.0, "floor"), (0.99, "ceiling")):
+        with tempfile.TemporaryDirectory() as d:
+            ids, recs = world(0.0, 0.0, base=base)
+            write(d, ids, recs)
+            o = decide_dir(d)
+            assert o["outcome"] == "NOT_ASSESSABLE" and all(
+                v["state"] == "FLOOR_OR_CEILING" for v in o["per_size"].values()), (name, o)
+---8<--- END
+B13 code/decide.py [selftest: the two new terminal states]
+---8<--- OLD
+    with tempfile.TemporaryDirectory() as d:
+        bad["empty folder"] = decide_dir(d)["terminal_state"]
+---8<--- NEW
+    with tempfile.TemporaryDirectory() as d:
+        bad["empty folder"] = decide_dir(d)["terminal_state"]
+    with tempfile.TemporaryDirectory() as d:
+        write(d, ids, recs)
+        write_json(os.path.join(d, "meta.json"), [ids])
+        bad["meta not an object"] = decide_dir(d)["terminal_state"]
+    with tempfile.TemporaryDirectory() as d:
+        r3 = [dict(r) for r in recs]
+        r3[0]["h"] = 12 if r3[0]["h"] != 12 else 8
+        write(d, ids, r3)
+        bad["size relabelled"] = decide_dir(d)["terminal_state"]
+---8<--- END
+B14 code/gonogo.py [one look: a run after DONE re-ran silently and rewrote state; resume compared only code sha and GPU name]
+---8<--- OLD
+    elif meta["code_sha256"] != code_sha() or meta["env"].get("gpu") != env.get("gpu"):
+        raise SystemExit("RUN_REFUSED: resume with other code or another GPU")
+    model, processor = tiny_model() if a.dry else load_model(a.model)
+    rg = Regrouper(model.model.visual)
+    state_p = os.path.join(rdir, "state.json")
+    write_json(state_p, {"state": "RUNNING"})
+---8<--- NEW
+    elif meta["code_sha256"] != code_sha() or meta["env"] != env:
+        raise SystemExit("RUN_REFUSED: resume with other code or another environment")
+    state_p = os.path.join(rdir, "state.json")
+    prior = read_json_checked(state_p)
+    if prior is not None and prior.get("state") == "DONE":
+        raise SystemExit("RUN_REFUSED: the run is DONE; it is never run again")
+    inv_p = os.path.join(rdir, "invocations.json")
+    inv = read_json_checked(inv_p)
+    if inv is None and os.path.exists(inv_p):
+        raise SystemExit("RUN_REFUSED: invocations.json fails its sidecar")
+    inv = (inv or []) + [{"started": time.time(), "prior_state": None if prior is None else prior.get("state"),
+                          "shards_present": sum(read_json_checked(os.path.join(rdir, f"shard_{i:02d}.json"))
+                                                is not None for i in range(len(fams)))}]
+    write_json(inv_p, inv)
+    model, processor = tiny_model() if a.dry else load_model(a.model)
+    rg = Regrouper(model.model.visual)
+    write_json(state_p, {"state": "RUNNING"})
+---8<--- END
+B15 REG_GONOGO.md [section 4.4: the band]
+---8<--- OLD
+- **NULL_SIZE** if it lies inside [−0.05, +0.05];
+---8<--- NEW
+- otherwise **FLOOR_OR_CEILING** if A_0(h) ≤ 1/6 + 0.05 or A_0(h) ≥ 0.95 (the band of v5 1.3(f)): an effect cannot show in both directions there, so such a size never reads NULL;
+- **NULL_SIZE** if it lies inside [−0.05, +0.05];
+---8<--- END
+B16 REG_GONOGO.md [section 4.4 overall]
+---8<--- OLD
+- **NOT_ASSESSABLE** if every size is CONTROL_FAIL;
+---8<--- NEW
+- **NOT_ASSESSABLE** if every size is CONTROL_FAIL or FLOOR_OR_CEILING;
+---8<--- END
+B17 REG_GONOGO.md [section 2: what k = 1 changes besides grouping; the ink geometry; flip rates]
+---8<--- OLD
+The control therefore separates "a one-token-row shift of the content" from "a change of grouping". R is read only where the control leaves the decision within 0.02.
+---8<--- NEW
+The control therefore separates "a one-token-row shift of the content" from "a change of grouping". R is read only where the control leaves the decision within 0.02.
+
+Two limits are named before the run. (i) At k = 1 the content also moves by half a token row against the M-RoPE grid; the control moves it by a whole row, which brackets but does not equal that. (ii) At k = 1 the top slot of every merged token holds an odd patch row, whose feature the windowed encoder computed as the lower row of a unit; at k = 2 every patch keeps its slot. A change of slot assignment is therefore not separable from a change of grouping here, and a GO reads "grouping or slot assignment". On these stimuli the ink lies in patch rows 17 to 19 (pixel rows 244 to 268). At h = 8 and h = 10 natural grouping splits it across two token rows in 1,224 of 1,296 images, and k = 1 joins it into one token row in all of them. At h = 12 the direction is mixed (654 split to joined, 51 joined to split, 570 split in both, 21 joined in both), so a net R near 0 can hide offsetting changes; the flip rates of k = 1 and k = 2 against k = 0 are reported beside R and C for that reason (descriptive, no gate).
+---8<--- END
+B18 REG_GONOGO.md [section 4.5: the clustered operating characteristic]
+---8<--- OLD
+- **Error under the null.** With three sizes and two sides at 99%, a GO under |R| ≤ 0.05 has probability ≤ about 0.015.
+---8<--- NEW
+- **Error under the null.** With three sizes and two sides at 99%, a GO under |R| ≤ 0.05 has probability ≤ about 0.015.
+- **With family clustering** (judge's simulation in ruling CC-571, script embedded there: A_0 = 0.6, 100 studies per cell, the registered interval, achieved effects printed): a true |R| of 0.05 to 0.10 read CLOSE in 0 of 100 studies in every cell. A true R = 0 read CLOSE in 0.99 (flip rate 0.1, equal families), 0.48 (nominal family SD of R 0.10) and 0.06 (flip rate 0.2, nominal SD 0.10). A true |R| = 0.075 (achieved 0.073 to 0.075) read GO in 0.34 to 0.97. EXTEND is therefore the likely reading of a heterogeneous null, and more images per family would not change that, because the interval resamples the 72 families.
+---8<--- END
+B19 RUN_NOTE.md [one look: the operator's side]
+---8<--- OLD
+- **Never:** do not change the code, the stimuli, the model folder or the Python environment between steps B and D.
+---8<--- NEW
+- **Never:** do not change the code, the stimuli, the model folder or the Python environment between steps B and D.
+- **Do not open** `out/smoke/part1.json` or `out/smoke/part2.json` before step D: they hold the 30 smoke images' scores under all three conditions. Return their sha256 only.
+- **When step C starts,** send the sha256 of `out/run/meta.json` to the coordinator, who logs it before the run ends. A run whose `meta.json` differs from the logged one is a second look and is not read.
+- **A finished run is never started again.** The driver refuses after DONE, and `out/run/invocations.json` lists every start with the state it found, so a resume after a crash (prior state RUNNING, S_CRASH or STOP_*) is visible as such in `decision.json`.
+---8<--- END
+
+
+SIMULATION SCRIPT (power2.py, run as: python -I -B power2.py <package>/code 100; numpy default_rng(7))
+---8<--- SCRIPT
+import sys, numpy as np
+sys.path.insert(0, sys.argv[1])
+import decide as D
+def world(rng, A0, d, R, tau, nfam=72):
+    S=[];recs=[]; ach=[]
+    lg=np.log(A0/(1-A0))
+    for f in range(nfam):
+        pf=1/(1+np.exp(-(lg+rng.normal(0,0.5))))
+        Rf=R+rng.normal(0,tau)
+        b=(d+Rf)/2/(1-pf); a=(d-Rf)/2/pf
+        clipped = not (0<=a<=1 and 0<=b<=1)
+        a=min(max(a,0),1); b=min(max(b,0),1)
+        ach.append((1-pf)*b-pf*a)
+        for h in D.SIZES:
+            for i in range(18):
+                c0=rng.random()<pf
+                c1=(not c0 and rng.random()<b) or (c0 and not rng.random()<a)
+                for k,c in ((0,c0),(1,c1),(2,c0)):
+                    recs.append({"family":f"F{f}","h":h,"cond":k,"correct":bool(c)})
+    return recs, np.mean(ach)
+rng=np.random.default_rng(7); n=int(sys.argv[2])
+for d in (0.1,0.2):
+  for tau in (0.0,0.05,0.1):
+    for R in (0.0,0.03,0.05,0.075,0.10):
+        st=[];hw=[];ac=[]
+        for _ in range(n):
+            recs,a=world(rng,0.6,d,-R,tau); ac.append(a)
+            e=D.estimate(recs)
+            for h in D.SIZES:
+                ee=dict(e[h]); ee["C"]=0.0; st.append(D.size_state(ee)); hw.append((ee["R_ci"][1]-ee["R_ci"][0])/2)
+        st=np.array(st).reshape(n,3)
+        close=(st=="NULL_SIZE").all(1).mean(); go=(st=="GO_SIZE").any(1).mean()
+        print(f"A0=0.6 d={d} tau={tau} |R|={R:.3f} (achieved {np.mean(ac):+.3f}): P(CLOSE)={close:.2f} P(GO)={go:.2f} P(EXTEND)={1-close-go:.2f} half-width={np.mean(hw):.3f}",flush=True)
+---8<--- END SCRIPT

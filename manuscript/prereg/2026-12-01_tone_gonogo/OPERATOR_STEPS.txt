@@ -1,0 +1,63 @@
+TONE GO/NO-GO: operator steps for the investigator's PC (one RTX 3090, 24 GB). Linux shell, Python 3.12.
+Run every command from inside the package folder, in this order. Each step ends with its expected last line.
+If anything else appears, apply that step's abort rule: stop, change nothing, and send the output to the coordinator.
+MODEL below is a folder name you choose, relative to the package folder (for example: model_q7).
+The commands contain no host name, no account and no home path.
+
+1. Check the package
+   sha256sum -c SHA256SUMS --quiet && echo PACKAGE_OK
+   Expected last line: PACKAGE_OK
+   Abort: any FAILED line, or no PACKAGE_OK.
+
+2. Unpack the stimuli
+   tar -xf stimuli/stimuli_gonogo.tar -C stimuli/ && ls stimuli/png | wc -l
+   Expected last line: 3888
+   Abort: any other number, or a tar error.
+
+3. Make the environment from the lock
+   python3.12 -m venv .venv_gonogo
+   . .venv_gonogo/bin/activate
+   pip install --index-url https://download.pytorch.org/whl/cu121 torch==2.5.1+cu121 torchvision==0.20.1+cu121
+   pip install -r code/requirements_lock.txt
+   python -c "import torch, transformers, accelerate; print(torch.__version__, transformers.__version__, accelerate.__version__, torch.cuda.is_available())"
+   Expected last line: 2.5.1+cu121 4.57.6 1.15.0 True
+   Abort: any other versions, or False.
+   (Every later step runs inside this activated environment.)
+
+4. Fetch the model at the pinned revision, then check every file
+   python -c "from huggingface_hub import snapshot_download as s; s('Qwen/Qwen2.5-VL-7B-Instruct', revision='cc594898137f460bfe9f0759e9844b3ce807cfb5', local_dir='MODEL')"
+   python -I -B -c "import sys; sys.path.insert(0, 'code'); import gonogo; print(gonogo.check_model_files('MODEL'), 'files listed; all present files match')"
+   Expected last line: 16 files listed; all present files match
+   (The list has 16 entries. .gitattributes and README.md are listed but not checked.)
+   Abort: MODEL_REFUSED followed by the file names. Do not re-download over the folder; report.
+
+5. Selftest (CPU, about 10 s)
+   python -I -B code/gonogo.py selftest
+   Expected last line begins: SELFTEST PASS: 19 checks, 9 of 9 mutants killed
+   Abort: any traceback or AssertionError, or ENV_REFUSED.
+
+6. Smoke (GPU, 30 images, about 6-10 min)
+   python -I -B code/gonogo.py smoke --model MODEL
+   Expected last line begins: SMOKE PASS []
+   Abort: SMOKE FAIL with a reason (IDENTITY_FAIL, CONTROL_EMB_FAIL, REGROUP_NO_CHANGE, WRITER_FAIL,
+          MEM_ABORT, TIME_ABORT or SMOKE_CRASH), or ENV_REFUSED, MODEL_REFUSED or STIM_REFUSED. Do not run step 7.
+   Note the projected_run_hours that this line prints.
+
+7. Run (GPU, one look, about 1.7-2.2 h in cached mode)
+   python -I -B code/gonogo.py run --model MODEL
+   Expected last line: RUN DONE
+   Abort:
+   - "RUN STOPPED: <state>". Run the same command once more, which resumes the run. If it stops again, report.
+   - RUN_REFUSED. Report; never work around it. Once the run is DONE, any further run is refused by design.
+   - The wall time passes 1.5 x the projected_run_hours of step 6. Press Ctrl-C and report.
+   Never change the code, the stimuli, MODEL or the environment between steps 6 and 8.
+
+8. Decide (CPU, about 10 s)
+   python -I -B code/decide.py out/run
+   Expected last line: }
+   Then this command:
+   python -c "import json; d = json.load(open('out/run/decision.json')); print(d['terminal_state'], d['outcome'])"
+   Expected last line: DECIDED followed by one of GO, CLOSE, EXTEND or NOT_ASSESSABLE.
+   Abort: a terminal state other than DECIDED (INCOMPLETE_RUN, INPUT_REFUSED, ...). Report it as it is.
+
+9. Return the whole out/ folder, with all .sha256 sidecars, to the coordinator.
