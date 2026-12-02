@@ -1,0 +1,49 @@
+id	source	severity	change	where
+AU3-01	R_audit r3	MAJOR	(a) precedence: a path on the current phase's parse list may be opened from any frame; the frame check binds only hash-only paths not on that list; executed-closure files only through the import system. (b) parse lists add the G2-B registration JSON (c506bc77, blob fac82920), the first-backbone registration JSON (5d0134bf, blob 204271c9), oidv7-class-descriptions.csv (84a4373a), the six .sha256 sidecars (sha256 recorded at G1) and the anchor key files. (c) self-test T9 records every open event of a synthetic pass; the G1 commit lists the set; any path outside the registered lists stops G1 (amendment before real data); the record is authoritative because score_g2b.Dataset was not read.	PREREG 10.5, 10.6, 17 items 3-5; SELFTEST_PLAN T8, T9
+AU3-02	R_audit r3	MINOR	hash-only list bound to the call (any phase that calls bracket.load_modules, bracket.check_pins or score_g2b.check_pins), not to a list of steps	PREREG 10.6
+AU3-03	R_audit r3	MINOR	NET row: moves with LVIS (no NET step here); listed as open for the later registration	PREREG 14
+AU3-04	R_audit r3	MINOR	LVIS coco_url and memory-cap wording: move with LVIS; this registration has no memory cap	PREREG 8 (vi), 14
+AU3-05	R_audit r3	MINOR	(a) output folder named: data/results/a_gonogo/, all Section 15 files committed after the result read. (b), (c) LVIS converter and map analyst: move with LVIS	PREREG 11.5, 15, 14
+AU3-06	R_audit r3	MINOR	S6 / S6-L split: moves with C2	PREREG 14
+AU3-07	R_audit r3	MINOR	(a) the A3 provenance read has a registered command and print rule; (b) LVIS-hold notice: moves with LVIS; (c) pins re-resolved at G0-REG against that day's HEAD	PREREG header, 4.1, 14; OPEN_ITEMS G-6
+M3-01	R_venue r3	MAJOR	T-C2-UP and every C2 text leave with C2, with the two cuts tied to them (-40, -43). Ledger re-run on the go/no-go scope by ~/vsps_out/a_gonogo/tools/length_gonogo.py (sha256 477725b3ea12, output length_gonogo.out 62d775636ff2): expected case main net -34, overall -24, nothing moves; worst case after the priority rule main net -15/-13/-16, overall -9/-7/-10 (GO / CONDITIONAL-ONE / CONDITIONAL-OPEN). The verdict sentences, the leverage sentence with T-J and Table C1 are ranked (4)-(6) and never leave the main text. For the later C2 registration the reviewer's fix (T-C2-UP to rank 7 or folded into the Table 6 caption, ledger on the expected branch) stays open.	PREREG 7.6, 14
+m3-01	R_venue r3	MINOR	Highlight cap 85 characters re-read on the live guide for authors before submission (venue-spic skill marks it unchecked); highlights here are at most 82 characters	PREREG 7.6, 7.8
+m3-02	R_venue r3	MINOR	the writer measures the filled Table C1, records it here with the net, and re-tests rules (a) and (b)	PREREG 7.6
+m3-03	R_venue r3	MINOR	the leverage sentence with T-LEV1 never leaves the main text	PREREG 7.5, 7.6
+R3-M	R_method r3	not completed	the method reviewer's round-3 closure did not run; its pending check (N-01 sim) is C2 and moves; the adopted C1 MINOR fixes N-05, N-06, N-07, N-08 (1), N-12, N-13 are listed for the G0-REG judge	OPEN_ITEMS G-4
+CUT-1	OPS-1202fw	cut	C2 in full (v3 5.1-5.6, 7.4; S6, S7; FZ-E, FZ-P; sim/null_calibration.py)	PREREG 14
+CUT-2	OPS-1202fw	cut	LVIS on COCO-5000 (v3 4.5, 7.3; NET, MAP, FZ-L, S4; H-C1b; (B1)-(B2))	PREREG 14
+CUT-3	OPS-1202fw	cut	COCO-5000 C1 cells (need the LVIS gold); the COCO-5000 bullet of v3 4.1; COCO inputs of v3 10.5	PREREG 4.1, 10.5, 14
+CUT-4	OPS-1202fw	cut	mechanism tests H-C1a, H-C1c and the class-FE version; S2 and FZ-Q; anchor A6; ranks (v3 10.3); STATUS_PROFILE.json	PREREG 4.1, 14
+CUT-5	OPS-1202fw	cut	D-C1-E and the S5 completed-status cells, with v3 7.5's late re-labelling sentence (no completion label is read here)	PREREG 6, 14
+CUT-6	OPS-1202fw	cut	within-prompt-cluster slopes; the Aya question (O-V6); English-output families (O6, R0)	PREREG 4.4, 14
+E-01	edit	text	v3 4.1 heading and the "Self-tests of new cells" sentence: p_E, r_E (LVIS) removed; self-test id T1	PREREG 4.1
+E-02	edit	text	anchor table: A6 removed (moves with S2); A7 (leave-one-out and full-family slopes from a1_system_robustness.json, tolerance 0.01) added; tolerance column added; "STOP gate S3a" becomes a stop rule inside the one invocation	PREREG 4.1
+E-03	edit	text	AU3-07 (a) form of the provenance read added after the verbatim provenance paragraph	PREREG 4.1
+E-04	edit	text	v3's conditional anchor for f1_pos_macro keeps its verbatim sentence ("anchor A7") and is renamed A8 by a note, because A7 is the new leave-one-out anchor	PREREG 4.1, 15
+E-05	edit	text	RANKS.json holds no rank (M, x, h, w, s*); M_s from the matcher on captions alone, checked against each context's registered M to 1e-9	PREREG 4.4
+E-06	edit	text	the RANKS freeze is an ordering inside the one invocation (written before any reference or status file is opened), not a blind and not a separate commit	PREREG 4.4, 7.7, 11.3
+E-07	edit	text	system jackknife of the three registered gold cells per backbone, with the t-interval printed and never read	PREREG 4.4, 7.2
+E-08	edit	text	v3 4.2 cut to the F1 consequence of P_h (accounting); the rest moves	PREREG 4.2
+E-09	edit	text	tier sentence without "(LVIS: exploratory)"; deposit pointer cut to the attribution outputs; reporting rule kept verbatim	PREREG 7.5
+E-10	edit	text	7.7 table: C1 rows kept; C2 rows moved; three new flagged rows (go/no-go layer, scope cut, one invocation)	PREREG 7.7
+E-11	edit	text	held-out check: xm600 only, with A-FAM's registered counts (all 0) cited and repeated at G1; COCO-5000 lists not applicable	PREREG 12
+E-12	edit	text	TRUNC-Q wait: kept as default (CON (ii)); the G0-REG judge rules whether A4-5 still binds when no mention is ranked	PREREG 8, 11.4; OPEN_ITEMS G-2
+E-13	edit	text	interpreter rule: python3 -I -B plus exactly the user-site directory, versions printed (v3 slip 3 made a rule)	PREREG 10.6
+NEW-1	new	rule	the leverage and system-jackknife reading J1, J2, L_b	PREREG 7.2
+NEW-2	new	rule	gold-content players P_g, R_g; precision-rule player P_h; Sections 7.0-7.1 unchanged	PREREG 4.3 (last paragraph), 7.8
+NEW-3	new	rule	the paper-level verdict (A_b first-match list, states, 16 pairs, NO VERDICT) and its sentences	PREREG 7.8
+PKG-1	package	check	~/vsps_out/a_gonogo/tools/check_verbatim.py (sha256 234b86371cae): 16 verbatim blocks of v3 found unchanged; 2 new notation rows; scope grep lists every moved item in Section 14, a "Moved" note or a paper-supplement reference	tools/
+PKG-2	package	fill test	stand-in fill of the new sentences with printed values (Delta 21.75, P_h-last 13.49, Delta without s* 5.14), read for sense; see rows FT-1 to FT-4	PREREG 7.8
+FT-1	fill test	GO	"Without any one system the ordering holds in every leave-one-out fit on both backbones, and without the most verbose system the label step stays above zero (5.14 [x, y] and 5.14 [x, y] points)." reads correctly; no rewording	PREREG 7.8
+FT-2	fill test	CONDITIONAL-ONE	"CONDITIONAL: the main finding stands on the first backbone only. On the second backbone, scoring only the mentions the Open Images labels can judge carries it. ..." reads correctly; no rewording	PREREG 7.8
+FT-3	fill test	NO-GO	abstract head "the label step is not carried by gold content (the rule carries it on both backbones);" = 16 words (cap 17); reads correctly	PREREG 7.8
+FT-4	fill test	CONDITIONAL-OPEN	sec1 "Post hoc, what carries the label step is not identified (Section 6.2); the ordering survives removing any one system on both backbones." reads correctly	PREREG 7.8
+CC608-J01	CC-608	BLOCKING	Monte Carlo flag x Holm: at B = 500 every count passing the Holm rank-1/rank-2 cuts (3.125, 4.17 draws) lay within +/-5, so GO was unreachable; a far-side count of 0 is never within Monte Carlo error (rule of three: 6/B = 0.012 < 0.0125); cut per Holm rank c_i = B*0.05/(2(5-i)) and a tie rule (strictest tied cut); flag scope stated (7.0 first backbone; J2 both)	PREREG 18.1; SELFTEST T6, T7 (h)
+CC608-J02	CC-608	BLOCKING	'the most verbose system' printed only when s* = argmax x_s on every backbone the sentence covers; else 'the highest-leverage system' (fewer words)	PREREG 18.1; SELFTEST T7 (i)
+CC608-J03	CC-608	BLOCKING	'part of' forms when phi_Pg + phi_Rg < Delta on a STANDS backbone; shares clause on the verdict line; ledger re-run on the 'part of' forms (work/tools/length_gonogo_cc608.out): worst case after the priority rule main net -9 (GO), -7 (CONDITIONAL-ONE), -16 (CONDITIONAL-OPEN); heads 17 and 13 words; highlights 78 and 81 characters	PREREG 18.1; SELFTEST T7 (j)
+CC608-J04	CC-608	BLOCKING	A3 provenance read moves to G1 (judge brief bars result files; the rule is independent of what the read finds); record data/results/a_gonogo/g1/a3_provenance.txt	PREREG 18.1; UML 2
+CC608-N1	CC-608	NON-BLOCKING	placement anchors refer to b04c771; if the paper text changes, items are placed by the same priority rule and the ledger is re-run; no sentence changes	PREREG 18.4
+CC608-N2	CC-608	NON-BLOCKING	CONDITIONAL-OPEN highlight '(one backbone)' under OPEN + NR	PREREG 18.4; SELFTEST T7 (k)
+CC608-N3	CC-608	NON-BLOCKING	NO-GO report failure counts filled from the S4.0 ledger at writing	PREREG 18.4
+CC608-R	CC-608	ruling	O-T title fixed; O8, O8' confirmed; G-2 default kept (CON (ii) stays; CC-607 ruling 7 and W2); G-3 keys confirmed; G-4 six items closed; O22 handling accepted (evidence commit separate); G-1 to the investigator	PREREG 18.2
