@@ -1,0 +1,59 @@
+{
+ "schema": "vsps.a_family_g1.cap.v1",
+ "created_utc": "2026-12-02T16:38:28Z",
+ "source": {
+  "ops_line": "OPS-1112aw-a-e3-7a-pull (decisions LOG; hit_max counts)",
+  "ledger": ".session_backup/machines/ATTR_H1/root/a_e3/out/ledger.tsv (gpu_s per run; pulled under SHA256SUMS_7a 5be03bf9, OPS-1112aw)",
+  "ledger_sha256": "49eb74f3f1ad3ba8f2302442d044e5fad383f3e90f088901d5826843b336ce2b",
+  "host": "HC2 (h1), RTX 3090 (PREREG 13.7)",
+  "read": "gpu_s and hit_max counts only; no output opened"
+ },
+ "aya_gpu_s": {
+  "ae3_aya_vision_8b_xm600-short": 1015,
+  "ae3_aya_vision_8b_xm600-detailed": 2925
+ },
+ "aya_s_per_caption": {
+  "short": 1.6916666666666667,
+  "detailed": 4.875
+ },
+ "aya_xm600_hit_max": {
+  "short": 5,
+  "detailed": 500
+ },
+ "aya_xm600_detailed_hit_max_share": 0.8333333333333334,
+ "formula": "KS2 form (CC-603 N1): hours = sum_mode captions[mode] x s_per_caption[base] x multiplier / 3600",
+ "captions": {
+  "short": 3378,
+  "detailed": 3378,
+  "two": 895,
+  "detailed320": 895
+ },
+ "per_caption": {
+  "short": [
+   "short",
+   1
+  ],
+  "detailed": [
+   "detailed",
+   1
+  ],
+  "two": [
+   "detailed",
+   1
+  ],
+  "detailed320": [
+   "detailed",
+   2
+  ]
+ },
+ "projection_h": {
+  "without_rung": 6.161722222222222,
+  "with_rung": 9.797659722222221
+ },
+ "cap_h": {
+  "without_rung": 10,
+  "with_rung": 13
+ },
+ "above_cap": false,
+ "note": "gpu_s includes model load per run, so the projection is conservative; the sampled runs were not timed in A-E3 (greedy only); the host selftest adds about 0.1 h (PREREG 13.7)"
+}

@@ -1,0 +1,436 @@
+{
+ "schema": "vsps.a_family_g1.json_vs_text.v1",
+ "created_utc": "2026-12-02T16:40:07Z",
+ "registration_json": "manuscript/prereg/2026-12-02_a_fam/A_FAM_REG.json",
+ "registration_sha256": "6ec2d026959f54c572d5bc21973d3675a401a778173e2009110a1b73ce9dba51",
+ "n_checks": 71,
+ "n_fail": 0,
+ "checks": [
+  {
+   "field": "schema",
+   "source": "PREREG header 'Commit order' and 14.1",
+   "prereg_line": 6,
+   "ok": true
+  },
+  {
+   "field": "prereg_id",
+   "source": "PREREG header",
+   "prereg_line": 3,
+   "ok": true
+  },
+  {
+   "field": "file name (CC-602r W6)",
+   "source": "never list: not *gold*, no never-list match",
+   "prereg_line": null,
+   "ok": true
+  },
+  {
+   "field": "decoder.sha256",
+   "source": "PREREG 14.1, 13.3 row 1; code SHA256SUMS at a689d34",
+   "prereg_line": null,
+   "ok": true
+  },
+  {
+   "field": "code.SHA256SUMS",
+   "source": "PREREG header 'Commit order' (code SHA256SUMS)",
+   "prereg_line": null,
+   "ok": true
+  },
+  {
+   "field": "reused[scripts/lb/decode_hf_vlm.py]",
+   "source": "PREREG 13.3 rows 2-14 / 14.2 / G2-B frozen_files instruments",
+   "prereg_line": 23,
+   "ok": true
+  },
+  {
+   "field": "reused[scripts/g2b/decode_qwen3vl.py]",
+   "source": "PREREG 13.3 rows 2-14 / 14.2 / G2-B frozen_files instruments",
+   "prereg_line": 463,
+   "ok": true
+  },
+  {
+   "field": "reused[scripts/evaluate.py]",
+   "source": "PREREG 13.3 rows 2-14 / 14.2 / G2-B frozen_files instruments",
+   "prereg_line": 146,
+   "ok": true
+  },
+  {
+   "field": "reused[rescap/__init__.py]",
+   "source": "PREREG 13.3 rows 2-14 / 14.2 / G2-B frozen_files instruments",
+   "prereg_line": 465,
+   "ok": true
+  },
+  {
+   "field": "reused[rescap/metrics.py]",
+   "source": "PREREG 13.3 rows 2-14 / 14.2 / G2-B frozen_files instruments",
+   "prereg_line": 466,
+   "ok": true
+  },
+  {
+   "field": "reused[rescap/repro.py]",
+   "source": "PREREG 13.3 rows 2-14 / 14.2 / G2-B frozen_files instruments",
+   "prereg_line": 467,
+   "ok": true
+  },
+  {
+   "field": "reused[rescap/vocab.py]",
+   "source": "PREREG 13.3 rows 2-14 / 14.2 / G2-B frozen_files instruments",
+   "prereg_line": 468,
+   "ok": true
+  },
+  {
+   "field": "reused[rescap/vlm/__init__.py]",
+   "source": "PREREG 13.3 rows 2-14 / 14.2 / G2-B frozen_files instruments",
+   "prereg_line": 469,
+   "ok": true
+  },
+  {
+   "field": "reused[rescap/vlm/base.py]",
+   "source": "PREREG 13.3 rows 2-14 / 14.2 / G2-B frozen_files instruments",
+   "prereg_line": 470,
+   "ok": true
+  },
+  {
+   "field": "reused[rescap/vlm/mock.py]",
+   "source": "PREREG 13.3 rows 2-14 / 14.2 / G2-B frozen_files instruments",
+   "prereg_line": 471,
+   "ok": true
+  },
+  {
+   "field": "reused[rescap/vlm/qwen_vl.py]",
+   "source": "PREREG 13.3 rows 2-14 / 14.2 / G2-B frozen_files instruments",
+   "prereg_line": 472,
+   "ok": true
+  },
+  {
+   "field": "reused[rescap/vlm/registry.py]",
+   "source": "PREREG 13.3 rows 2-14 / 14.2 / G2-B frozen_files instruments",
+   "prereg_line": 473,
+   "ok": true
+  },
+  {
+   "field": "reused[rescap/vlm/vintern.py]",
+   "source": "PREREG 13.3 rows 2-14 / 14.2 / G2-B frozen_files instruments",
+   "prereg_line": 474,
+   "ok": true
+  },
+  {
+   "field": "reused[scripts/g2b/score_g2b.py]",
+   "source": "PREREG 13.3 rows 2-14 / 14.2 / G2-B frozen_files instruments",
+   "prereg_line": 564,
+   "ok": true
+  },
+  {
+   "field": "reused[scripts/n_f1/bracket.py]",
+   "source": "PREREG 13.3 rows 2-14 / 14.2 / G2-B frozen_files instruments",
+   "prereg_line": 263,
+   "ok": true
+  },
+  {
+   "field": "reused[scripts/o31/src/o31/controls.py]",
+   "source": "PREREG 13.3 rows 2-14 / 14.2 / G2-B frozen_files instruments",
+   "prereg_line": 196,
+   "ok": true
+  },
+  {
+   "field": "reused[rescap/chair.py]",
+   "source": "PREREG 13.3 rows 2-14 / 14.2 / G2-B frozen_files instruments",
+   "prereg_line": 245,
+   "ok": true
+  },
+  {
+   "field": "reused[scripts/xm3600_oiv7.py]",
+   "source": "PREREG 13.3 rows 2-14 / 14.2 / G2-B frozen_files instruments",
+   "prereg_line": 245,
+   "ok": true
+  },
+  {
+   "field": "reused[scripts/score_coco_probe.py]",
+   "source": "PREREG 13.3 rows 2-14 / 14.2 / G2-B frozen_files instruments",
+   "prereg_line": null,
+   "ok": true
+  },
+  {
+   "field": "reused[scripts/clean_supervision.py]",
+   "source": "PREREG 13.3 rows 2-14 / 14.2 / G2-B frozen_files instruments",
+   "prereg_line": null,
+   "ok": true
+  },
+  {
+   "field": "reused[data/coco_probe/coco80_vi.json]",
+   "source": "PREREG 13.3 rows 2-14 / 14.2 / G2-B frozen_files instruments",
+   "prereg_line": null,
+   "ok": true
+  },
+  {
+   "field": "reused[data/coco_probe/chair_synonyms.txt]",
+   "source": "PREREG 13.3 rows 2-14 / 14.2 / G2-B frozen_files instruments",
+   "prereg_line": null,
+   "ok": true
+  },
+  {
+   "field": "model.hub_id, revision",
+   "source": "PREREG 4",
+   "prereg_line": 111,
+   "ok": true
+  },
+  {
+   "field": "model.registry_block",
+   "source": "PREREG 4: a_t3_registry.json (a4356496) models.aya_vision_8b, copied as JSON",
+   "prereg_line": 110,
+   "ok": true
+  },
+  {
+   "field": "model.registry_block.files (13: 5 sha256, 8 git_blob)",
+   "source": "PREREG 4",
+   "prereg_line": 110,
+   "ok": true
+  },
+  {
+   "field": "model.run_overrides.batch_size",
+   "source": "PREREG 4",
+   "prereg_line": 112,
+   "ok": true
+  },
+  {
+   "field": "model.checksum_manifest",
+   "source": "PREREG 4",
+   "prereg_line": 116,
+   "ok": true
+  },
+  {
+   "field": "model.venv.packages",
+   "source": "PREREG 4 Environment",
+   "prereg_line": 123,
+   "ok": true
+  },
+  {
+   "field": "model.venv.freeze_sha256",
+   "source": "PREREG 4 Environment",
+   "prereg_line": 123,
+   "ok": true
+  },
+  {
+   "field": "decode.max_new_tokens",
+   "source": "PREREG 5 (table and 'Prompt lookup')",
+   "prereg_line": 156,
+   "ok": true
+  },
+  {
+   "field": "decode.prompts (sha256 prefixes of PREREG 5 table; detailed320 prompt_of detailed)",
+   "source": "PREREG 5 Prompts",
+   "prereg_line": 150,
+   "ok": true
+  },
+  {
+   "field": "design_constants (G2-B values)",
+   "source": "PREREG 8 'G2-B Section 7 applies verbatim'; README contract",
+   "prereg_line": null,
+   "ok": true
+  },
+  {
+   "field": "design_constants.min_clean_share",
+   "source": "PREREG 8",
+   "prereg_line": 261,
+   "ok": true
+  },
+  {
+   "field": "design_constants.collapse_min_share",
+   "source": "PREREG 6 collapse rule (R3-9)",
+   "prereg_line": 199,
+   "ok": true
+  },
+  {
+   "field": "datasets.cv295",
+   "source": "PREREG 6 table (manifest, sha256, rows); image_dir from the pinning registration (A-N2, A-E3)",
+   "prereg_line": 171,
+   "ok": true
+  },
+  {
+   "field": "datasets.uv231",
+   "source": "PREREG 6 table (manifest, sha256, rows); image_dir from the pinning registration (A-N2, A-E3)",
+   "prereg_line": 172,
+   "ok": true
+  },
+  {
+   "field": "datasets.xm600",
+   "source": "PREREG 6 table (manifest, sha256, rows); image_dir from the pinning registration (A-N2, A-E3)",
+   "prereg_line": 173,
+   "ok": true
+  },
+  {
+   "field": "golds",
+   "source": "PREREG 7: unchanged from G2-B Section 5",
+   "prereg_line": 242,
+   "ok": true
+  },
+  {
+   "field": "runs (22: 18 LADDER, 4 RUNG)",
+   "source": "PREREG 6 LADDER and RUNG tables",
+   "prereg_line": 177,
+   "ok": true
+  },
+  {
+   "field": "families.cv295",
+   "source": "PREREG 8 Families per set",
+   "prereg_line": 251,
+   "ok": true
+  },
+  {
+   "field": "families.uv231",
+   "source": "PREREG 8 Families per set",
+   "prereg_line": 251,
+   "ok": true
+  },
+  {
+   "field": "families.xm600",
+   "source": "PREREG 8 Families per set",
+   "prereg_line": 251,
+   "ok": true
+  },
+  {
+   "field": "comparators",
+   "source": "PREREG 8 Q25_GREEDY 'same files and sha256'; README contract",
+   "prereg_line": 254,
+   "ok": true
+  },
+  {
+   "field": "q3_ladder",
+   "source": "PREREG 8 Q3_LADDER; G1 item 9 record",
+   "prereg_line": 255,
+   "ok": true
+  },
+  {
+   "field": "analysis_plan",
+   "source": "PREREG 8 'G2-B Section 7 applies verbatim'; README 'the G2-B form, without P2 and P3a'",
+   "prereg_line": 260,
+   "ok": true
+  },
+  {
+   "field": "verdict_rules",
+   "source": "PREREG 2, 8: same verdict rules as G2-B",
+   "prereg_line": null,
+   "ok": true
+  },
+  {
+   "field": "predictions (ids, tiers)",
+   "source": "PREREG 9 table",
+   "prereg_line": 270,
+   "ok": true
+  },
+  {
+   "field": "predictions (G2-B parts and datasets unchanged)",
+   "source": "PREREG 9 'G2-B Section 8 rules'",
+   "prereg_line": null,
+   "ok": true
+  },
+  {
+   "field": "predictions (AF-* sets, parts [])",
+   "source": "PREREG 9 table; README contract",
+   "prereg_line": 280,
+   "ok": true
+  },
+  {
+   "field": "predictions.registration",
+   "source": "PREREG header, 9",
+   "prereg_line": 3,
+   "ok": true
+  },
+  {
+   "field": "kill_rules (K1, K3, KN1, KL, KD; K1 'FAIL on 2 or more')",
+   "source": "PREREG 10 table",
+   "prereg_line": 311,
+   "ok": true
+  },
+  {
+   "field": "gates.KS1",
+   "source": "PREREG 10 KS1",
+   "prereg_line": 316,
+   "ok": true
+  },
+  {
+   "field": "gates.KS1b",
+   "source": "PREREG 10 KS1b",
+   "prereg_line": 317,
+   "ok": true
+  },
+  {
+   "field": "gates.KS1c",
+   "source": "PREREG 10 KS1c",
+   "prereg_line": 318,
+   "ok": true
+  },
+  {
+   "field": "gates.C1",
+   "source": "PREREG 6 RUNG",
+   "prereg_line": 187,
+   "ok": true
+  },
+  {
+   "field": "gates.KS2 cap and captions",
+   "source": "PREREG 13.7",
+   "prereg_line": 541,
+   "ok": true
+  },
+  {
+   "field": "gates.KS2.per_caption",
+   "source": "code-fixed, CC-603 ruling 3 and N1 (not text-fixed)",
+   "prereg_line": null,
+   "ok": true
+  },
+  {
+   "field": "queue (order, slices, per_c1)",
+   "source": "PREREG 6 'Queue and checkpoints'",
+   "prereg_line": 204,
+   "ok": true
+  },
+  {
+   "field": "truncq.sources",
+   "source": "PREREG 6a; G1 item 9 record",
+   "prereg_line": 222,
+   "ok": true
+  },
+  {
+   "field": "truncq.label_form",
+   "source": "PREREG 6a label; G1 item 8 record",
+   "prereg_line": 233,
+   "ok": true
+  },
+  {
+   "field": "audit_hook.refuse_paths",
+   "source": "PREREG 14.3; G1 item 13 record",
+   "prereg_line": 575,
+   "ok": true
+  },
+  {
+   "field": "custody.never_on_run_host (13.3 entries)",
+   "source": "PREREG 13.3 'Never on a run host'",
+   "prereg_line": 489,
+   "ok": true
+  },
+  {
+   "field": "push_allowlist",
+   "source": "PREREG 13.3 table; G1 item 7 record",
+   "prereg_line": 461,
+   "ok": true
+  },
+  {
+   "field": "paper_map",
+   "source": "PREREG 12 M; G1 item 10",
+   "prereg_line": 70,
+   "ok": true
+  },
+  {
+   "field": "exposure (per set)",
+   "source": "PREREG 9 'How each set counts', 11",
+   "prereg_line": 353,
+   "ok": true
+  },
+  {
+   "field": "top-level fields: none beyond the checked set",
+   "source": "README contract + descriptive fields (title, registration_text, built_utc, git_head_at_build)",
+   "prereg_line": null,
+   "ok": true
+  }
+ ]
+}

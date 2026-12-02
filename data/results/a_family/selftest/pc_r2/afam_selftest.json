@@ -1,0 +1,1307 @@
+{
+ "schema": "vsps.a_family_selftest.v1",
+ "python": "3.12.16",
+ "numpy": "2.5.4",
+ "test_sha256": "7d94687862b8d81ed67a52faa6d6ed480f1462e75d662364b5198ed75fcf0774",
+ "scripts_sha256": {
+  "decode_family.py": "2a5bb57362c1c90c45e8bb7f157795c1f4fab4e062886f20b3343ebba3d1e415",
+  "score_family.py": "01ccbdaddd284da0e5c66eb9086f825692f92434ac50de2b52c02c12f415f473",
+  "push_family.py": "0ab0d874ca370f3a72ce2bb4d5a6d38e6f27c1c557817a4da378af9b24375981"
+ },
+ "mode": "synthetic",
+ "checks": [
+  {
+   "name": "S7k all PASS -> B0 with the replacement; Table 1 +0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7k cv295 PASS, xm600 E2 FAIL -> MIXED, BM names xm600 E2 first, +1",
+   "ok": true,
+   "detail": "branch MIXED first ['G2B-E2@xm600'] inc 1"
+  },
+  {
+   "name": "S7k cv295 P1 FAIL -> MIXED (no B0), +1",
+   "ok": true,
+   "detail": "branch MIXED first ['G2B-P1, step 2@cv295'] inc 1"
+  },
+  {
+   "name": "S7k uv231 P1 step 2 FAIL -> MIXED, +1",
+   "ok": true,
+   "detail": "branch MIXED first ['G2B-P1, step 2@uv231'] inc 1"
+  },
+  {
+   "name": "S7k uv231 O1 step 1 FAIL only -> MIXED, +1",
+   "ok": true,
+   "detail": "branch MIXED first ['G2B-O1, step 1@uv231'] inc 1"
+  },
+  {
+   "name": "S7k two FAILs (cv295 O1 step 1, xm600 E2) -> BM orders xm600 E2 first, +2",
+   "ok": true,
+   "detail": "branch MIXED first ['G2B-E2@xm600'] inc 2"
+  },
+  {
+   "name": "S7k E2 FAIL on uv231 and xm600 counts once (A10), +1",
+   "ok": true,
+   "detail": "branch MIXED first ['G2B-E2@uv231'] inc 1"
+  },
+  {
+   "name": "S7k order: failures listed at part level in the registered order",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7k uv231 E2 INCONCLUSIVE -> B0 with the clause",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7k R3-7 xm600 below the minimum: parts null, compounds NOT_EVALUABLE, B0 with B3, KN1 and K1 do not fire, no B2, +0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7k R3-7 plus a real uv231 P1 FAIL -> MIXED from uv231 P1 only; K1 does not fire",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7k cv295 P1 INCONCLUSIVE and no FAIL -> OPEN, no replacement",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7k xm600 E1 FAIL -> MIXED plus B2 (20 words, net +12)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7k B2 word counts 20/22/23, net +12/+14/+15 (wc -w)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7k KS1c stop record -> STOP; every row 'not evaluated (stopped at KS1c)', +0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7k table1 secondary-lexicon E2 FAIL on uv231 -> +1",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7k table1 G2B-P3b FAIL -> +1",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7k table1 AF-T1 E2 FAIL on two sets -> +1",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7k table1 M4-1 uv231 below the minimum, would-be secondary E2 FAIL -> null, +0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7k table1 M4-1 AF-R1 RUNG intersection below 50% on cv295, would-be E2 FAIL -> null, +0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7f RUNG absent -> AF-R1 'not run' (never FAIL, never omitted)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "sentence N: every row 'registered, not run', +0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7j an xm600 FAIL counts toward KN1 and K1",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7l cap shares: EOS-excluded 1/3, EOS-included 2/3",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S13 table1 no FAIL -> +0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S13 table1 TRUNC_Q3 E2 FAIL on xm600 -> +1",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S13 table1 TRUNC_Q3 O1 step 2 FAIL on cv295 and uv231 -> +1",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S13 table1 TRUNC_Q3 and TRUNC_Q25 each one FAIL -> +2",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S13 followup E2 FAIL -> TQ-E2F",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S13 followup E2 PASS, O1 step 2 FAIL -> TQ-O1F with 'although'",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S13 followup E2 INCONCLUSIVE, O1 step 2 FAIL -> TQ-O1F without it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S13 followup E2 PASS, O1 step 2 INCONCLUSIVE -> TQ-OPEN",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S13 followup both PASS -> TQ-PASS",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S13 followup collapse -> TQ-OPEN",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7i hook installed before the scorer import chain (source order) and the chain imported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7i refused: vsps_labels, .vsps_sealed, topup1 components and every audit_hook.refuse_paths file",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "S7i allowed: assignment_helper.py, practice_notes.txt, synthetic OIV7 and COCO golds, TRUNC-Q source paths",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7i a symlink to a refused path is refused (realpath)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7g outputs of write_af_output load through score_g2b.load_runs with PREREG rebound: none excluded",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7f detailed320 not_decoded_by_C1 and absent: not excluded, KD does not fire, listed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7f marked decode in C1 but absent -> a deviation, KD fires",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7f the C1 record changed by one byte is refused by its sha check",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7c KD field prereg_sha256 changed -> that run excluded",
+   "ok": true,
+   "detail": "{'af_aya_cv295-short-T0': [\"prereg_sha256: '0000000000000000000000000000000000000000000000000000000000000000' != '265a78ec37d6df55ef4a87f769a9fc83a5b1f8711458568e79a53a1f3ca9ba9f'\"]}"
+  },
+  {
+   "name": "S7c KD field revision changed -> that run excluded",
+   "ok": true,
+   "detail": "{'af_aya_cv295-short-T0': [\"revision: 'x' != 'd7601ac8fd3baf6f59c5fc9514c618ef0f24268f'\"]}"
+  },
+  {
+   "name": "S7c KD field prompt_text_sha256 changed -> that run excluded",
+   "ok": true,
+   "detail": "{'af_aya_cv295-short-T0': [\"prompt_text_sha256: '0000000000000000000000000000000000000000000000000000000000000000' != '8870589c4a32307cbbeb68e363490007682237c0b5a3a1ee7e21cb91fce93886'\"]}"
+  },
+  {
+   "name": "S7c KD field max_new_tokens changed -> that run excluded",
+   "ok": true,
+   "detail": "{'af_aya_cv295-short-T0': ['max_new_tokens: 61 != 60']}"
+  },
+  {
+   "name": "S7c KD field packages changed -> that run excluded",
+   "ok": true,
+   "detail": "{'af_aya_cv295-short-T0': [\"packages: {'torch': '2.6.0', 'torchvision': '0.20.1+cu121', 'transformers': '4.57.6', 'accelerate': '1.15.0'} != {'torch': '2.5.1+cu121', 'torchvision': '0.20.1+cu121', 'tr"
+  },
+  {
+   "name": "S7c KD field snapshot_SHA256SUMS changed -> that run excluded",
+   "ok": true,
+   "detail": "{'af_aya_cv295-short-T0': [\"snapshot_SHA256SUMS: '0000000000000000000000000000000000000000000000000000000000000000' != '3b10985ce7b00000bd182383f6ec2ce1c5945ddaae078b5da4bb198dd1380daa'\"]}"
+  },
+  {
+   "name": "S7c KD field schema changed -> that run excluded",
+   "ok": true,
+   "detail": "{'af_aya_cv295-short-T0': [\"schema: 'vsps.other.v1' != 'vsps.a_family_decode.v1'\"]}"
+  },
+  {
+   "name": "S7c KD field decoder_sha256 changed -> that run excluded",
+   "ok": true,
+   "detail": "{'af_aya_cv295-short-T0': [\"decoder_sha256: '0000000000000000000000000000000000000000000000000000000000000000' != '2a5bb57362c1c90c45e8bb7f157795c1f4fab4e062886f20b3343ebba3d1e415'\"]}"
+  },
+  {
+   "name": "S7c KD field batch_size changed -> that run excluded",
+   "ok": true,
+   "detail": "{'af_aya_cv295-short-T0': ['batch_size: 2 != 1']}"
+  },
+  {
+   "name": "S7c KD field manifest_sha256 changed -> that run excluded",
+   "ok": true,
+   "detail": "{'af_aya_cv295-short-T0': [\"manifest_sha256: '0000000000000000000000000000000000000000000000000000000000000000' != '638897afd0231a2c7fcf0f0ac61314df643cf2e4e3f804660f5ba1900aeeac96'\"]}"
+  },
+  {
+   "name": "S7c record-only field venv_freeze_sha256 changed -> a deviation, not excluded",
+   "ok": true,
+   "detail": "[{'run': 'af_aya_cv295-short-T0', 'field': 'venv_freeze_sha256', 'value': '1111111111111111111111111111111111111111111111111111111111111111'}]"
+  },
+  {
+   "name": "S7c record-only field python_version changed -> a deviation, not excluded",
+   "ok": true,
+   "detail": "[{'field': 'python_version', 'runs_by_value': {'\"3.10.22\"': ['af_aya_cv295-short-T0'], '\"3.10.12\"': ['af_aya_cv295-detailed-T0', 'af_aya_cv295-short-T05', 'af_aya_cv295-detailed-T05', 'af_aya_cv295-sh"
+  },
+  {
+   "name": "S7c record-only field generation_config_sha256 changed -> a deviation, not excluded",
+   "ok": true,
+   "detail": "[{'field': 'generation_config_sha256', 'runs_by_value': {'\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"': ['af_aya_cv295-short-T0'], '\"cccccccccccccccccccccccccccccccccccccccccccc"
+  },
+  {
+   "name": "P4c/S7c a resume on another GPU model is a deviation, not an exclusion",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7d a sidecar mismatch -> that run excluded",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7a a LADDER system missing -> NOT_EVALUABLE",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7b clean n 14 of 30 (below 50%) -> NOT_EVALUABLE, every part verdict null, registration on it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7 base score run completes (PREREG and bracket.g rebound)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7 base run: none excluded, KD does not fire, a headline branch and 12 Table 1 rows",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7 every prediction carries registration",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7 hand slope and b, cv295 refs_all",
+   "ok": true,
+   "detail": "17.00326545904823 vs 17.003265459048226"
+  },
+  {
+   "name": "S7 hand slope and b, cv295 inst",
+   "ok": true,
+   "detail": "17.71237505924644 vs 17.71237505924644"
+  },
+  {
+   "name": "S7 clean n and E2 point, cv295",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7 hand slope and b, uv231 refs_all",
+   "ok": true,
+   "detail": "16.173594166432203 vs 16.1735941664322"
+  },
+  {
+   "name": "S7 hand slope and b, uv231 inst",
+   "ok": true,
+   "detail": "17.71237505924644 vs 17.71237505924644"
+  },
+  {
+   "name": "S7 clean n and E2 point, uv231",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7 hand slope, xm600 OIV7 label gold (E2 point)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7h bracket.g rebound: AF-B1 lower and upper slopes equal hand values",
+   "ok": true,
+   "detail": "10.551476921795885 vs 10.551476921795887"
+  },
+  {
+   "name": "S7e bracket lower and upper differ (a swap would show)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7l zero-mention share per run equals the hand count",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7l cap shares of a run: hit_max 0.5 and EOS-included 0.5",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7f xm600 AF-R1 uses {short, two, detailed}; cv295 four RUNG runs",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7 detailed320 begins with detailed-T0 on every image (share 1.0)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S9 AF-T1 three verdicts per set with parts, no compound key; LADDER-intersection variant printed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S9 uv231: AF-T1 verdicts on COCO-80; vi_objects_in rows have points and no verdict key",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S7j counting: an xm600 or uv231 PASS is not unseen-output support",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S9 o31.controls.truncate k = 1..5 on the fixtures equals hand values",
+   "ok": true,
+   "detail": "{'seven': ['Một.', 'Một. Hai.', 'Một. Hai. Ba.', 'Một. Hai. Ba. Bốn.', 'Một. Hai. Ba. Bốn. Năm.'], 'two': ['Câu một.', 'Câu một. Câu hai.', 'Câu một. Câu hai.', 'Câu một. Câu hai.', 'Câu một. Câu hai.'], 'cap': ['Câu một.', 'Câu một. Câu hai bị cắt', 'Câu một. Câu hai bị cắt', 'Câu một. Câu hai bị cắt', 'Câu một. Câu hai bị cắt'], 'break': ['Dòng một', 'Dòng một Dòng hai.', 'Dòng một\\nDòng hai.', 'Dòng một\\nDòng hai.', 'Dòng một\\nDòng hai.'], 'ellipsis': ['Ảnh có mèo…', 'Ảnh có mèo… Và chó.', 'Ảnh có mèo… Và chó.', 'Ảnh có mèo… Và chó.', 'Ảnh có mèo… Và chó.'], 'heading': ['Trong ảnh:', 'Trong ảnh: Có obj_a0.', 'Trong ảnh: Có obj_a0. Có obj_b0.', 'Trong ảnh:\\nCó obj_a0. Có obj_b0.', 'Trong ảnh:\\nCó obj_a0. Có obj_b0.']}"
+  },
+  {
+   "name": "S9 the six TRUNC systems have non-decreasing M on the fixtures",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S9 per-k shares printed; the heading caption's trunc1 is the heading alone and counts as zero mentions",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S9/S13 TRUNC E2 point equals the hand slope over trunc1..trunc5, full on the source clean subset",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S9 collapse rule: 49% with two or more sentences -> NOT_EVALUABLE",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S9 collapse rule: 50% with two or more sentences -> evaluated",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S9 M4-1 source clean subset 14 of 30 with a would-be E2 FAIL: verdicts null, Table 1 +0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S13 truncq runs to the end with no record and a null checksum value; provenance_problems, load_runs and bind_snapshot_record never called",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S13 families and sets: TRUNC_Q3 on three sets, TRUNC_Q25 on xm600; three verdicts, no compound",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S13 LADDER-intersection variant for TRUNC_Q3 only; per-k shares; uv231 secondary rows without verdict",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S13 AF_TRUNCQ.json is separate; cv295 label omits the D3(b) clause; Table 1 rows R-AF13, R-AF14",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S13 AF-TQ1/Q3 xm600 E2 point equals the hand value",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S13 a fifth, unregistered source -> refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S13 a source whose bytes differ from its pin -> refused by its sha check",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S13 a source dropped at G1 -> absent and stated",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S11 KS1 with 7 of 10 clean in both runs: fires True",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S11 KS1 with 8 of 10 clean in both runs: fires False",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S11 KS1 with 10 of 10 clean in both runs: fires False",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S11 KS2 fires on a projection above the cap (STOP_RECORD rule KS2)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S11 KS1c with 6 of 10 clean in both T08 slices: fires True",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S11 KS1c with 7 of 10 clean in both T08 slices: fires False",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S11 C1 clean-both share 0.64 -> KS1b fires True; hit_max share 0.5 -> decode",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S11 C1_DECISION.json holds counts and decisions only",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S11 C1 clean-both share 0.65 -> KS1b fires False; hit_max share 0.49 -> not_decoded_by_C1",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S11 C1_DECISION.json holds counts and decisions only",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S11 C1 clean-both share 0.65 -> KS1b fires False; hit_max share 0.5 -> decode",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S11 C1_DECISION.json holds counts and decisions only",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S11 gate output holds counts only (no caption text)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S15 STOP_RECORD KS1 -> only the headline STOP, counts and archive listing; no output opened",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "S15 STOP_RECORD KS1b -> only the headline STOP, counts and archive listing; no output opened",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "S15 STOP_RECORD KS1c -> only the headline STOP, counts and archive listing; no output opened",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "S15 STOP_RECORD KS2 -> only the headline STOP, counts and archive listing; no output opened",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "S15 second KS3 stop, cv295 LADDER five of six -> STOP; completeness by sha only",
+   "ok": true,
+   "detail": "['af_aya_cv295-short-T0.preds.json.sha256', 'af_aya_cv295-short-T0.preds.json', 'af_aya_cv295-detailed-T0.preds.json.sha256', 'af_aya_cv295-detailed-T0.preds.json', 'af_aya_cv295-short-T05.preds.json.sha256', 'af_aya_cv295-short-T05.preds.json', 'af_aya_cv295-detailed-T05.preds.json.sha256', 'af_aya_cv295-detailed-T05.preds.json']"
+  },
+  {
+   "name": "S15 second KS3 stop, six cv295 outputs with one sidecar not matching -> STOP; no output opened",
+   "ok": true,
+   "detail": "['af_aya_cv295-short-T0.preds.json.sha256', 'af_aya_cv295-short-T0.preds.json', 'af_aya_cv295-detailed-T0.preds.json.sha256', 'af_aya_cv295-detailed-T0.preds.json', 'af_aya_cv295-short-T05.preds.json.sha256', 'af_aya_cv295-short-T05.preds.json', 'af_aya_cv295-detailed-T05.preds.json.sha256', 'af_aya_cv295-detailed-T05.preds.json', 'af_aya_cv295-short-T08.preds.json.sha256', 'af_aya_cv295-short-T08.preds.json']"
+  },
+  {
+   "name": "S15 second KS3 stop after the cv295 LADDER was complete -> scored; missing predictions NOT_EVALUABLE; second form of B5",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S15 no second KS3 stop -> the score runs as registered",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S15 one byte of a stop record changed -> refused by its sidecar",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S15 no STOP_RECORD.json and KS3_RECORD.json missing -> refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S15 a STOP_RECORD.json of another registration (before an amendment) -> refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S15 the same record archived -> scored as registered",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S15 ks3-record: a planned stop 0, one unplanned 1, two unplanned 2; second_ks3_stop lists only the last",
+   "ok": true,
+   "detail": "{'af_aya_cv295-short-T0': 0, 'af_aya_cv295-detailed-T0': 1, 'af_aya_cv295-short-T05': 2}"
+  },
+  {
+   "name": "S14 SHA256SUMS byte form: 13 sorted lines, two spaces, final newline, no blank line",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S14 binding sets the in-memory value; the registration file is unchanged",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S14 provenance_problems passes for an output carrying the bound value",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S14 an output whose snapshot_SHA256SUMS differs -> excluded by KD",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S14 refused: one byte of the record changed (sidecar and licence)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S14 refused: the licence sha256 given wrong",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S14 refused: the record's registration sha256 differs",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S14 refused: one pin entry differs from registry_block.files",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S14 refused: the SHA256SUMS text with one line reordered",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S14 refused: a trailing blank line in the SHA256SUMS text",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S14 refused: a snapshot SHA256SUMS file that differs from the record",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S14 refused: (A4-2) a git-blob entry with another sha256, the record's text kept (only check (vi))",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S12 a partial file of registration A is refused under amended key B",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S12 the operator helper archives it with its sha256 listed; the restarted run begins at image 1",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S12/P4d a torn last partial line is dropped",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S12 a corrupt middle line refuses",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S12 segments: a start with no end ends unplanned at the next start's first image - 1",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 the staged tree holds exactly the allowlist",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 PUSH_SHA256SUMS verifies",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: data/datasets/xm3600/test_data.json",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: data/datasets/uitviic/test_data.json",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: data/xm3600/oiv7_labels.json",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: data/xm3600/vi_oiv7_map.json",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: data/coco_probe/instance_gold.json",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: data/uitviic/instance_gold.json",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: data/results/a_dchecks/freeze/instance_gold_full5000.json",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: data/results/p1-gold-short.json",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: data/object_gold/sample.json",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: data/xm3600/manifest.json",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: data/datasets/karpathy/dataset_coco.json",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: data/coco/annotations/captions_val2014.json",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: manuscript/prereg/2026-11-12_a_e3_arm/topup1/assignment.json",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: manuscript/prereg/2026-11-12_a_e3_arm/topup1/practice.json",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: manuscript/prereg/2026-11-12_a_e3_arm/topup1/overlap_images_topup1.txt",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: .git/HEAD",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: x/vsps_labels/x.json",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: x/.vsps_sealed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: data/results/a_e3/ae3_aya_vision_8b_xm600-short.preds.json",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: data/results/a_n2/a_n2_run.json",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: data/results/xm3600/xm3600_zeroshot-detailed.preds.json",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: .session_backup/2026-10-20/g2b_score/outputs/g2b_q3_xm600-detailed-T0.preds.json",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: .session_backup/x/g2b_q3_cv295-short-T05.samples.jsonl",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: data/results/a_cert/labels/A_CERT_LABELS.json",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: data/results/a_cert/keys/A_CERT_KEY.json",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: manuscript/prereg/2026-11-11_xm600_gold_completion/assignment.json",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: manuscript/prereg/2026-11-11_xm600_gold_completion/overlap_images.txt",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: manuscript/prereg/2026-11-11_xm600_gold_completion/overlap_r2/assignment.json",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: manuscript/prereg/2026-11-11_xm600_gold_completion/practice.json",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 refused even when added to the allowlist: manuscript/prereg/2026-11-12_b_fecert/results/b_work/PLANT_KEY.json",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 a folder entry in the list is refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 the PC count check reads the same list: the synthetic tree with the extras counts > 0, the clean staged tree 0",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 the registration JSON file name does not match the never list (CC-602r W6)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 g1_never_list: superset of the v3 list, refuse_paths and the UML never rows",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing paths entry data/datasets/*/test_data.json from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing paths entry data/xm3600/oiv7_labels.json from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing paths entry data/xm3600/vi_oiv7_map.json from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing paths entry data/coco_probe/instance_gold.json from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing paths entry data/uitviic/instance_gold.json from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing paths entry data/results/a_dchecks/freeze/instance_gold_full5000.json from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing paths entry data/xm3600/manifest.json from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing paths entry manuscript/prereg/2026-11-12_a_e3_arm/topup1/assignment.json from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing paths entry manuscript/prereg/2026-11-12_a_e3_arm/topup1/practice.json from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing paths entry manuscript/prereg/2026-11-12_a_e3_arm/topup1/overlap_images_topup1.txt from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing paths entry data/results/a_n2/a_n2_run.json from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing paths entry .session_backup/2026-10-20/g2b_score/outputs/g2b_q3_cv295-detailed-T0.preds.json from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing paths entry .session_backup/2026-10-20/g2b_score/outputs/g2b_q3_uv231-detailed-T0.preds.json from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing paths entry .session_backup/2026-10-20/g2b_score/outputs/g2b_q3_xm600-detailed-T0.preds.json from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing paths entry data/results/xm3600/xm3600_zeroshot-detailed.preds.json from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing paths entry data/results/a_cert/labels/A_CERT_LABELS.json from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing paths entry data/results/a_cert/keys/A_CERT_KEY.json from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing paths entry manuscript/prereg/2026-11-11_xm600_gold_completion/assignment.json from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing paths entry manuscript/prereg/2026-11-11_xm600_gold_completion/overlap_images.txt from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing paths entry manuscript/prereg/2026-11-11_xm600_gold_completion/overlap_r2/assignment.json from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing paths entry manuscript/prereg/2026-11-11_xm600_gold_completion/practice.json from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing paths entry manuscript/prereg/2026-11-12_b_fecert/results/b_work/PLANT_KEY.json from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing components entry vsps_labels* from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing components entry .vsps_sealed from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing components entry topup1 from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing components entry .git from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing components entry *gold* from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing names entry dataset_coco.json from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing names entry captions_*.json from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing names entry ae3_* from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing names entry g2b_q3_* from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing names entry xm3600_zeroshot-* from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing names entry *.preds.json from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 removing names entry *.samples.jsonl from the list is reported",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S8 prompt shas (16) through the lookup: short, two, detailed, detailed320",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S8 one diacritic changed in a copy of evaluate.py -> refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S8 a mode with no decode.prompts entry -> refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S3 no def in the two new files shares a name with a reused function",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "S10 decode_family.py selftest --cpu passes in a tree of the allowlist alone (no ModuleNotFoundError, no file opened outside the tree, the Python install and the temp folder)",
+   "ok": true,
+   "detail": " sha\nPASS a torn last partial line is dropped\nPASS a corrupt middle partial line refuses\nPASS segments: planned end kept, a start without end ends unplanned before the next start\nPASS SKIP tiny model (torch/transformers not installed): S10 closure only\nPASS no file opened outside the tree, the Python install and the temp folder ([])\nPASS no subprocess started (no git)\nopened files: 23\nselftest ok\n"
+  }
+ ],
+ "n_checks": 211,
+ "n_fail": 0,
+ "mutants": [
+  {
+   "id": "M01",
+   "file": "score_family.py",
+   "group": "pure",
+   "expected_check": "S7k R3-7",
+   "rc": 1,
+   "line": "KILLED M01 by: S7k R3-7 xm600 below the minimum: parts null, compounds NOT_EVALUABLE, B0 with B3, KN1 and K1 do not fire, no B2, +0 |"
+  },
+  {
+   "id": "M02",
+   "file": "score_family.py",
+   "group": "pure",
+   "expected_check": "S7k R3-7",
+   "rc": 1,
+   "line": "KILLED M02 by: S7k R3-7 xm600 below the minimum: parts null, compounds NOT_EVALUABLE, B0 with B3, KN1 and K1 do not fire, no B2, +0 |"
+  },
+  {
+   "id": "M03",
+   "file": "score_family.py",
+   "group": "pure",
+   "expected_check": "S7k order",
+   "rc": 1,
+   "line": "KILLED M03 by: S7k order: failures listed at part level in the registered order |"
+  },
+  {
+   "id": "M04",
+   "file": "score_family.py",
+   "group": "load",
+   "expected_check": "S7f",
+   "rc": 1,
+   "line": "KILLED M04 by: S7f detailed320 not_decoded_by_C1 and absent: not excluded, KD does not fire, listed |"
+  },
+  {
+   "id": "M05",
+   "file": "score_family.py",
+   "group": "load",
+   "expected_check": "S7g",
+   "rc": 1,
+   "line": "KILLED M05 by: S7g outputs of write_af_output load through score_g2b.load_runs with PREREG rebound: none excluded |  raised FileNotFoundError: [Errno 2] No such file or directory: '<PC_HOME>/vsps_host/a_fam_selftest_r2/tree/manuscript/prereg/2026-10-18_g2b_qwen3vl_ladder.json'"
+  },
+  {
+   "id": "M06",
+   "file": "score_family.py",
+   "group": "world",
+   "expected_check": "S7",
+   "rc": 1,
+   "line": "KILLED M06 by: S7 base score run completes (PREREG and bracket.g rebound) |  raised NameError: name 'g' is not defined"
+  },
+  {
+   "id": "M07",
+   "file": "score_family.py",
+   "group": "hook",
+   "expected_check": "S7i",
+   "rc": 1,
+   "line": "KILLED M07 by: S7i refused: vsps_labels, .vsps_sealed, topup1 components and every audit_hook.refuse_paths file | ['/tmp/afam_world_vilssq7w/afam_hook_kg6lp9f5/vsps_labels/x.json', '/tmp/afam_world_vilssq7w/afam_hook_kg6lp9f5/.vsps_sealed', '/tmp/afam_world_vilssq7w/afam_hook_kg6lp9f5/topup1/assignment.json']"
+  },
+  {
+   "id": "M08",
+   "file": "score_family.py",
+   "group": "hook",
+   "expected_check": "S7i",
+   "rc": 1,
+   "line": "KILLED M08 by: S7i a symlink to a refused path is refused (realpath) |"
+  },
+  {
+   "id": "M09",
+   "file": "score_family.py",
+   "group": "stop",
+   "expected_check": "S15",
+   "rc": 1,
+   "line": "KILLED M09 by: S15 a STOP_RECORD.json of another registration (before an amendment) -> refused |"
+  },
+  {
+   "id": "M10",
+   "file": "score_family.py",
+   "group": "stop",
+   "expected_check": "S15",
+   "rc": 1,
+   "line": "KILLED M10 by: S15 second KS3 stop, cv295 LADDER five of six -> STOP; completeness by sha only | ['af_aya_cv295-short-T0.preds.json.sha256', 'af_aya_cv295-short-T0.preds.json', 'af_aya_cv295-short-T0.preds.json', 'af_aya_cv295-detailed-T0.preds.json.sha256', 'af_aya_cv295-detailed-T0.preds.json',"
+  },
+  {
+   "id": "M11",
+   "file": "score_family.py",
+   "group": "stop",
+   "expected_check": "S15",
+   "rc": 1,
+   "line": "KILLED M11 by: S15 ks3-record: a planned stop 0, one unplanned 1, two unplanned 2; second_ks3_stop lists only the last | {'af_aya_cv295-short-T0': 1, 'af_aya_cv295-detailed-T0': 1, 'af_aya_cv295-short-T05': 2}"
+  },
+  {
+   "id": "M12",
+   "file": "score_family.py",
+   "group": "gates",
+   "expected_check": "S11",
+   "rc": 1,
+   "line": "KILLED M12 by: S11 gate output holds counts only (no caption text) |"
+  },
+  {
+   "id": "M13",
+   "file": "decode_family.py",
+   "group": "bind",
+   "expected_check": "S14",
+   "rc": 1,
+   "line": "KILLED M13 by: S14 refused: (A4-2) a git-blob entry with another sha256, the record's text kept (only check (vi)) |"
+  },
+  {
+   "id": "M14",
+   "file": "push_family.py",
+   "group": "push",
+   "expected_check": "S6",
+   "rc": 1,
+   "line": "KILLED M14 by: S6 refused even when added to the allowlist: data/results/p1-gold-short.json |"
+  },
+  {
+   "id": "M15",
+   "file": "score_family.py",
+   "group": "trunc",
+   "expected_check": "S9",
+   "rc": 1,
+   "line": "KILLED M15 by: S9 collapse rule: 49% with two or more sentences -> NOT_EVALUABLE |"
+  },
+  {
+   "id": "M16",
+   "file": "score_family.py",
+   "group": "trunc",
+   "expected_check": "S9",
+   "rc": 1,
+   "line": "KILLED M16 by: S9 M4-1 source clean subset 14 of 30 with a would-be E2 FAIL: verdicts null, Table 1 +0 |"
+  },
+  {
+   "id": "M17",
+   "file": "score_family.py",
+   "group": "load",
+   "expected_check": "S7c",
+   "rc": 1,
+   "line": "KILLED M17 by: S7c KD field schema changed -> that run excluded | {}"
+  },
+  {
+   "id": "M18",
+   "file": "decode_family.py",
+   "group": "bind",
+   "expected_check": "S12",
+   "rc": 1,
+   "line": "KILLED M18 by: S12/P4d a torn last partial line is dropped |  raised SystemExit: /tmp/afam_world_yb1n60cu/afam_s12_6k3cuqlw/af_aya_cv295-short-T0.preds.json.partial.jsonl: corrupt line 6"
+  },
+  {
+   "id": "M19",
+   "file": "decode_family.py",
+   "group": "bind",
+   "expected_check": "S12",
+   "rc": 1,
+   "line": "KILLED M19 by: S12 segments: a start with no end ends unplanned at the next start's first image - 1 |"
+  },
+  {
+   "id": "M20",
+   "file": "score_family.py",
+   "group": "pure",
+   "expected_check": "S7k",
+   "rc": 1,
+   "line": "KILLED M20 by: S7k two FAILs (cv295 O1 step 1, xm600 E2) -> BM orders xm600 E2 first, +2 | branch MIXED first ['G2B-E2@xm600'] inc 1"
+  },
+  {
+   "id": "M21",
+   "file": "score_family.py",
+   "group": "pure",
+   "expected_check": "S13 followup",
+   "rc": 1,
+   "line": "KILLED M21 by: S13 followup E2 PASS, O1 step 2 FAIL -> TQ-O1F with 'although' |"
+  },
+  {
+   "id": "M22",
+   "file": "score_family.py",
+   "group": "pure",
+   "expected_check": "S7k",
+   "rc": 1,
+   "line": "KILLED M22 by: S7k cv295 P1 INCONCLUSIVE and no FAIL -> OPEN, no replacement |"
+  },
+  {
+   "id": "M23",
+   "file": "score_family.py",
+   "group": "gates",
+   "expected_check": "S11",
+   "rc": 1,
+   "line": "KILLED M23 by: S11 C1 clean-both share 0.64 -> KS1b fires True; hit_max share 0.5 -> decode |"
+  },
+  {
+   "id": "M24",
+   "file": "score_family.py",
+   "group": "gates",
+   "expected_check": "S11",
+   "rc": 1,
+   "line": "KILLED M24 by: S11 KS1 with 8 of 10 clean in both runs: fires False |"
+  },
+  {
+   "id": "M25",
+   "file": "decode_family.py",
+   "group": "bind",
+   "expected_check": "S14",
+   "rc": 1,
+   "line": "KILLED M25 by: S14 refused: one pin entry differs from registry_block.files |"
+  },
+  {
+   "id": "M26",
+   "file": "decode_family.py",
+   "group": "prompts",
+   "expected_check": "S8",
+   "rc": 1,
+   "line": "KILLED M26 by: S8 a mode with no decode.prompts entry -> refused |  raised KeyError: 'medium'"
+  },
+  {
+   "id": "M27",
+   "file": "score_family.py",
+   "group": "hook",
+   "expected_check": "S7i",
+   "rc": 1,
+   "line": "KILLED M27 by: S7i refused: vsps_labels, .vsps_sealed, topup1 components and every audit_hook.refuse_paths file | ['/tmp/afam_world_ot580p8g/data/results/a_cert/labels/A_CERT_LABELS.json', '/tmp/afam_world_ot580p8g/data/results/a_cert/keys/A_CERT_KEY.json', '/tmp/afam_world_ot580p8g/manuscript/prereg/2026-11-11_x"
+  },
+  {
+   "id": "M28",
+   "file": "score_family.py",
+   "group": "truncq",
+   "expected_check": "S13",
+   "rc": 1,
+   "line": "KILLED M28 by: S13 a fifth, unregistered source -> refused |"
+  },
+  {
+   "id": "M29",
+   "file": "score_family.py",
+   "group": "stop",
+   "expected_check": "S15",
+   "rc": 1,
+   "line": "KILLED M29 by: S15 second KS3 stop, cv295 LADDER five of six -> STOP; completeness by sha only | []"
+  }
+ ],
+ "mutants_killed": 29,
+ "n_mutants": 29
+}

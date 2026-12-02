@@ -1,0 +1,69 @@
+{
+ "schema": "vsps.a_family_selftest.v1",
+ "python": "3.12.3",
+ "numpy": "2.5.4",
+ "test_sha256": "7d94687862b8d81ed67a52faa6d6ed480f1462e75d662364b5198ed75fcf0774",
+ "scripts_sha256": {
+  "decode_family.py": "2a5bb57362c1c90c45e8bb7f157795c1f4fab4e062886f20b3343ebba3d1e415",
+  "score_family.py": "01ccbdaddd284da0e5c66eb9086f825692f92434ac50de2b52c02c12f415f473",
+  "push_family.py": "0ab0d874ca370f3a72ce2bb4d5a6d38e6f27c1c557817a4da378af9b24375981"
+ },
+ "mode": "real",
+ "checks": [
+  {
+   "name": "S1 driver replay of G2-B equals g2b_score.json (predictions, descriptive, kill_rules)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S1 mutant: one backup byte changed -> the loader refuses it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S2 bracket replay equals bracket_result.json (lower and upper, point and CI)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S3 reused files equal their pins at HEAD and on disk",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S4a model block equals a_t3_registry models.aya_vision_8b; checksum_manifest form; batch 1; 13 pins (5/8)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S5 manifest cv295: pin, three columns, rows, distinct ids, id set, no caption text",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S5 manifest uv231: pin, three columns, rows, distinct ids, id set, no caption text",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S5 manifest xm600: pin, three columns, rows, distinct ids, id set, no caption text",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S6 real list: the allowlist stages and PUSH_SHA256SUMS verifies",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "S8 real JSON: prompts through the lookup",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "n_checks": 10,
+ "n_fail": 0,
+ "mutants": [],
+ "mutants_killed": 0,
+ "n_mutants": 0
+}

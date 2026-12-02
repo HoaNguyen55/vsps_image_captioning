@@ -1,0 +1,1449 @@
+{
+ "schema": "vsps.a_family_prereg.v1",
+ "prereg_id": "2026-12-02_a_fam",
+ "title": "Registration A-FAM: Paper A, the frontier ladder on a second language-model family (Aya-Vision-8B, Command R7B)",
+ "registration_text": {
+  "folder": "manuscript/prereg/2026-12-02_a_fam/",
+  "commit": "d8fd03c",
+  "PREREG.md": "1a48f496e2f9e9a24f08182401f53c346b2e02f68539695caa6bcc661db71383",
+  "ruling": "CC-602r"
+ },
+ "built_utc": "2026-12-02T16:38:28Z",
+ "git_head_at_build": "a689d342fe1826fcfc297482c84486b75e59b064",
+ "decoder": {
+  "path": "scripts/a_family/decode_family.py",
+  "sha256": "2a5bb57362c1c90c45e8bb7f157795c1f4fab4e062886f20b3343ebba3d1e415"
+ },
+ "code": {
+  "commit": "a689d342fe1826fcfc297482c84486b75e59b064",
+  "SHA256SUMS": {
+   "path": "scripts/a_family/SHA256SUMS",
+   "sha256": "15aec067c28b55f64915d1ed912240de8179ce643cd60f33abb451fbe45599f8"
+  },
+  "files": {
+   "PC_TEST_FILES.sha256": "551b1c0cf7624221317ffa80016c0a1aceaa6b965482b8da105bbfa8024d434b",
+   "README.md": "cbf2790474b681832043f69df14f190073cf2581c5d40f629f077c24163f6b30",
+   "SELFTEST_RUN.md": "bb61ce7fed935afd1be381509ecf8f4fc1dafd56966fde1497a2be7f9cc5fbc5",
+   "decode_family.py": "2a5bb57362c1c90c45e8bb7f157795c1f4fab4e062886f20b3343ebba3d1e415",
+   "push_family.py": "0ab0d874ca370f3a72ce2bb4d5a6d38e6f27c1c557817a4da378af9b24375981",
+   "score_family.py": "01ccbdaddd284da0e5c66eb9086f825692f92434ac50de2b52c02c12f415f473",
+   "test_family.py": "7d94687862b8d81ed67a52faa6d6ed480f1462e75d662364b5198ed75fcf0774"
+  },
+  "rulings": [
+   "CC-603",
+   "CC-605"
+  ]
+ },
+ "reused": {
+  "scripts/lb/decode_hf_vlm.py": "e2de18811e2ffeb61ed72cb2399d41123e9a8f6ccd73a5ec35f778dcbe2f5ac4",
+  "scripts/g2b/decode_qwen3vl.py": "8a855ef483c933621776099b6f9de3b60c4fbfaaf706bb40c74e7d84d9dfb5e5",
+  "scripts/evaluate.py": "a68d56826d90d8a409493cd6f49007e906c6cb4f5668314edb9b8e7a632e8236",
+  "rescap/__init__.py": "b712bea4d66e5e2e0f0cec1624ab244a025560ecc5d86f96cada2e0160a4890f",
+  "rescap/metrics.py": "e0296ec528b87f4d1b31165cbb45deee5453783fd7dad783f248869e596bf960",
+  "rescap/repro.py": "723200190818cd61a56527e6a0a1596b95f9d1ed1ebc0cabe1b29135cf03b70d",
+  "rescap/vocab.py": "c9143b2d973fc48a2231335844cd91ab702329c0b1aabb802884225e155967ec",
+  "rescap/vlm/__init__.py": "13de9854599acedd32ea1798ea1acc475703fcd3aa4eb4dd715dc8eadcd632cd",
+  "rescap/vlm/base.py": "e8fee5bc5b729534af67c6e462a27f0d83ba611f18ff8e3f2717b11eb393ae93",
+  "rescap/vlm/mock.py": "33793de01b4f2790964342b1af2d4c2de18d793ae4693608283992475ed62ce7",
+  "rescap/vlm/qwen_vl.py": "0990c54a930337a6f4e7ac38a9cc2d32259f60caf868417776b18ad3ed3930a7",
+  "rescap/vlm/registry.py": "6c261406bde3d34a73f77ce961aff7d241e2a440ba75e154fccf3ae8d4a70297",
+  "rescap/vlm/vintern.py": "dbde92aae0d73275c347e76ce045285c9ad5862e64d84564eb73a223b8cf1096",
+  "scripts/g2b/score_g2b.py": "66c665c7a71d3b97abbf89fd5bf13871910449ad1c053ff5fb0b18663e3e7ae5",
+  "scripts/n_f1/bracket.py": "9d2d3059b0b4cd39a6c6849b33fa657171327f5178bd60ccb994f469a88624d8",
+  "scripts/o31/src/o31/controls.py": "f44f85198a60a2551025bb05272cad28b87bd67e86fa196d354e14c3ed8b7952",
+  "rescap/chair.py": "e47d249ac7290070f2387d3fa8b22dac77728265ad276f55aa6520f5cbc591a3",
+  "scripts/xm3600_oiv7.py": "9a79403f4fc38609282d40082ab7f878133edca8aff9e0dc2462db467b7193f0",
+  "scripts/score_coco_probe.py": "d11db7e192f689980bb2b2bb717d852d9aa339ad857ce9411fe7bdd6fe416070",
+  "scripts/clean_supervision.py": "01f172002a607ba9ee55bccb332439f10650832cae1f64a9b74b35c48cd9c231",
+  "data/coco_probe/coco80_vi.json": "926e08571ef6e80a7f8aae8f2b73753d6c5c54c431a750ba2b67bfaae71b540b",
+  "data/coco_probe/chair_synonyms.txt": "b685537b36fe21b791c87151b96a991ceb582edff19f3da204dcc7a7905502f2"
+ },
+ "model": {
+  "hub_id": "CohereLabs/aya-vision-8b",
+  "revision": "d7601ac8fd3baf6f59c5fc9514c618ef0f24268f",
+  "licence": "cc-by-nc-4.0 (+ Cohere Labs acceptable-use policy); research, non-commercial",
+  "registry_block": {
+   "attn_implementation": "sdpa",
+   "batch_size": 2,
+   "dtype": "bfloat16",
+   "files": {
+    "chat_template.json": {
+     "hash": "ec34051f88a6506285ddc71b4ba884e9f0fd8bce",
+     "kind": "git_blob"
+    },
+    "config.json": {
+     "hash": "c9e9a42df738c71735f87217740f1319d1d625e0",
+     "kind": "git_blob"
+    },
+    "generation_config.json": {
+     "hash": "b2af7da769d7f4683b0985d2584e18ffa6ae1df6",
+     "kind": "git_blob"
+    },
+    "model-00001-of-00004.safetensors": {
+     "hash": "9c512930122e19778049588afae30f92ef59d5dabdae9a4de295ce95353a0e2e",
+     "kind": "sha256"
+    },
+    "model-00002-of-00004.safetensors": {
+     "hash": "56b1ad53279adec4c4bbf438fd2de5463b7f8a506ba76cc1b05903a3136470ce",
+     "kind": "sha256"
+    },
+    "model-00003-of-00004.safetensors": {
+     "hash": "8e73ccc57f0cf5cee4cb4c8bfe5e24e79c51441988d822b6d4ccd6f836b4a303",
+     "kind": "sha256"
+    },
+    "model-00004-of-00004.safetensors": {
+     "hash": "23a828b046634d0f512b0f4dc7f0ccc94d76f4d5316113b047dbf194fdbe5105",
+     "kind": "sha256"
+    },
+    "model.safetensors.index.json": {
+     "hash": "228d6ebb3b7dc645a50ce89fda9fdaed8fe853e1",
+     "kind": "git_blob"
+    },
+    "preprocessor_config.json": {
+     "hash": "42215345379cfd18557ccbe2c4273d04596e9de1",
+     "kind": "git_blob"
+    },
+    "processor_config.json": {
+     "hash": "bc0c99ecbb4ef22cb7976680818bc302c72be599",
+     "kind": "git_blob"
+    },
+    "special_tokens_map.json": {
+     "hash": "cf33f2e5e3a66711d05c07c8047dcdb59005494e",
+     "kind": "git_blob"
+    },
+    "tokenizer.json": {
+     "hash": "4e460757615246bc56832d97ee6d90a60cd58bf491b8c3fc1a1d72d437aab474",
+     "kind": "sha256"
+    },
+    "tokenizer_config.json": {
+     "hash": "7fff3b6e9069165a30ca99474b2a27f0b2d167db",
+     "kind": "git_blob"
+    }
+   },
+   "gated": "auto (HF click-to-accept)",
+   "hub_id": "CohereLabs/aya-vision-8b",
+   "image_input": "the snapshot's default tiling (disclosed); identical in every arm",
+   "licence": "cc-by-nc-4.0 (+ Cohere Labs acceptable-use policy); research, non-commercial",
+   "lm_family": "cohere2 (Command R7B)",
+   "processor_kwargs": {},
+   "revision": "d7601ac8fd3baf6f59c5fc9514c618ef0f24268f",
+   "role": "third backbone, primary (non-Qwen LM: Command R7B; Vietnamese is one of its 23 listed languages)",
+   "transformers_min": "4.50 (AyaVisionForConditionalGeneration via AutoModelForImageTextToText; venv-lb has 4.57.6)"
+  },
+  "run_overrides": {
+   "batch_size": 1
+  },
+  "checksum_manifest": {
+   "sha256": null,
+   "from_record": "data/results/a_family/g1s_snapshot.json",
+   "rule": "PREREG Section 4, checksum manifest (R3-1): **Byte form of `SHA256SUMS`, fixed now:** one line per file for the 13 files of `model.registry_block.files`, in byte order of the file's path relative to the snapshot root (Python `sorted` on the `str` paths), each line `<sha256 hex, lowercase><two spaces><relative path>\\n` (the `sha256sum` text form), UTF-8, no other line, no trailing blank line. Its sha256 is taken over these bytes."
+  },
+  "venv": {
+   "name": "venv-lb",
+   "python": "3.10",
+   "packages": {
+    "torch": "2.5.1+cu121",
+    "torchvision": "0.20.1+cu121",
+    "transformers": "4.57.6",
+    "accelerate": "1.15.0"
+   },
+   "extra": {
+    "num2words": "0.5.14"
+   },
+   "freeze_sha256": "685ffe2a0100ce2489cccd77313d366fb1dce4455871a9d82f65aa139fa85784"
+  }
+ },
+ "decode": {
+  "max_new_tokens": {
+   "short": 60,
+   "two": 160,
+   "detailed": 160,
+   "detailed320": 320
+  },
+  "prompts": {
+   "short": {
+    "text_sha256": "8870589c4a32307cbbeb68e363490007682237c0b5a3a1ee7e21cb91fce93886",
+    "evaluate_py_key": "short"
+   },
+   "two": {
+    "text_sha256": "5e634d4ee5e037c804b8ed45652f97af1759f1dc9e156237fd56a5e7aad7767f",
+    "evaluate_py_key": "two"
+   },
+   "detailed": {
+    "text_sha256": "0addb5dd720e4f24ac912d6fede9cb718e4051bc6944a85d9e7a92b0abb7ed08",
+    "evaluate_py_key": "detailed"
+   },
+   "detailed320": {
+    "text_sha256": "0addb5dd720e4f24ac912d6fede9cb718e4051bc6944a85d9e7a92b0abb7ed08",
+    "prompt_of": "detailed"
+   }
+  },
+  "settings": {
+   "loader": "decode_hf_vlm.load (AutoProcessor + AutoModelForImageTextToText, trust_remote_code=False, left padding)",
+   "greedy": {
+    "do_sample": false,
+    "num_beams": 1
+   },
+   "sampled": {
+    "do_sample": true,
+    "top_p": 0.95,
+    "top_k": 0,
+    "num_return_sequences": 1
+   },
+   "seed": "torch.manual_seed(42) once before the first image of each sampled run",
+   "batch_size": 1,
+   "text": "new tokens up to the first EOS, skip_special_tokens, stripped",
+   "n_tokens": "generated tokens before the first EOS (EOS excluded); the cap when no EOS",
+   "eos_found": "stored per image",
+   "images": "checked against the manifest sha256",
+   "source": "PREREG Section 5"
+  }
+ },
+ "design_constants": {
+  "n_boot": {
+   "value": 1000,
+   "source": "manuscript/research_r10/G2/REPORT.txt",
+   "line": 184,
+   "quote": "B = 1000, draws shared within an image set"
+  },
+  "equiv_delta_b": {
+   "value": 0.05,
+   "source": "manuscript/research_r10/G2/REPORT.txt",
+   "line": 187,
+   "quote": "|b_EN - b_VI| <= 0.05 (CI inside +-0.05)"
+  },
+  "intercept_delta_P": {
+   "value": 2,
+   "source": "manuscript/research_r10/G2/REPORT.txt",
+   "line": 189,
+   "quote": "at least one pair > 2 P apart at matched M"
+  },
+  "rmse_max_P": {
+   "value": 3,
+   "source": "manuscript/research_r10/G2/REPORT.txt",
+   "line": 195,
+   "quote": "if power-law RMSE > 3 P within a style-matched family"
+  },
+  "temperatures": {
+   "value": [
+    0.0,
+    0.5,
+    0.8
+   ],
+   "source": "manuscript/research_r12/H3/REPORT.txt",
+   "line": 124,
+   "quote": "Keep the T in {0, 0.5, 0.8} x short/detailed ladder"
+  },
+  "n_random_subsets": {
+   "value": 20,
+   "source": ".session_backup/2026-10-14/r11_litmaps/L1/scripts/check_coco.py",
+   "line": 24,
+   "quote": "NBOOT, NSUB = 500, 20"
+  },
+  "top_p": {
+   "value": 0.95,
+   "source": "scripts/e5_sample.py",
+   "line": 63,
+   "quote": "ap.add_argument(\"--top-p\", type=float, default=0.95)"
+  },
+  "top_k": {
+   "value": 0,
+   "source": "scripts/e5_sample.py",
+   "line": 111,
+   "quote": "top_p=args.top_p, top_k=0"
+  },
+  "sampling_seed": {
+   "value": 42,
+   "source": "scripts/e5_sample.py",
+   "line": 68,
+   "quote": "ap.add_argument(\"--seed\", type=int, default=42)"
+  },
+  "ci_lo_percentile": {
+   "value": 2.5,
+   "source": ".session_backup/2026-10-14/research_r10/G2/g2_frontier.py",
+   "line": 58,
+   "quote": "np.percentile(v, 2.5)"
+  },
+  "ci_hi_percentile": {
+   "value": 97.5,
+   "source": ".session_backup/2026-10-14/research_r10/G2/g2_frontier.py",
+   "line": 58,
+   "quote": "np.percentile(v, 97.5)"
+  },
+  "tp_floor": {
+   "value": 1e-09,
+   "source": ".session_backup/2026-10-14/research_r10/G2/g2_frontier.py",
+   "line": 67,
+   "quote": "np.maximum(pt[:, 0], 1e-9)"
+  },
+  "bootstrap_draws": {
+   "value": "multinomial",
+   "source": ".session_backup/2026-10-14/research_r10/G2/g2_frontier.py",
+   "line": 48,
+   "quote": "multinomial(n, np.full(n, 1 / n), size=B)"
+  },
+  "set_by_this_registration": {
+   "bootstrap_seed": 0,
+   "subset_seed": 1,
+   "note": "new seeds; numpy.random.default_rng(seed)"
+  },
+  "min_clean_share": {
+   "value": 0.5,
+   "source": "PREREG Section 8 (minimum clean subset; M4-1 scope)"
+  },
+  "collapse_min_share": {
+   "value": 0.5,
+   "source": "PREREG Section 6 (collapse rule, R3-9) and 6a"
+  }
+ },
+ "datasets": {
+  "cv295": {
+   "n_images": 295,
+   "ids_file": "data/coco_probe/probe_val2017_ids.txt",
+   "id_key": "cocoid (decimal string); sorted numerically",
+   "image_file": "data/coco_probe/manifest.json images[].filename (COCO_val2014_<12-digit cocoid>.jpg)",
+   "all_in_probe_manifest": true,
+   "in_coco_val2017": 295,
+   "coco2014_split": {
+    "val2014": 295
+   },
+   "karpathy_refs_per_image_min_max": [
+    5,
+    6
+   ],
+   "images_with_refs": 295,
+   "manifest": {
+    "path": "data/lb/sets/cv295.tsv",
+    "sha256": "16d1ddd47385aedab6422bf308b0a202846321171aa20cd481a1042829d3f4b1"
+   },
+   "image_dir": "coco_probe/val2014",
+   "id_check": "data/coco_probe/probe_val2017_ids.txt"
+  },
+  "uv231": {
+   "n_images": 231,
+   "ids_file": "data/datasets/uitviic/test_data.json",
+   "id_key": "images[].id (decimal string); sorted numerically",
+   "image_file": "images[].file_name (COCO-2017 file name)",
+   "coco_url_split": {
+    "train2017": 231
+   },
+   "coco2014_split": {
+    "train2014": 231
+   },
+   "refs_per_image_min_max": [
+    5,
+    5
+   ],
+   "manifest": {
+    "path": "data/lb/sets/uitviic_test.tsv",
+    "sha256": "dbadc28724d7a07b599325cd996084934d76e6c4c6a885e64e8de333d6a6665b"
+   },
+   "image_dir": "uitviic/images",
+   "id_check": "data/results/a_dchecks/freeze/uitviic231_ids.txt"
+  },
+  "xm600": {
+   "n_images": 600,
+   "ids_file": "data/xm3600_subset.txt",
+   "id_key": "images[].id (string); sorted lexicographically",
+   "image_file": "images[].filename (Open Images id).jpg",
+   "ids_equal_subset_file": true,
+   "refs_per_image": {
+    "2": 573,
+    "3": 27
+   },
+   "coco_images": 0,
+   "manifest": {
+    "path": "manuscript/prereg/2026-11-12_a_e3_arm/xm600.tsv",
+    "sha256": "d414e04edb097e4ab850f3189c15ceb5c37753e313bb4d58bcb60c0bb9e6ea33"
+   },
+   "image_dir": "xm600",
+   "id_check": "data/xm3600_subset.txt"
+  }
+ },
+ "golds": {
+  "cv295": {
+   "variants": {
+    "refs1_randk": "union of 1 of the image's first 5 references, drawn without replacement; mean over the random subsets",
+    "refs2_randk": "union of 2 of the image's first 5 references, drawn without replacement; mean over the random subsets",
+    "refs3_randk": "union of 3 of the image's first 5 references, drawn without replacement; mean over the random subsets",
+    "refs4_randk": "union of 4 of the image's first 5 references, drawn without replacement; mean over the random subsets",
+    "refs_all": "union of the first 5 references (refs5)",
+    "inst": "COCO-2014 instance classes (complete gold)",
+    "inst+refs_all": "instance classes union refs_all (descriptive only)"
+   },
+   "one_ref": "refs1_randk",
+   "all_refs": "refs_all",
+   "complete": "inst",
+   "references": "English Karpathy sentences of the image, first 5 in file order",
+   "instance": "data/coco_probe/instance_gold.json [cocoid]['coco']",
+   "matcher_vi_outputs": "score_coco_probe.vi_objects(caption, load_vi_terms())",
+   "matcher_en_outputs": "score_coco_probe.en_classes(caption, load_synonyms())",
+   "matcher_references": "score_coco_probe.en_classes(sentence, load_synonyms())"
+  },
+  "uv231": {
+   "variants": {
+    "refs1_randk": "union of 1 of the image's first 5 references, drawn without replacement; mean over the random subsets",
+    "refs2_randk": "union of 2 of the image's first 5 references, drawn without replacement; mean over the random subsets",
+    "refs3_randk": "union of 3 of the image's first 5 references, drawn without replacement; mean over the random subsets",
+    "refs4_randk": "union of 4 of the image's first 5 references, drawn without replacement; mean over the random subsets",
+    "refs_all": "union of the first 5 references (refs5)",
+    "inst": "COCO-2014 instance classes (complete gold)",
+    "inst+refs_all": "instance classes union refs_all (descriptive only)"
+   },
+   "one_ref": "refs1_randk",
+   "all_refs": "refs_all",
+   "complete": "inst",
+   "references": "Vietnamese UIT-ViIC references, first 5 in file order",
+   "lexicons": {
+    "coco80 (primary)": {
+     "outputs_vi": "score_coco_probe.vi_objects",
+     "outputs_en": "score_coco_probe.en_classes",
+     "references": "score_coco_probe.vi_objects",
+     "instance": "data/uitviic/instance_gold.json [id]['coco']"
+    },
+    "vi_objects_in (secondary; Vietnamese outputs only)": {
+     "outputs_vi": "rescap.chair.objects_in",
+     "references": "rescap.chair.objects_in",
+     "instance": "union of objects_in(name) over data/uitviic/instance_gold.json [id]['vi']"
+    }
+   }
+  },
+  "xm600": {
+   "variants": {
+    "refs1_randk": "one of the image's 2-3 references, drawn at random; mean over the random draws",
+    "refs_all": "union of all 2-3 references",
+    "oiv7_verified": "OIV7 human-verified labels on the mapped lexicon classes (complete gold)"
+   },
+   "one_ref": "refs1_randk",
+   "all_refs": "refs_all",
+   "complete": "oiv7_verified",
+   "references": "Vietnamese XM3600 references (2-3 per image)",
+   "matcher": "rescap.chair.objects_in (outputs and references)",
+   "oiv7": "xm3600_oiv7.statuses(resolve_map(oidv7-class-descriptions.csv), oiv7_labels); P = verified precision over verified mapped mentions, R = recall over verified-present classes (micro), F1 = 2PR/(P+R) (F1_pos of evaluate_xm3600_predictions_v3); M on the x-axis = mentions per caption under objects_in"
+  }
+ },
+ "runs": [
+  {
+   "run_id": "af_aya_cv295-short-T0",
+   "dataset": "cv295",
+   "prompt_mode": "short",
+   "temperature": 0.0,
+   "sequences_per_image": 1
+  },
+  {
+   "run_id": "af_aya_cv295-detailed-T0",
+   "dataset": "cv295",
+   "prompt_mode": "detailed",
+   "temperature": 0.0,
+   "sequences_per_image": 1
+  },
+  {
+   "run_id": "af_aya_cv295-short-T05",
+   "dataset": "cv295",
+   "prompt_mode": "short",
+   "temperature": 0.5,
+   "sequences_per_image": 1
+  },
+  {
+   "run_id": "af_aya_cv295-detailed-T05",
+   "dataset": "cv295",
+   "prompt_mode": "detailed",
+   "temperature": 0.5,
+   "sequences_per_image": 1
+  },
+  {
+   "run_id": "af_aya_cv295-short-T08",
+   "dataset": "cv295",
+   "prompt_mode": "short",
+   "temperature": 0.8,
+   "sequences_per_image": 1
+  },
+  {
+   "run_id": "af_aya_cv295-detailed-T08",
+   "dataset": "cv295",
+   "prompt_mode": "detailed",
+   "temperature": 0.8,
+   "sequences_per_image": 1
+  },
+  {
+   "run_id": "af_aya_uv231-short-T0",
+   "dataset": "uv231",
+   "prompt_mode": "short",
+   "temperature": 0.0,
+   "sequences_per_image": 1
+  },
+  {
+   "run_id": "af_aya_uv231-detailed-T0",
+   "dataset": "uv231",
+   "prompt_mode": "detailed",
+   "temperature": 0.0,
+   "sequences_per_image": 1
+  },
+  {
+   "run_id": "af_aya_uv231-short-T05",
+   "dataset": "uv231",
+   "prompt_mode": "short",
+   "temperature": 0.5,
+   "sequences_per_image": 1
+  },
+  {
+   "run_id": "af_aya_uv231-detailed-T05",
+   "dataset": "uv231",
+   "prompt_mode": "detailed",
+   "temperature": 0.5,
+   "sequences_per_image": 1
+  },
+  {
+   "run_id": "af_aya_uv231-short-T08",
+   "dataset": "uv231",
+   "prompt_mode": "short",
+   "temperature": 0.8,
+   "sequences_per_image": 1
+  },
+  {
+   "run_id": "af_aya_uv231-detailed-T08",
+   "dataset": "uv231",
+   "prompt_mode": "detailed",
+   "temperature": 0.8,
+   "sequences_per_image": 1
+  },
+  {
+   "run_id": "af_aya_xm600-short-T0",
+   "dataset": "xm600",
+   "prompt_mode": "short",
+   "temperature": 0.0,
+   "sequences_per_image": 1
+  },
+  {
+   "run_id": "af_aya_xm600-detailed-T0",
+   "dataset": "xm600",
+   "prompt_mode": "detailed",
+   "temperature": 0.0,
+   "sequences_per_image": 1
+  },
+  {
+   "run_id": "af_aya_xm600-short-T05",
+   "dataset": "xm600",
+   "prompt_mode": "short",
+   "temperature": 0.5,
+   "sequences_per_image": 1
+  },
+  {
+   "run_id": "af_aya_xm600-detailed-T05",
+   "dataset": "xm600",
+   "prompt_mode": "detailed",
+   "temperature": 0.5,
+   "sequences_per_image": 1
+  },
+  {
+   "run_id": "af_aya_xm600-short-T08",
+   "dataset": "xm600",
+   "prompt_mode": "short",
+   "temperature": 0.8,
+   "sequences_per_image": 1
+  },
+  {
+   "run_id": "af_aya_xm600-detailed-T08",
+   "dataset": "xm600",
+   "prompt_mode": "detailed",
+   "temperature": 0.8,
+   "sequences_per_image": 1
+  },
+  {
+   "run_id": "af_aya_cv295-two-T0",
+   "dataset": "cv295",
+   "prompt_mode": "two",
+   "temperature": 0.0,
+   "sequences_per_image": 1
+  },
+  {
+   "run_id": "af_aya_cv295-detailed320-T0",
+   "dataset": "cv295",
+   "prompt_mode": "detailed320",
+   "temperature": 0.0,
+   "sequences_per_image": 1
+  },
+  {
+   "run_id": "af_aya_xm600-two-T0",
+   "dataset": "xm600",
+   "prompt_mode": "two",
+   "temperature": 0.0,
+   "sequences_per_image": 1
+  },
+  {
+   "run_id": "af_aya_xm600-detailed320-T0",
+   "dataset": "xm600",
+   "prompt_mode": "detailed320",
+   "temperature": 0.0,
+   "sequences_per_image": 1
+  }
+ ],
+ "families": {
+  "cv295": {
+   "LADDER": [
+    "af_aya_cv295-short-T0",
+    "af_aya_cv295-detailed-T0",
+    "af_aya_cv295-short-T05",
+    "af_aya_cv295-detailed-T05",
+    "af_aya_cv295-short-T08",
+    "af_aya_cv295-detailed-T08"
+   ],
+   "GREEDY_VI": [
+    "af_aya_cv295-short-T0",
+    "af_aya_cv295-detailed-T0"
+   ],
+   "T05_PAIR": [
+    "af_aya_cv295-short-T05",
+    "af_aya_cv295-detailed-T05"
+   ],
+   "T08_PAIR": [
+    "af_aya_cv295-short-T08",
+    "af_aya_cv295-detailed-T08"
+   ],
+   "Q25_GREEDY": [
+    "data/results/coco5000/zeroshot-short.shard0of1.jsonl",
+    "data/results/coco5000/zeroshot-detailed.shard0of1.jsonl"
+   ],
+   "Q3_LADDER": [
+    "g2b_q3_cv295-short-T0",
+    "g2b_q3_cv295-detailed-T0",
+    "g2b_q3_cv295-short-T05",
+    "g2b_q3_cv295-detailed-T05",
+    "g2b_q3_cv295-short-T08",
+    "g2b_q3_cv295-detailed-T08"
+   ],
+   "RUNG": [
+    "af_aya_cv295-short-T0",
+    "af_aya_cv295-two-T0",
+    "af_aya_cv295-detailed-T0",
+    "af_aya_cv295-detailed320-T0"
+   ]
+  },
+  "uv231": {
+   "LADDER": [
+    "af_aya_uv231-short-T0",
+    "af_aya_uv231-detailed-T0",
+    "af_aya_uv231-short-T05",
+    "af_aya_uv231-detailed-T05",
+    "af_aya_uv231-short-T08",
+    "af_aya_uv231-detailed-T08"
+   ],
+   "GREEDY_VI": [
+    "af_aya_uv231-short-T0",
+    "af_aya_uv231-detailed-T0"
+   ],
+   "T05_PAIR": [
+    "af_aya_uv231-short-T05",
+    "af_aya_uv231-detailed-T05"
+   ],
+   "T08_PAIR": [
+    "af_aya_uv231-short-T08",
+    "af_aya_uv231-detailed-T08"
+   ],
+   "Q25_GREEDY": [
+    "data/results/uitviic/uitviic_zeroshot-short.preds.json",
+    "data/results/uitviic/uitviic_zeroshot-detailed.preds.json"
+   ],
+   "Q3_LADDER": [
+    "g2b_q3_uv231-short-T0",
+    "g2b_q3_uv231-detailed-T0",
+    "g2b_q3_uv231-short-T05",
+    "g2b_q3_uv231-detailed-T05",
+    "g2b_q3_uv231-short-T08",
+    "g2b_q3_uv231-detailed-T08"
+   ]
+  },
+  "xm600": {
+   "LADDER": [
+    "af_aya_xm600-short-T0",
+    "af_aya_xm600-detailed-T0",
+    "af_aya_xm600-short-T05",
+    "af_aya_xm600-detailed-T05",
+    "af_aya_xm600-short-T08",
+    "af_aya_xm600-detailed-T08"
+   ],
+   "GREEDY_VI": [
+    "af_aya_xm600-short-T0",
+    "af_aya_xm600-detailed-T0"
+   ],
+   "T05_PAIR": [
+    "af_aya_xm600-short-T05",
+    "af_aya_xm600-detailed-T05"
+   ],
+   "T08_PAIR": [
+    "af_aya_xm600-short-T08",
+    "af_aya_xm600-detailed-T08"
+   ],
+   "Q25_GREEDY": [
+    "data/results/xm3600/xm3600_zeroshot-short.preds.json",
+    "data/results/xm3600/xm3600_zeroshot-detailed.preds.json"
+   ],
+   "Q3_LADDER": [
+    "g2b_q3_xm600-short-T0",
+    "g2b_q3_xm600-detailed-T0",
+    "g2b_q3_xm600-short-T05",
+    "g2b_q3_xm600-detailed-T05",
+    "g2b_q3_xm600-short-T08",
+    "g2b_q3_xm600-detailed-T08"
+   ],
+   "RUNG": [
+    "af_aya_xm600-short-T0",
+    "af_aya_xm600-two-T0",
+    "af_aya_xm600-detailed-T0",
+    "af_aya_xm600-detailed320-T0"
+   ]
+  }
+ },
+ "comparators": {
+  "cv295": {
+   "short": {
+    "path": "data/results/coco5000/zeroshot-short.shard0of1.jsonl",
+    "role": "Qwen2.5-VL-7B-Instruct zero-shot greedy, short prompt",
+    "sha256": "15ca56156796605c02397d13c60047bc6260d34ac65b8cc54f7651d71717feba",
+    "bytes": 597027,
+    "git": "1e03989 2026-09-30T02:19:27+07:00",
+    "working_tree": "equals HEAD",
+    "covers_all_ids": true
+   },
+   "detailed": {
+    "path": "data/results/coco5000/zeroshot-detailed.shard0of1.jsonl",
+    "role": "Qwen2.5-VL-7B-Instruct zero-shot greedy, detailed prompt",
+    "sha256": "96e15f40cead64a993ff01ba2392857b1dae16155661ffddd7f2bac3af54365a",
+    "bytes": 3395621,
+    "git": "1e03989 2026-09-30T02:19:27+07:00",
+    "working_tree": "equals HEAD",
+    "covers_all_ids": true
+   }
+  },
+  "uv231": {
+   "short": {
+    "path": "data/results/uitviic/uitviic_zeroshot-short.preds.json",
+    "role": "Qwen2.5-VL-7B-Instruct zero-shot greedy, short prompt",
+    "sha256": "76361ccde3db90b9eaa8cf0bf2b7bb055f3535a013626de3dae924bce59baea8",
+    "bytes": 24042,
+    "git": "685580c 2026-10-13T08:54:54+07:00",
+    "working_tree": "equals HEAD",
+    "covers_all_ids": true
+   },
+   "detailed": {
+    "path": "data/results/uitviic/uitviic_zeroshot-detailed.preds.json",
+    "role": "Qwen2.5-VL-7B-Instruct zero-shot greedy, detailed prompt",
+    "sha256": "0589973c264b9de43da7e63f40b19ba267a3d08e272c75f51f106cad764828d9",
+    "bytes": 157792,
+    "git": "685580c 2026-10-13T08:54:54+07:00",
+    "working_tree": "equals HEAD",
+    "covers_all_ids": true
+   }
+  },
+  "xm600": {
+   "short": {
+    "path": "data/results/xm3600/xm3600_zeroshot-short.preds.json",
+    "role": "Qwen2.5-VL-7B-Instruct zero-shot greedy, short prompt",
+    "sha256": "1f3573324772c67de3eebcdef326f84a39ecbe7fd705ceb5dd4e6863a0d73d4c",
+    "bytes": 62799,
+    "git": "not in git (git-excluded or untracked)",
+    "working_tree": "n/a",
+    "covers_all_ids": true
+   },
+   "detailed": {
+    "path": "data/results/xm3600/xm3600_zeroshot-detailed.preds.json",
+    "role": "Qwen2.5-VL-7B-Instruct zero-shot greedy, detailed prompt",
+    "sha256": "47db3b9d279508e89f0332482c3e268a119186af9e0cbf6426cc85ce1a52a32f",
+    "bytes": 380577,
+    "git": "not in git (git-excluded or untracked)",
+    "working_tree": "n/a",
+    "covers_all_ids": true
+   }
+  }
+ },
+ "q3_ladder": {
+  "dir": ".session_backup/2026-10-20/g2b_score/outputs",
+  "score_file": {
+   "path": "data/results/g2b/g2b_score.json",
+   "sha256": "68be2b7a0904027ccb6723129fe86cc10c4976a9e59fbc7862251fe715090824"
+  },
+  "files": {
+   "g2b_q3_cv295-short-T0.preds.json": "8bd4b6d4f911638603c61372b8b4466f8ef580940d09c730f9e226d0a9a67694",
+   "g2b_q3_cv295-detailed-T0.preds.json": "9ec537886f0d91d23c8c03196bf0aeb2f737b100f06aa36dbf09bea7553b5f02",
+   "g2b_q3_cv295-short-T05.preds.json": "b84ba6701e086935e844efa5d36ef0227201659b0ff11ffd2f94af6a0ec67d04",
+   "g2b_q3_cv295-detailed-T05.preds.json": "1d9934b9b108feaaa2fff5b8eb7071db97005be47901df0f3bcf69d70a67fc58",
+   "g2b_q3_cv295-short-T08.preds.json": "c5a58d99067fe6824371a3bfd35f1905651b8bb1bea6c90215f44e0dd91b5f46",
+   "g2b_q3_cv295-detailed-T08.preds.json": "59f2e5534c3e6a6cfd8a7a9c1ba3f951be0a4b41e82f70390f19f6970ebfa8f8",
+   "g2b_q3_uv231-short-T0.preds.json": "7553ab1b58e481201ac99fdcc773c2f58ce59485b06aac709c7b31a4711828ee",
+   "g2b_q3_uv231-detailed-T0.preds.json": "2a92344baddc53c2e3974a701a973b8e1be0f44bcf780376851d812f27dcdeec",
+   "g2b_q3_uv231-short-T05.preds.json": "fcde78a819df6f31cd782080bf55b09c624aa4dbe32735c431b02cfbb952d14f",
+   "g2b_q3_uv231-detailed-T05.preds.json": "3bef57a29456f81cbce0b9c839c45100112132a7ee6a8eafd57d7ed724b57420",
+   "g2b_q3_uv231-short-T08.preds.json": "4839f485665cdb45fd4ddac53ce172b8e108192243fff06b4c488f681a559a23",
+   "g2b_q3_uv231-detailed-T08.preds.json": "d994c6961bf1b6343df239fbbc1ada63a4665a2a2790065d9fa5d0fe398f3fcd",
+   "g2b_q3_xm600-short-T0.preds.json": "82b6ef5fdb9bc98a34e07b9a68e99b1403277d275285fe6df54864d319f57e5e",
+   "g2b_q3_xm600-detailed-T0.preds.json": "a66647d12140858e8c013fdce6133949c4b97179d91acc92c413608bf0a560df",
+   "g2b_q3_xm600-short-T05.preds.json": "522819dfe54dc8a9e191b9ddf88c0df6edb3a1bda6e9a1c4932533c273e1ae76",
+   "g2b_q3_xm600-detailed-T05.preds.json": "3e6189d627affaec4e327b1eb3ac1a55a3b76cbc8ae5001dc3c63de9c6baa9ee",
+   "g2b_q3_xm600-short-T08.preds.json": "71b168e7909913fe2f95c63727be1f9a664dea5b8271a82357aae15d61f698fc",
+   "g2b_q3_xm600-detailed-T08.preds.json": "944668eb32fb4a76209837f394bf6cd62a3245d8ac467e715105b3953dd2e751"
+  }
+ },
+ "analysis_plan": {
+  "analysis_sets": "An analysis is one prediction on one dataset (all its parts), one kill-rule check or one descriptive table; its systems are the union of the families it names (analysis_set_families). Each analysis uses its clean subset: the images for which every caption of every one of its systems is clean. A Vietnamese caption is clean if rescap.vlm.mock.looks_vietnamese is true and clean_supervision.CJK_RE finds no match; an English caption is clean if CJK_RE finds no match; a sample pool is clean if all its samples are clean. Images missing from any run of the analysis are dropped from it. Verdicts use clean subsets only (H3 section 2 P3: score only the clean subset and say so). The same statistics on all images are reported as a sensitivity analysis, without verdicts. The clean-subset size of every analysis is reported.",
+  "random_subsets": "numpy.random.default_rng(1); for k = 1..K (K = 4 on cv295 and uv231, 1 on xm600), for r = 1..20, for each image of the FULL dataset in id order: choice(n_refs_image, k, replace=False). Drawn once per dataset, before any output is read, then restricted to the analysis set.",
+  "bootstrap": "1000 image-bootstrap draws per analysis set: numpy.random.default_rng(0).multinomial(N, [1/N]*N, size=1000) over the set's images in id order, shared by every system, gold and family of the analysis (paired). 95% CI = percentiles 2.5 and 97.5 of the replicates.",
+  "statistics": {
+   "per_system": "For system x, gold variant g with subsets s = 1..S (S = n_random_subsets for *_randk, else 1) and image weights w over the analysis set: TP_xs = sum_i w_i |m_xi & G_is|; Mtot_x = sum_i w_i |m_xi|; P_xs = TP_xs / Mtot_x; R_xs = mean over images with non-empty G_is of |m_xi & G_is| / |G_is| (w-weighted); F_xs = 2 P R / (P + R), 0 if P + R = 0. P_x, R_x, F_x = means over s; M_x = Mtot_x / sum_i w_i; TPbar_x = P_x * M_x (check_mstar.prf, mixed F1). For oiv7_verified, P, R and F1 are the OIV7 quantities of the gold definition (verified precision, micro recall over verified-present classes, F1_pos), w-weighted, and TPbar_x = P_x * M_x with M_x from objects_in.",
+   "slope[g](F)": "OLS slope of 100 * F_x on ln M_x over the systems x of family F (check_mstar.slope)",
+   "b[g](F)": "OLS slope of ln max(TPbar_x, 1e-09) on ln M_x over F (check_mstar.mstar b; two systems give the two-point slope)",
+   "res[g](y | F)": "100 * P_y - 100 * exp(a_F) * M_y ** (b_F - 1), with (a_F, b_F) the OLS fit of ln TPbar on ln M over F (g2_frontier.fit residual, in precision points)",
+   "mres[g](Y | F)": "mean of res[g](y | F) over the systems y of Y",
+   "rmse[g](F)": "sqrt(mean over x in F of res[g](x | F) ** 2), point estimate (g2_frontier rmse_ols_P)",
+   "differences": "a difference of two statistics is computed on the same bootstrap draw (paired)"
+  },
+  "descriptive_outputs": [
+   "per system and gold: P, R, F1, M and TPbar with CIs",
+   "slope[g](LADDER) and b[g](LADDER) for every gold variant, with CIs, including the multi-reference golds whose sign is not predicted (CC-007)",
+   "M*_mixed and sign(slope) vs sign(M*_mixed - median M) per gold (check_mstar.mstar): a goodness-of-fit check, not a prediction (H3 section 1a: close to built in)",
+   "every registered statistic on all images (sensitivity), and on the uv231 secondary lexicon",
+   "clean-subset sizes; share of captions failing each guard, per run"
+  ],
+  "analysis_set_families": {
+   "G2B-E1, G2B-E2, G2B-O1, G2B-P1, G2B-NS, G2B-O2, G2B-P3b, K3, descriptive LADDER tables": [
+    "LADDER"
+   ],
+   "G2B-P4": [
+    "GREEDY_VI",
+    "Q25_GREEDY"
+   ]
+  }
+ },
+ "verdict_rules": {
+  "sign_gt_0": "PASS if ci95_lo > 0; FAIL if point <= 0; else INCONCLUSIVE",
+  "sign_lt_0": "PASS if ci95_hi < 0; FAIL if point >= 0; else INCONCLUSIVE",
+  "equiv_abs_le": "PASS if -delta <= ci95_lo and ci95_hi <= delta; FAIL if ci95_hi < -delta or ci95_lo > delta; else INCONCLUSIVE",
+  "diff_abs_gt": "PASS if ci95_lo > delta or ci95_hi < -delta; FAIL if -delta <= ci95_lo and ci95_hi <= delta; else INCONCLUSIVE",
+  "compound": "FAIL if any part is FAIL; else NOT_EVALUABLE if any part is NOT_EVALUABLE; else PASS if every part is PASS; else INCONCLUSIVE",
+  "not_evaluable": "NOT_EVALUABLE if the analysis set is empty or a statistic is undefined (a system with M_x = 0, or fewer than 2 distinct M_x in a family)",
+  "counting": "Kill rules count FAIL only. INCONCLUSIVE is reported as inconclusive and never as support. Earlier preregistrations scored sign and ordering claims on point estimates; 'not FAIL' here is that criterion, so the outcomes can be compared.",
+  "multiplicity": "No correction; every prediction is reported separately, per dataset, with its CI."
+ },
+ "predictions": [
+  {
+   "id": "G2B-E1",
+   "tier": "primary",
+   "datasets": [
+    "cv295",
+    "uv231",
+    "xm600"
+   ],
+   "source": "CC-007 binding note; H3 section 2 P3; H3 section 3 (KN1)",
+   "text": "one-reference endpoint: the verbosity slope is negative under one random reference (the empirical half of N1; Paper A does not derive this sign from Proposition 1)",
+   "parts": [
+    {
+     "stat": "slope[refs1_randk](LADDER)",
+     "rule": "sign_lt_0"
+    }
+   ],
+   "registration": "2026-12-02_a_fam",
+   "applied_to": "Aya-Vision-8B (G2-B rule, PREREG Section 9)"
+  },
+  {
+   "id": "G2B-E2",
+   "tier": "primary",
+   "datasets": [
+    "cv295",
+    "uv231",
+    "xm600"
+   ],
+   "source": "CC-007 binding note; H3 section 2 P3",
+   "text": "complete-gold endpoint: the verbosity slope is positive under the complete gold (the large-gold endpoint of Proposition 1)",
+   "parts": [
+    {
+     "stat": "slope[complete](LADDER)",
+     "rule": "sign_gt_0"
+    }
+   ],
+   "registration": "2026-12-02_a_fam",
+   "applied_to": "Aya-Vision-8B (G2-B rule, PREREG Section 9)"
+  },
+  {
+   "id": "G2B-O1",
+   "tier": "primary",
+   "datasets": [
+    "cv295",
+    "uv231",
+    "xm600"
+   ],
+   "source": "CC-007 binding note; H3 section 2 P3",
+   "text": "ordering (Proposition 1): slope(one reference) < slope(all references) < slope(complete gold)",
+   "parts": [
+    {
+     "stat": "slope[refs_all](LADDER) - slope[refs1_randk](LADDER)",
+     "rule": "sign_gt_0"
+    },
+    {
+     "stat": "slope[complete](LADDER) - slope[refs_all](LADDER)",
+     "rule": "sign_gt_0"
+    }
+   ],
+   "registration": "2026-12-02_a_fam",
+   "applied_to": "Aya-Vision-8B (G2-B rule, PREREG Section 9)"
+  },
+  {
+   "id": "G2B-P1",
+   "tier": "primary",
+   "datasets": [
+    "cv295",
+    "uv231",
+    "xm600"
+   ],
+   "source": "G2 section 4 P1",
+   "text": "exponent ordering: b(all references) - b(one reference) > 0 and b(complete) > b(all references)",
+   "parts": [
+    {
+     "stat": "b[refs_all](LADDER) - b[refs1_randk](LADDER)",
+     "rule": "sign_gt_0"
+    },
+    {
+     "stat": "b[complete](LADDER) - b[refs_all](LADDER)",
+     "rule": "sign_gt_0"
+    }
+   ],
+   "registration": "2026-12-02_a_fam",
+   "applied_to": "Aya-Vision-8B (G2-B rule, PREREG Section 9)"
+  },
+  {
+   "id": "G2B-NS",
+   "tier": "not predicted",
+   "datasets": [
+    "cv295",
+    "uv231",
+    "xm600"
+   ],
+   "source": "CC-007 binding note",
+   "text": "the sign of slope[refs_all](LADDER) and of slope[refsK_randk](LADDER), K >= 2, is NOT predicted; it is reported with its CI only",
+   "parts": [],
+   "registration": "2026-12-02_a_fam",
+   "applied_to": "Aya-Vision-8B (G2-B rule, PREREG Section 9)"
+  },
+  {
+   "id": "G2B-O2",
+   "tier": "secondary",
+   "datasets": [
+    "cv295",
+    "uv231"
+   ],
+   "source": "H3 P6 and COCO-2500 P1 (k-step form)",
+   "text": "the verbosity slope rises at every added reference, k = 1..5",
+   "parts": [
+    {
+     "stat": "slope[refs2_randk](LADDER) - slope[refs1_randk](LADDER)",
+     "rule": "sign_gt_0"
+    },
+    {
+     "stat": "slope[refs3_randk](LADDER) - slope[refs2_randk](LADDER)",
+     "rule": "sign_gt_0"
+    },
+    {
+     "stat": "slope[refs4_randk](LADDER) - slope[refs3_randk](LADDER)",
+     "rule": "sign_gt_0"
+    },
+    {
+     "stat": "slope[refs_all](LADDER) - slope[refs4_randk](LADDER)",
+     "rule": "sign_gt_0"
+    }
+   ],
+   "registration": "2026-12-02_a_fam",
+   "applied_to": "Aya-Vision-8B (G2-B rule, PREREG Section 9)"
+  },
+  {
+   "id": "G2B-P3b",
+   "tier": "secondary",
+   "datasets": [
+    "cv295",
+    "uv231",
+    "xm600"
+   ],
+   "source": "G2 H3; D15 MT19 (ladder rationale)",
+   "text": "temperature leaves the exponent within 0.05 and lowers the T=0.8 intercept (complete gold)",
+   "parts": [
+    {
+     "stat": "b[complete](T05_PAIR) - b[complete](GREEDY_VI)",
+     "rule": "equiv_abs_le",
+     "delta": 0.05
+    },
+    {
+     "stat": "b[complete](T08_PAIR) - b[complete](GREEDY_VI)",
+     "rule": "equiv_abs_le",
+     "delta": 0.05
+    },
+    {
+     "stat": "mres[complete](T08_PAIR | GREEDY_VI)",
+     "rule": "sign_lt_0"
+    }
+   ],
+   "registration": "2026-12-02_a_fam",
+   "applied_to": "Aya-Vision-8B (G2-B rule, PREREG Section 9)"
+  },
+  {
+   "id": "G2B-P4",
+   "tier": "secondary",
+   "datasets": [
+    "cv295",
+    "uv231",
+    "xm600"
+   ],
+   "source": "G2 section 4 P4",
+   "text": "backbones share the exponent within 0.05 but differ in intercept by more than 2 precision points at matched M (complete gold; Qwen2.5-VL-7B zero-shot comparator)",
+   "parts": [
+    {
+     "stat": "b[complete](GREEDY_VI) - b[complete](Q25_GREEDY)",
+     "rule": "equiv_abs_le",
+     "delta": 0.05
+    },
+    {
+     "stat": "mres[complete](GREEDY_VI | Q25_GREEDY)",
+     "rule": "diff_abs_gt",
+     "delta": 2
+    }
+   ],
+   "registration": "2026-12-02_a_fam",
+   "applied_to": "Aya-Vision-8B (G2-B rule, PREREG Section 9)"
+  },
+  {
+   "id": "AF-B1",
+   "tier": "secondary",
+   "datasets": [
+    "xm600"
+   ],
+   "registration": "2026-12-02_a_fam",
+   "parts": [],
+   "text": "label-gold slope with unverifiable mapped mentions counted as errors (bracket 'lower'): sign_gt_0",
+   "source": "PREREG Section 9; Section 8 (label-gold bracket on xm600)"
+  },
+  {
+   "id": "AF-T1",
+   "tier": "secondary",
+   "datasets": [
+    "cv295",
+    "uv231",
+    "xm600"
+   ],
+   "registration": "2026-12-02_a_fam",
+   "parts": [],
+   "text": "G2B-E1, G2B-E2 and G2B-O1 with family TRUNC in place of LADDER; three verdicts per set (E1, E2, O1, each with its parts), no compound (R3-5); uv231 verdicts on the primary lexicon, the secondary lexicon printed without verdict (R3-6); NOT_EVALUABLE by the collapse rule (R3-9)",
+   "source": "PREREG Sections 6 (TRUNC) and 9"
+  },
+  {
+   "id": "AF-R1",
+   "tier": "secondary",
+   "datasets": [
+    "cv295",
+    "xm600"
+   ],
+   "registration": "2026-12-02_a_fam",
+   "parts": [],
+   "text": "G2B-E1, G2B-E2 and G2B-O1 with family RUNG in place of LADDER; three verdicts per set, no compound (R3-5); printed 'not run' when RUNG was not decoded",
+   "source": "PREREG Sections 6 (RUNG) and 9"
+  },
+  {
+   "id": "AF-TQ1",
+   "tier": "secondary",
+   "datasets": [
+    "cv295",
+    "uv231",
+    "xm600"
+   ],
+   "registration": "2026-12-02_a_fam",
+   "parts": [],
+   "families": {
+    "TRUNC_Q3": [
+     "cv295",
+     "uv231",
+     "xm600"
+    ],
+    "TRUNC_Q25": [
+     "xm600"
+    ]
+   },
+   "count_units": [
+    "AF-TQ1/Q3",
+    "AF-TQ1/Q25"
+   ],
+   "text": "G2B-E1, G2B-E2 and G2B-O1 with family TRUNC_Q3 or TRUNC_Q25 in place of LADDER; three verdicts per family and set (E1, E2, O1, each with its parts), no compound (R3-5); uv231 as AF-T1 (R3-6); collapse rule (R3-9); written to AF_TRUNCQ.json",
+   "source": "PREREG Sections 6a and 9"
+  }
+ ],
+ "kill_rules": [
+  {
+   "id": "K1",
+   "rule": "G2B-P1 FAIL on 2 or more of the 3 sets",
+   "action": "as G2-B: the completeness account is dropped for this model; the exponent is reported as set-specific",
+   "source": "PREREG Section 10"
+  },
+  {
+   "id": "K3",
+   "rule": "rmse[g](LADDER) > 3 precision points",
+   "action": "as G2-B: local linearisation only for that cell",
+   "source": "PREREG Section 10"
+  },
+  {
+   "id": "KN1",
+   "rule": "G2B-E1 FAIL on any set (uv231 and xm600 count)",
+   "action": "the paper writes that the one-reference sign does not hold for this model on that set; the N1 sign-flip claim is restricted to the Qwen backbones in the abstract, Table 1 and Section 1 (fixed sentences B2 in Section 12). It is not dropped",
+   "source": "PREREG Section 10"
+  },
+  {
+   "id": "KL",
+   "rule": "always",
+   "action": "verdicts on clean subsets only; sizes printed",
+   "source": "PREREG Section 10"
+  },
+  {
+   "id": "KD",
+   "rule": "a run whose provenance differs from the registration in any of: the G2-B fields of provenance_problems (Section 5); schema (= vsps.a_family_decode.v1); decoder_sha256 (= decoder.sha256); batch_size (= model.run_overrides.batch_size); manifest_sha256 (= datasets[ds].manifest.sha256)",
+   "action": "the run tests nothing; it is reported as a deviation and left out of every verdict; record-only, printed as a deviation, never an exclusion: venv_freeze_sha256 (expected 685ffe2a...), python_version, generation_config and its sha256",
+   "source": "PREREG Section 10"
+  }
+ ],
+ "gates": {
+  "KS1": {
+   "n": 10,
+   "min_clean_both": 8
+  },
+  "KS1b": {
+   "min_share": 0.65
+  },
+  "KS1c": {
+   "n": 10,
+   "min_clean_both": 7
+  },
+  "C1": {
+   "min_hit_max_share": 0.5
+  },
+  "KS2": {
+   "cap_h": {
+    "without_rung": 10,
+    "with_rung": 13
+   },
+   "captions": {
+    "short": 3378,
+    "detailed": 3378,
+    "two": 895,
+    "detailed320": 895
+   },
+   "per_caption": {
+    "short": [
+     "short",
+     1
+    ],
+    "detailed": [
+     "detailed",
+     1
+    ],
+    "two": [
+     "detailed",
+     1
+    ],
+    "detailed320": [
+     "detailed",
+     2
+    ]
+   },
+   "per_caption_source": "code-fixed (CC-603 ruling 3, N1)"
+  }
+ },
+ "queue": [
+  {
+   "step": "first_slice",
+   "runs": [
+    "af_aya_cv295-short-T0",
+    "af_aya_cv295-detailed-T0"
+   ],
+   "stop_after": 10,
+   "planned_stop": true
+  },
+  {
+   "step": "t0",
+   "runs": [
+    "af_aya_cv295-short-T0",
+    "af_aya_cv295-detailed-T0",
+    "af_aya_uv231-short-T0",
+    "af_aya_uv231-detailed-T0",
+    "af_aya_xm600-short-T0",
+    "af_aya_xm600-detailed-T0"
+   ]
+  },
+  {
+   "step": "sampled_slice",
+   "runs": [
+    "af_aya_cv295-short-T08",
+    "af_aya_cv295-detailed-T08"
+   ],
+   "stop_after": 10,
+   "planned_stop": true
+  },
+  {
+   "step": "t05",
+   "runs": [
+    "af_aya_cv295-short-T05",
+    "af_aya_cv295-detailed-T05",
+    "af_aya_uv231-short-T05",
+    "af_aya_uv231-detailed-T05",
+    "af_aya_xm600-short-T05",
+    "af_aya_xm600-detailed-T05"
+   ]
+  },
+  {
+   "step": "t08",
+   "runs": [
+    "af_aya_cv295-short-T08",
+    "af_aya_cv295-detailed-T08",
+    "af_aya_uv231-short-T08",
+    "af_aya_uv231-detailed-T08",
+    "af_aya_xm600-short-T08",
+    "af_aya_xm600-detailed-T08"
+   ]
+  },
+  {
+   "step": "two",
+   "runs": [
+    "af_aya_cv295-two-T0",
+    "af_aya_xm600-two-T0"
+   ]
+  },
+  {
+   "step": "detailed320",
+   "runs": [
+    "af_aya_cv295-detailed320-T0",
+    "af_aya_xm600-detailed320-T0"
+   ],
+   "per_c1": true
+  }
+ ],
+ "truncq": {
+  "sources": {
+   "TRUNC_Q3": {
+    "cv295": {
+     "run_id": "g2b_q3_cv295-detailed-T0",
+     "path": ".session_backup/2026-10-20/g2b_score/outputs/g2b_q3_cv295-detailed-T0.preds.json",
+     "sha256": "9ec537886f0d91d23c8c03196bf0aeb2f737b100f06aa36dbf09bea7553b5f02"
+    },
+    "uv231": {
+     "run_id": "g2b_q3_uv231-detailed-T0",
+     "path": ".session_backup/2026-10-20/g2b_score/outputs/g2b_q3_uv231-detailed-T0.preds.json",
+     "sha256": "2a92344baddc53c2e3974a701a973b8e1be0f44bcf780376851d812f27dcdeec"
+    },
+    "xm600": {
+     "run_id": "g2b_q3_xm600-detailed-T0",
+     "path": ".session_backup/2026-10-20/g2b_score/outputs/g2b_q3_xm600-detailed-T0.preds.json",
+     "sha256": "a66647d12140858e8c013fdce6133949c4b97179d91acc92c413608bf0a560df"
+    }
+   },
+   "TRUNC_Q25": {
+    "xm600": {
+     "run_id": "xm3600_zeroshot-detailed",
+     "path": "data/results/xm3600/xm3600_zeroshot-detailed.preds.json",
+     "sha256": "47db3b9d279508e89f0332482c3e268a119186af9e0cbf6426cc85ce1a52a32f"
+    }
+   }
+  },
+  "dropped": [],
+  "label_form": "first"
+ },
+ "exposure": {
+  "criterion": "membership in COCO train2017, the criterion of D15 and the S0 contamination caveat; it is not proof that a backbone never saw an image",
+  "aya_training_data": "Aya's technical report (arXiv 2505.08751) names recaptioned MS-COCO, Visual Genome and Open Images data among its sources (sections 2.1-2.2; recaptioned, section 2.2), and a re-annotated English dataset machine-translated, in part, into 22 languages, Vietnamese among them (section 2.4); re-read for G1 item 3 (g1_report_reread.md); whether these exact images were in Aya's training data is unknown, and the paper never claims that there was no overlap (PREREG Section 11)",
+  "cv295": "COCO val2017 images; outputs unseen; verdicts count in full; COCO exposure through Aya's training data is a limitation (PREREG Sections 9, 11)",
+  "uv231": "COCO train2017 images; the G2-B exposure.uv231_handling form: decoded and analysed as registered; a FAIL counts toward every kill rule; a PASS is not counted as support from images outside COCO train2017 (PREREG Section 9)",
+  "xm600": "Open Images images; outcome-informed (A-E3 greedy captions exist and are printed); decoded and analysed as registered; a FAIL counts toward every kill rule; a PASS is not counted as support from unseen outputs; every xm600 sentence about Aya carries sentence X (PREREG Sections 2, 9, 12)"
+ },
+ "audit_hook": {
+  "refuse_paths": [
+   "manuscript/prereg/2026-11-11_xm600_gold_completion/assignment.json",
+   "manuscript/prereg/2026-11-11_xm600_gold_completion/overlap_images.txt",
+   "manuscript/prereg/2026-11-11_xm600_gold_completion/overlap_r2/BUILD_OVERLAP.json",
+   "manuscript/prereg/2026-11-11_xm600_gold_completion/overlap_r2/assignment.json",
+   "manuscript/prereg/2026-11-11_xm600_gold_completion/practice.json",
+   "manuscript/prereg/2026-11-12_a_e3_arm/topup1/assignment.json",
+   "manuscript/prereg/2026-11-12_a_e3_arm/topup1/overlap_images_topup1.txt",
+   "manuscript/prereg/2026-11-12_a_e3_arm/topup1/practice.json",
+   "manuscript/prereg/2026-11-12_b_fecert/results/b_pref_labels/key.json",
+   "manuscript/prereg/2026-11-12_b_fecert/results/b_pref_labels/labels_PI.jsonl",
+   "manuscript/prereg/2026-11-12_b_fecert/results/b_pref_labels/labels_R2.jsonl",
+   "manuscript/prereg/2026-11-12_b_fecert/results/b_work/PLANT_KEY.json"
+  ],
+  "components": [
+   "vsps_labels",
+   ".vsps_sealed",
+   "topup1"
+  ]
+ },
+ "custody": {
+  "never_on_run_host": {
+   "paths": [
+    "data/datasets/*/test_data.json",
+    "data/xm3600/oiv7_labels.json",
+    "data/xm3600/vi_oiv7_map.json",
+    "data/coco_probe/instance_gold.json",
+    "data/uitviic/instance_gold.json",
+    "data/results/a_dchecks/freeze/instance_gold_full5000.json",
+    "data/xm3600/manifest.json",
+    "data/results/a_n2/a_n2_run.json",
+    "data/results/xm3600/xm3600_zeroshot-detailed.preds.json",
+    ".session_backup/2026-10-20/g2b_score/outputs/g2b_q3_cv295-detailed-T0.preds.json",
+    ".session_backup/2026-10-20/g2b_score/outputs/g2b_q3_uv231-detailed-T0.preds.json",
+    ".session_backup/2026-10-20/g2b_score/outputs/g2b_q3_xm600-detailed-T0.preds.json",
+    "manuscript/prereg/2026-11-11_xm600_gold_completion/assignment.json",
+    "manuscript/prereg/2026-11-11_xm600_gold_completion/overlap_images.txt",
+    "manuscript/prereg/2026-11-11_xm600_gold_completion/overlap_r2/BUILD_OVERLAP.json",
+    "manuscript/prereg/2026-11-11_xm600_gold_completion/overlap_r2/assignment.json",
+    "manuscript/prereg/2026-11-11_xm600_gold_completion/practice.json",
+    "manuscript/prereg/2026-11-12_a_e3_arm/topup1/assignment.json",
+    "manuscript/prereg/2026-11-12_a_e3_arm/topup1/overlap_images_topup1.txt",
+    "manuscript/prereg/2026-11-12_a_e3_arm/topup1/practice.json",
+    "manuscript/prereg/2026-11-12_b_fecert/results/b_pref_labels/key.json",
+    "manuscript/prereg/2026-11-12_b_fecert/results/b_pref_labels/labels_PI.jsonl",
+    "manuscript/prereg/2026-11-12_b_fecert/results/b_pref_labels/labels_R2.jsonl",
+    "manuscript/prereg/2026-11-12_b_fecert/results/b_work/PLANT_KEY.json"
+   ],
+   "components": [
+    "vsps_labels*",
+    ".vsps_sealed",
+    "topup1",
+    ".git",
+    "*gold*"
+   ],
+   "names": [
+    "dataset_coco.json",
+    "captions_*.json",
+    "ae3_*",
+    "g2b_q3_*",
+    "xm3600_zeroshot-*",
+    "*.preds.json",
+    "*.samples.jsonl"
+   ],
+   "name_except": [
+    "af_aya_*"
+   ],
+   "classes": "any key, assignment, practice or overlap file; any reference or label file; any A-E3 caption output (PREREG 13.3)"
+  }
+ },
+ "push_allowlist": [
+  {
+   "row": "1",
+   "path": "scripts/a_family/decode_family.py",
+   "sha256": "2a5bb57362c1c90c45e8bb7f157795c1f4fab4e062886f20b3343ebba3d1e415"
+  },
+  {
+   "row": "2",
+   "path": "scripts/lb/decode_hf_vlm.py",
+   "sha256": "e2de18811e2ffeb61ed72cb2399d41123e9a8f6ccd73a5ec35f778dcbe2f5ac4"
+  },
+  {
+   "row": "3",
+   "path": "scripts/g2b/decode_qwen3vl.py",
+   "sha256": "8a855ef483c933621776099b6f9de3b60c4fbfaaf706bb40c74e7d84d9dfb5e5"
+  },
+  {
+   "row": "4",
+   "path": "scripts/evaluate.py",
+   "sha256": "a68d56826d90d8a409493cd6f49007e906c6cb4f5668314edb9b8e7a632e8236"
+  },
+  {
+   "row": "5",
+   "path": "rescap/__init__.py",
+   "sha256": "b712bea4d66e5e2e0f0cec1624ab244a025560ecc5d86f96cada2e0160a4890f"
+  },
+  {
+   "row": "6",
+   "path": "rescap/metrics.py",
+   "sha256": "e0296ec528b87f4d1b31165cbb45deee5453783fd7dad783f248869e596bf960"
+  },
+  {
+   "row": "7",
+   "path": "rescap/repro.py",
+   "sha256": "723200190818cd61a56527e6a0a1596b95f9d1ed1ebc0cabe1b29135cf03b70d"
+  },
+  {
+   "row": "8",
+   "path": "rescap/vocab.py",
+   "sha256": "c9143b2d973fc48a2231335844cd91ab702329c0b1aabb802884225e155967ec"
+  },
+  {
+   "row": "9",
+   "path": "rescap/vlm/__init__.py",
+   "sha256": "13de9854599acedd32ea1798ea1acc475703fcd3aa4eb4dd715dc8eadcd632cd"
+  },
+  {
+   "row": "10",
+   "path": "rescap/vlm/base.py",
+   "sha256": "e8fee5bc5b729534af67c6e462a27f0d83ba611f18ff8e3f2717b11eb393ae93"
+  },
+  {
+   "row": "11",
+   "path": "rescap/vlm/mock.py",
+   "sha256": "33793de01b4f2790964342b1af2d4c2de18d793ae4693608283992475ed62ce7"
+  },
+  {
+   "row": "12",
+   "path": "rescap/vlm/qwen_vl.py",
+   "sha256": "0990c54a930337a6f4e7ac38a9cc2d32259f60caf868417776b18ad3ed3930a7"
+  },
+  {
+   "row": "13",
+   "path": "rescap/vlm/registry.py",
+   "sha256": "6c261406bde3d34a73f77ce961aff7d241e2a440ba75e154fccf3ae8d4a70297"
+  },
+  {
+   "row": "14",
+   "path": "rescap/vlm/vintern.py",
+   "sha256": "dbde92aae0d73275c347e76ce045285c9ad5862e64d84564eb73a223b8cf1096"
+  },
+  {
+   "row": "15",
+   "path": "manuscript/prereg/2026-12-02_a_fam/A_FAM_REG.json",
+   "self": true
+  },
+  {
+   "row": "16",
+   "path": "data/lb/sets/cv295.tsv",
+   "sha256": "16d1ddd47385aedab6422bf308b0a202846321171aa20cd481a1042829d3f4b1"
+  },
+  {
+   "row": "17",
+   "path": "data/lb/sets/uitviic_test.tsv",
+   "sha256": "dbadc28724d7a07b599325cd996084934d76e6c4c6a885e64e8de333d6a6665b"
+  },
+  {
+   "row": "18",
+   "path": "manuscript/prereg/2026-11-12_a_e3_arm/xm600.tsv",
+   "sha256": "d414e04edb097e4ab850f3189c15ceb5c37753e313bb4d58bcb60c0bb9e6ea33"
+  },
+  {
+   "row": "19a",
+   "path": "scripts/host_bundle/install_system.sh",
+   "sha256": "1c6ba92fbf2f7b419011f294fc4bc85c90d66dc3bb3bf315665ddaa9ce4008c6"
+  },
+  {
+   "row": "19b",
+   "path": "scripts/host_bundle/SYSTEM_PACKAGES.txt",
+   "sha256": "2c93837400a81701b9c4a31ce60232b59453e432e26fc515e6e327c556f64423"
+  }
+ ],
+ "paper_map": {
+  "status": "M not yet in the paper",
+  "paper_repo": "vsps-paperA-spic",
+  "commit": "1e64bb7522519067695d0264eca71e47d17db31f",
+  "file": "paper/sec7_verbosity_sign.md",
+  "file_sha256": "07af682d29dffe9dbbb913707b50331e14b4f0515d4efd5f30f48efe1758b0b3",
+  "section_6_3_lines": [
+   60,
+   76
+  ],
+  "section_6_3_counts": {
+   "Aya": 0,
+   "Command R7B": 0,
+   "A-FAM": 0
+  },
+  "an2_print": "not run (CC-604: licence text given, not in force; nothing read)",
+  "checked_utc": "2026-12-02T16:38:28Z",
+  "rule": "PREREG 12 M and 17 item 10: commit, file and sha256 of the M paragraph, or 'M not yet in the paper'"
+ }
+}

@@ -1,0 +1,6 @@
+# Four self-test records in this folder are committed with every home-directory path replaced by the fixed mask <PC_HOME> (records made on the PC) or <LAPTOP_HOME> (records made on the laptop), and with no other byte changed (ruling CC-607b); the original bytes, whose sha256 values are the pins cited in RECORD_SHA256.txt, in afam_selftest.log and in rulings CC-607 and CC-607b, are kept off the repository on the investigator's machines.
+path	original_sha256	committed_masked_sha256	mask	replacements
+pc_r2/afam_selftest.json	f7a3538fbc24d76fe9365f904517c21cb0da5654229292180878ea19c522f622	142061d7a00ba6d63fba1c1cfb584d8a6d2e532ba5152467e86bce0df12586ba	<PC_HOME>	1
+pc_r2/afam_selftest.log	ddeb064ab47ad11c85c0af98eaa626bbda133c37489929421832f5ed1370a012	7d4d55981df715df7aa4fa73cf39867ed314dad1e61cf969cda3ce3f4b63b1b3	<PC_HOME>	1
+real/afam_real.log	59a8e10e4f17257536921a1d76daa6e6723f1dea436587c4fdcf460b783be7d6	2f236225b52cb0efab60aaace0786e41dd5bba68278544ae3dac7063f576d797	<LAPTOP_HOME>	1
+real/COMMAND.txt	8ea7ca27e62db9e015775cfae0c45c46b54bec8e13f376a69a0ad03f82455dc9	16aec9680d27c47982b0abcd6bc7b0383161e7d180de570dcaa1c0cd68625155	<LAPTOP_HOME>	5

@@ -1,0 +1,35 @@
+{
+ "schema": "vsps.a_family_g1.truncq_prior.v1",
+ "created_utc": "2026-12-02T16:38:28Z",
+ "commit": "a689d342fe1826fcfc297482c84486b75e59b064",
+ "search": {
+  "registrations_and_scripts": "git grep -l -i truncat (label-session paths and results/ excluded)",
+  "intersection": "files that also name a TRUNC-Q source run id",
+  "ops_lines": "decisions LOG lines with 'truncat' and a TRUNC-Q source run id",
+  "session_backup": "folder and file names containing 'trunc' (depth 4)"
+ },
+ "n_truncat_files": 121,
+ "intersection_files": [
+  "manuscript/prereg/2026-11-11_a_cert/paper_text/transfer/A_PHASE_B.diff",
+  "manuscript/prereg/2026-12-02_a_fam/PREREG.md",
+  "manuscript/prereg/2026-12-02_a_fam/SELFTEST_PLAN.md",
+  "scripts/a_family/test_family.py"
+ ],
+ "candidates_outside_this_study": [
+  "manuscript/prereg/2026-11-11_a_cert/paper_text/transfer/A_PHASE_B.diff"
+ ],
+ "classified": {
+  "manuscript/prereg/2026-11-11_a_cert/paper_text/transfer/A_PHASE_B.diff": "not a match: a Paper A number-manifest diff (A-CERT certificate interval rows of Table 6.7d keyed by run id); no sentence-cut system, no gold-ladder slope"
+ },
+ "unclassified": [],
+ "ops_line_ids": [],
+ "session_backup_names": [
+  ".session_backup/2026-11-05/c_k_trunc"
+ ],
+ "session_backup_files_naming_a_source": {
+  ".session_backup/2026-11-05/c_k_trunc": 0
+ },
+ "known_and_named": "D3(b) of D1-D5 (A_DCHECKS_PLAN_v3.md): class-budget prefixes, excess over a random-deletion null; named in PREREG Status, not a sentence-cut gold-ladder slope",
+ "label_form": "first",
+ "rule": "PREREG 6a and 17 item 8: a match switches S-TQL to the repeat form (no stop)"
+}

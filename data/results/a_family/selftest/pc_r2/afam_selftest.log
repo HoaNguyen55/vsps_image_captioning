@@ -1,0 +1,34 @@
+{"record": "/tmp/afam_world_hal_uqb1/data/results/a_family/g1s_snapshot.json", "sha256": "e67a1f4e7bc2de88d2ae5d77255adc7414d1ed7e82d4d79631892a1a68ac4b1d", "s4b_pass": true, "n_files": 13}
+unmutated source: PASS (211 of 211 checks)
+KILLED M01 by: S7k R3-7 xm600 below the minimum: parts null, compounds NOT_EVALUABLE, B0 with B3, KN1 and K1 do not fire, no B2, +0 |
+KILLED M02 by: S7k R3-7 xm600 below the minimum: parts null, compounds NOT_EVALUABLE, B0 with B3, KN1 and K1 do not fire, no B2, +0 |
+KILLED M03 by: S7k order: failures listed at part level in the registered order |
+KILLED M04 by: S7f detailed320 not_decoded_by_C1 and absent: not excluded, KD does not fire, listed |
+KILLED M05 by: S7g outputs of write_af_output load through score_g2b.load_runs with PREREG rebound: none excluded |  raised FileNotFoundError: [Errno 2] No such file or directory: '<PC_HOME>/vsps_host/a_fam_selftest_r2/tree/manuscript/prereg/2026-10-18_g2b_qwen3vl_ladder.json'
+KILLED M06 by: S7 base score run completes (PREREG and bracket.g rebound) |  raised NameError: name 'g' is not defined
+KILLED M07 by: S7i refused: vsps_labels, .vsps_sealed, topup1 components and every audit_hook.refuse_paths file | ['/tmp/afam_world_vilssq7w/afam_hook_kg6lp9f5/vsps_labels/x.json', '/tmp/afam_world_vilssq7w/afam_hook_kg6lp9f5/.vsps_sealed', '/tmp/afam_world_vilssq7w/afam_hook_kg6lp9f5/topup1/assignment.json']
+KILLED M08 by: S7i a symlink to a refused path is refused (realpath) |
+KILLED M09 by: S15 a STOP_RECORD.json of another registration (before an amendment) -> refused |
+KILLED M10 by: S15 second KS3 stop, cv295 LADDER five of six -> STOP; completeness by sha only | ['af_aya_cv295-short-T0.preds.json.sha256', 'af_aya_cv295-short-T0.preds.json', 'af_aya_cv295-short-T0.preds.json', 'af_aya_cv295-detailed-T0.preds.json.sha256', 'af_aya_cv295-detailed-T0.preds.json',
+KILLED M11 by: S15 ks3-record: a planned stop 0, one unplanned 1, two unplanned 2; second_ks3_stop lists only the last | {'af_aya_cv295-short-T0': 1, 'af_aya_cv295-detailed-T0': 1, 'af_aya_cv295-short-T05': 2}
+KILLED M12 by: S11 gate output holds counts only (no caption text) |
+KILLED M13 by: S14 refused: (A4-2) a git-blob entry with another sha256, the record's text kept (only check (vi)) |
+KILLED M14 by: S6 refused even when added to the allowlist: data/results/p1-gold-short.json |
+KILLED M15 by: S9 collapse rule: 49% with two or more sentences -> NOT_EVALUABLE |
+KILLED M16 by: S9 M4-1 source clean subset 14 of 30 with a would-be E2 FAIL: verdicts null, Table 1 +0 |
+KILLED M17 by: S7c KD field schema changed -> that run excluded | {}
+KILLED M18 by: S12/P4d a torn last partial line is dropped |  raised SystemExit: /tmp/afam_world_yb1n60cu/afam_s12_6k3cuqlw/af_aya_cv295-short-T0.preds.json.partial.jsonl: corrupt line 6
+KILLED M19 by: S12 segments: a start with no end ends unplanned at the next start's first image - 1 |
+KILLED M20 by: S7k two FAILs (cv295 O1 step 1, xm600 E2) -> BM orders xm600 E2 first, +2 | branch MIXED first ['G2B-E2@xm600'] inc 1
+KILLED M21 by: S13 followup E2 PASS, O1 step 2 FAIL -> TQ-O1F with 'although' |
+KILLED M22 by: S7k cv295 P1 INCONCLUSIVE and no FAIL -> OPEN, no replacement |
+KILLED M23 by: S11 C1 clean-both share 0.64 -> KS1b fires True; hit_max share 0.5 -> decode |
+KILLED M24 by: S11 KS1 with 8 of 10 clean in both runs: fires False |
+KILLED M25 by: S14 refused: one pin entry differs from registry_block.files |
+KILLED M26 by: S8 a mode with no decode.prompts entry -> refused |  raised KeyError: 'medium'
+KILLED M27 by: S7i refused: vsps_labels, .vsps_sealed, topup1 components and every audit_hook.refuse_paths file | ['/tmp/afam_world_ot580p8g/data/results/a_cert/labels/A_CERT_LABELS.json', '/tmp/afam_world_ot580p8g/data/results/a_cert/keys/A_CERT_KEY.json', '/tmp/afam_world_ot580p8g/manuscript/prereg/2026-11-11_x
+KILLED M28 by: S13 a fifth, unregistered source -> refused |
+KILLED M29 by: S15 second KS3 stop, cv295 LADDER five of six -> STOP; completeness by sha only | []
+mutants killed: 29 of 29
+record ../afam_selftest.json sha256 f7a3538fbc24d76fe9365f904517c21cb0da5654229292180878ea19c522f622
+rc 0

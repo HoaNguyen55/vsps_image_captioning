@@ -1,0 +1,82 @@
+{
+ "schema": "vsps.a_family_g1.refuse_paths.v1",
+ "created_utc": "2026-12-02T16:38:28Z",
+ "commit": "a689d342fe1826fcfc297482c84486b75e59b064",
+ "search": "git ls-files names matching assignment|practice|overlap|key|label (names only; no file opened)",
+ "n_matches": 27,
+ "code_or_text_matches": [
+  "manuscript/directions/HDUCAP_OVERLAP_2026-10-30.md",
+  "manuscript/kg_plan/01_architectures_overlap.md",
+  "manuscript/kg_plan/R2_01_chain_overlap.md",
+  "manuscript/kg_plan/R3_01_overlap_novelty.md",
+  "manuscript/prereg/2026-11-12_b_fecert/B_PREF_LABELLING_PLAN_v1.md",
+  "manuscript/prereg/2026-11-12_b_fecert/B_PREF_LABELLING_PLAN_v1_1.md",
+  "scripts/o31/src/o31/overlap.py",
+  "scripts/o31/src/o31/sentinel_overlap.py",
+  "tools/obj_rater/build_assignment.py",
+  "tools/obj_rater/build_overlap.py"
+ ],
+ "label_session_files": [
+  "manuscript/prereg/2026-11-11_xm600_gold_completion/assignment.json",
+  "manuscript/prereg/2026-11-11_xm600_gold_completion/overlap_images.txt",
+  "manuscript/prereg/2026-11-11_xm600_gold_completion/overlap_r2/assignment.json",
+  "manuscript/prereg/2026-11-11_xm600_gold_completion/overlap_r2/BUILD_OVERLAP.json",
+  "manuscript/prereg/2026-11-11_xm600_gold_completion/practice.json",
+  "manuscript/prereg/2026-11-12_a_e3_arm/topup1/assignment.json",
+  "manuscript/prereg/2026-11-12_a_e3_arm/topup1/overlap_images_topup1.txt",
+  "manuscript/prereg/2026-11-12_a_e3_arm/topup1/practice.json",
+  "manuscript/prereg/2026-11-12_b_fecert/results/b_pref_labels/key.json",
+  "manuscript/prereg/2026-11-12_b_fecert/results/b_pref_labels/labels_PI.jsonl",
+  "manuscript/prereg/2026-11-12_b_fecert/results/b_pref_labels/labels_R2.jsonl",
+  "manuscript/prereg/2026-11-12_b_fecert/results/b_work/PLANT_KEY.json"
+ ],
+ "not_label_session": {
+  "data/an3/mhaldetect_overlap.json": "a data-overlap analysis result (MHalDetect), not a label-session file",
+  "data/results/b2_controls/overlap_thresholds.json": "n-gram overlap thresholds of B2 controls, not a label session",
+  "data/results/b2_controls/panel_ngram_overlap.json": "n-gram overlap of a B2 panel, not a label session",
+  "data/xm3600/oiv7_labels.json": "the OIV7 label gold, a registered gold of this study (allowed by the hook; on the never list)",
+  "manuscript/prereg/2026-10-30_mt4_k1k6/w25k1_excluded_keys.txt": "excluded id keys of MT4 W25-K1, not an answer key"
+ },
+ "unclassified": [],
+ "registered_in_prereg_14_3": [
+  "manuscript/prereg/2026-11-11_xm600_gold_completion/assignment.json",
+  "manuscript/prereg/2026-11-11_xm600_gold_completion/overlap_images.txt",
+  "manuscript/prereg/2026-11-11_xm600_gold_completion/overlap_r2/assignment.json",
+  "manuscript/prereg/2026-11-11_xm600_gold_completion/practice.json",
+  "manuscript/prereg/2026-11-12_b_fecert/results/b_work/PLANT_KEY.json"
+ ],
+ "new_since_registration": [
+  "manuscript/prereg/2026-11-11_xm600_gold_completion/overlap_r2/BUILD_OVERLAP.json",
+  "manuscript/prereg/2026-11-12_a_e3_arm/topup1/assignment.json",
+  "manuscript/prereg/2026-11-12_a_e3_arm/topup1/overlap_images_topup1.txt",
+  "manuscript/prereg/2026-11-12_a_e3_arm/topup1/practice.json",
+  "manuscript/prereg/2026-11-12_b_fecert/results/b_pref_labels/key.json",
+  "manuscript/prereg/2026-11-12_b_fecert/results/b_pref_labels/labels_PI.jsonl",
+  "manuscript/prereg/2026-11-12_b_fecert/results/b_pref_labels/labels_R2.jsonl"
+ ],
+ "a_cert_label_and_key_files": {
+  "named_in": "manuscript/prereg/2026-11-11_a_cert/A_CERT_ANALYSIS_REG_v1_1.md l. 40, 83, 253-268; A_CERT_ADDENDUM_E3_v1.md l. 3, 31, 88",
+  "files": [
+   "labels_PI.jsonl and its read-only copies labels_PI.<UTC>.jsonl",
+   "key.json"
+  ],
+  "location": "under the investigator's ~/vsps_labels/ (xm600_gold/, xm600_gold_topup1/), outside the repository; no repository-relative path exists",
+  "how_refused": "the hook's component rule vsps_labels (score_family.REFUSE_COMPONENTS) and the never list component vsps_labels*; refuse_paths is repository-relative (ROOT / path), so they are not listed there"
+ },
+ "refuse_paths": [
+  "manuscript/prereg/2026-11-11_xm600_gold_completion/assignment.json",
+  "manuscript/prereg/2026-11-11_xm600_gold_completion/overlap_images.txt",
+  "manuscript/prereg/2026-11-11_xm600_gold_completion/overlap_r2/BUILD_OVERLAP.json",
+  "manuscript/prereg/2026-11-11_xm600_gold_completion/overlap_r2/assignment.json",
+  "manuscript/prereg/2026-11-11_xm600_gold_completion/practice.json",
+  "manuscript/prereg/2026-11-12_a_e3_arm/topup1/assignment.json",
+  "manuscript/prereg/2026-11-12_a_e3_arm/topup1/overlap_images_topup1.txt",
+  "manuscript/prereg/2026-11-12_a_e3_arm/topup1/practice.json",
+  "manuscript/prereg/2026-11-12_b_fecert/results/b_pref_labels/key.json",
+  "manuscript/prereg/2026-11-12_b_fecert/results/b_pref_labels/labels_PI.jsonl",
+  "manuscript/prereg/2026-11-12_b_fecert/results/b_pref_labels/labels_R2.jsonl",
+  "manuscript/prereg/2026-11-12_b_fecert/results/b_work/PLANT_KEY.json"
+ ],
+ "stop": false,
+ "rule": "PREREG 17 item 13: a new label-session file found -> added to refuse_paths and to the never list"
+}

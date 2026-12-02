@@ -1,0 +1,30 @@
+A-FAM --real self-test, the one invocation under LIC-1202g-afam-real (LOG 2026-12-02T16:16:01Z; CC-603 W5; PI-1202i item 10)
+
+Started  2026-12-02T16:42:03Z (START_UTC.txt), ended 2026-12-02T16:42:16Z (END_UTC.txt); rc 0.
+
+Working directory: ~/vsps_out/afam_g1/stage/tree
+  - .git: `git clone --shared --no-checkout /mnt/d/vsps_image_captioning`, HEAD set to a689d342fe1826fcfc297482c84486b75e59b064
+    (detached, `git update-ref --no-deref HEAD`); used only by the test's `git show HEAD:<path>` (S3, S6).
+  - files: `git archive a689d34` of the paths in stage/STAGE_TRACKED_PATHS.txt, plus the untracked sha-pinned inputs of
+    stage/STAGE_UNTRACKED_SHA256.txt (all equal to their registered sha256: stage/STAGE_CHECK.json, all_ok true).
+  - the registration JSON copied to manuscript/prereg/2026-12-02_a_fam/A_FAM_REG.json,
+    sha256 6ec2d026959f54c572d5bc21973d3675a401a778173e2009110a1b73ce9dba51 (= pkg copy; mode 444).
+  - scripts/a_family/SHA256SUMS 15aec067 verified (`sha256sum -c`) before the run; CLOSURE_OK.
+  - the tree and the temp folder were deleted after the record was hashed (CC-603 W5).
+
+Command (exact):
+  env TMPDIR=<LAPTOP_HOME>/vsps_out/afam_g1/tmp/run OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= \
+    nice -n 19 timeout 3000 <LAPTOP_HOME>/vsps_out/afam_g1/venv/bin/python -I -B scripts/a_family/test_family.py \
+    <LAPTOP_HOME>/vsps_out/afam_g1/real/afam_real.json \
+    --real <LAPTOP_HOME>/vsps_out/afam_g1/stage/tree/manuscript/prereg/2026-12-02_a_fam/A_FAM_REG.json \
+    > <LAPTOP_HOME>/vsps_out/afam_g1/real/afam_real.log 2>&1; echo "rc $?" >> .../afam_real.log
+  (no --images: the cv295 and uv231 images are not on the laptop; see G1_CHECKLIST item 12)
+
+Interpreter: venv python 3.12.3, numpy 2.5.4 only (venv_freeze.txt 738071c1).
+
+Notes:
+  - The record afam_real.json holds no registration sha256 (the test does not write one); this file binds it:
+    record b70113aa13ded487501839e003f8a3c168d873f3ab5d5491248553ff9e0fe587 was produced with the JSON 6ec2d026 above.
+  - LIC-1202g-afam-real (16:16:01Z) was written before the registration JSON existed (built 16:38Z); CC-603 W5 asked for
+    the licence line after the JSON exists. The run itself came after the JSON (16:42Z).
+  - timeout 3000 is the team-lead's value; CC-603 W5 says 1800 (the run took 13 s).
